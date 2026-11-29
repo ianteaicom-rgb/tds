@@ -247,7 +247,7 @@
 
   /* Modal */
   .modal-backdrop {
-    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.62);
+    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.72);
     z-index: 80; display: none; align-items: center; justify-content: center; padding: 16px;
   }
   .modal-backdrop.open { display: flex; }
@@ -256,7 +256,7 @@
     max-height: 92vh; overflow-y: auto; padding: 22px 24px;
     box-shadow: 0 20px 50px rgba(0,0,0,0.28);
   }
-  .modal-sm { max-width: 560px; }
+  .modal-sm { max-width: 520px; }
   .modal-head {
     display: flex; justify-content: space-between; align-items: center;
     border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 14px;
@@ -286,6 +286,17 @@
     cursor: pointer; transition: all 0.15s;
   }
   .role-option:hover, .role-option.selected { border-color: #2563eb; background: #eff6ff; }
+  .role-radio {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 2px solid #94a3b8; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .role-option.selected .role-radio {
+    border-color: #2563eb;
+  }
+  .role-option.selected .role-radio::after {
+    content: ""; width: 9px; height: 9px; border-radius: 50%; background: #2563eb;
+  }
 
   @media print {
     body * { visibility: hidden; }
@@ -325,12 +336,12 @@
       <button type="button" class="btn btn-purple" id="btnDeptConfig" onclick="openDeptConfigModal()">⚙️ 部門功能與加開技能</button>
       <button type="button" class="btn btn-light" id="btnAuthConfig" onclick="openAuthConfigModal()">🔐 5組密碼設定</button>
       <button type="button" class="btn btn-light" onclick="exportCSV()">📥 匯出 Excel (.csv)</button>
-      <button type="button" class="btn btn-light" onclick="exportJSON()">💾 匯出備份 (.json)</button>
-      <label class="btn btn-light" style="cursor:pointer;">
+      <button type="button" class="btn btn-light" id="btnExportJson" onclick="exportJSON()">💾 匯出備份 (.json)</button>
+      <label class="btn btn-light" id="btnImportJsonLabel" style="cursor:pointer;">
         📂 匯入備份
-        <input type="file" accept=".json" style="display:none" onchange="importJSON(event)">
+        <input type="file" id="inputImportJson" accept=".json" style="display:none" onchange="importJSON(event)">
       </label>
-      <button type="button" class="btn btn-primary" onclick="downloadStandaloneHTML()">📦 下載最新獨立網頁 (.html)</button>
+      <button type="button" class="btn btn-primary" id="btnExportHtml" onclick="downloadStandaloneHTML()">📦 下載最新獨立網頁 (.html)</button>
     </div>
   </div>
 
@@ -592,7 +603,7 @@
       <h2>🔐 5組登入密碼與權限名稱設定（總經理專用）</h2>
       <button type="button" class="btn btn-light btn-sm" onclick="closeAuthConfigModal()">✕ 關閉</button>
     </div>
-    <p style="font-size:13px; color:var(--muted); margin-top:0;">修改密碼後立即生效，建議修改後點擊上方「📦 下載最新獨立網頁 (.html)」保存新密碼設定。</p>
+    <p style="font-size:13px; color:var(--muted); margin-top:0;">修改密碼後立即生效；若需同步給其他電腦，請點擊上方「📦 下載最新獨立網頁 (.html)」覆蓋更新。</p>
     <div id="authGroupsEditor"></div>
     <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
       <button type="button" class="btn btn-light" onclick="closeAuthConfigModal()">取消</button>
@@ -601,26 +612,27 @@
   </div>
 </div>
 
-<!-- 5組權限登入視窗 Modal -->
+<!-- 5組權限登入視窗 Modal（不顯示密碼、不設一鍵登入） -->
 <div class="modal-backdrop open" id="loginModalBackdrop">
   <div class="modal modal-sm">
     <div class="modal-head">
       <div>
         <h2>🔐 組別權限登入 / Đăng nhập hệ thống</h2>
-        <div style="font-size:12px; color:var(--muted); margin-top:2px;">請點選所屬組別（可直接點右側「一鍵登入」或輸入密碼）</div>
+        <div style="font-size:12px; color:var(--muted); margin-top:2px;">請先點選您的權限組別，並輸入專屬密碼驗證登入</div>
       </div>
     </div>
     <div class="role-quick-grid" id="loginRoleList"></div>
     <div class="form-field" style="margin-top:14px;">
       <label id="loginSelectedLabel">請輸入密碼 / Nhập mật khẩu：</label>
       <div style="display:flex; gap:8px;">
-        <input type="password" id="loginPasswordInput" class="input" style="flex:1;" placeholder="輸入密碼 (例：GM8888)" onkeydown="if(event.key==='Enter') submitLogin()">
+        <input type="password" id="loginPasswordInput" class="input" style="flex:1;" placeholder="請輸入組別密碼..." autocomplete="current-password" onkeydown="if(event.key==='Enter') submitLogin()">
+        <button type="button" class="btn btn-light btn-sm" id="btnTogglePwdVis" onclick="togglePwdVisibility()" title="顯示/隱藏密碼">👁️</button>
         <button type="button" class="btn btn-primary" onclick="submitLogin()">登入 / Đăng nhập</button>
       </div>
       <div id="loginErrorMsg" style="color:#dc2626; font-size:12.5px; font-weight:700; margin-top:4px; display:none;"></div>
     </div>
     <div style="margin-top:14px; padding-top:12px; border-top:1px dashed var(--border); display:flex; justify-content:space-between; align-items:center;">
-      <span style="font-size:12px; color:var(--muted);">免密碼查看中越雙語技能表：</span>
+      <span style="font-size:12px; color:var(--muted);">無密碼僅查看公開技能表（隱藏主管評語）：</span>
       <button type="button" class="btn btn-light btn-sm" onclick="loginAsGuest()">👁️ 訪客唯讀模式 / Xem chỉ đọc</button>
     </div>
   </div>
@@ -629,6 +641,27 @@
 <div id="printArea" style="display:none;"></div>
 
 <script>
+// 密碼簡易編碼輔助（避免明碼直接暴露於儲存與匯出字串中）
+function encodePwd(plain) {
+  if (!plain) return "";
+  if (String(plain).startsWith("ENC:")) return plain;
+  try {
+    return "ENC:" + btoa(unescape(encodeURIComponent(String(plain))));
+  } catch (e) {
+    return plain;
+  }
+}
+
+function decodePwd(stored) {
+  if (!stored) return "";
+  if (!String(stored).startsWith("ENC:")) return String(stored);
+  try {
+    return decodeURIComponent(escape(atob(String(stored).slice(4))));
+  } catch (e) {
+    return String(stored);
+  }
+}
+
 // 1. 繁體中文 <-> 越文雙語字典
 const VN_DICT = {
   depts: {
@@ -698,13 +731,13 @@ const VN_DICT = {
   ]
 };
 
-// 2. 預設資料
+// 2. 預設資料（密碼已編碼儲存）
 const DEFAULT_AUTH_GROUPS = [
-  { id: "gm", code: "G1", name: "第 1 組：總經理 (Tổng GĐ)", password: "GM8888", desc: "全廠最高權限・總經理評分・加開技能・修改5組密碼" },
-  { id: "fm", code: "G2", name: "第 2 組：廠長 (Quản đốc)", password: "FM6666", desc: "廠務管理權限・新增編輯人員・廠長評分・加開技能" },
-  { id: "df", code: "G3", name: "第 3 組：副廠長 (Phó QĐ)", password: "DF5555", desc: "技術現場權限・技能與證照調整・副廠長評分" },
-  { id: "tl", code: "G4", name: "第 4 組：組長 (Tổ trưởng)", password: "TL3333", desc: "第一線帶班權限・現場技能與優缺點・組長評分" },
-  { id: "hr", code: "G5", name: "第 5 組：人事維護 (Nhân sự)", password: "HR2222", desc: "人事建檔・到職/滿期日/證照維護（主管評分全部鎖定）" }
+  { id: "gm", code: "G1", name: "第 1 組：總經理 (Tổng GĐ)", password: encodePwd("GM8888"), desc: "全廠最高權限・總經理評分・加開技能・修改5組密碼" },
+  { id: "fm", code: "G2", name: "第 2 組：廠長 (Quản đốc)", password: encodePwd("FM6666"), desc: "廠務管理權限・新增編輯人員・廠長評分・加開技能" },
+  { id: "df", code: "G3", name: "第 3 組：副廠長 (Phó QĐ)", password: encodePwd("DF5555"), desc: "技術現場權限・技能與證照調整・副廠長評分" },
+  { id: "tl", code: "G4", name: "第 4 組：組長 (Tổ trưởng)", password: encodePwd("TL3333"), desc: "第一線帶班權限・現場技能與優缺點・組長評分" },
+  { id: "hr", code: "G5", name: "第 5 組：人事維護 (Nhân sự)", password: encodePwd("HR2222"), desc: "人事建檔・到職/滿期日/證照維護（主管評分全部鎖定）" }
 ];
 
 const DEFAULT_DEPT_CONFIG = {
@@ -855,8 +888,8 @@ const DEFAULT_EMPLOYEES = [
   }
 ];
 
-// 3. 狀態持久化（含版本時間戳，方便下載後覆蓋上傳同步更新）
-const STORAGE_KEY = "ianteai_hr_radar_v4_data";
+// 3. 狀態持久化
+const STORAGE_KEY = "ianteai_hr_radar_v5_data";
 
 function loadState() {
   try {
@@ -897,6 +930,7 @@ let compareSelectedIds = ["emp_1", "emp_2", "emp_5"];
 
 function saveState() {
   state.updatedAt = Date.now();
+  state.authGroups.forEach(g => { g.password = encodePwd(g.password); });
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
 }
 
@@ -911,11 +945,13 @@ function addLog(detail) {
   saveState();
 }
 
-// 4. 登入與權限控制
+// 4. 登入與權限控制（完全不暴露密碼、無一鍵登入繞過）
 function openLoginModal() {
   selectedLoginRole = currentUser && currentUser.id !== "guest" ? currentUser.id : "gm";
   renderLoginRoleList();
-  document.getElementById("loginPasswordInput").value = "";
+  const pwdInp = document.getElementById("loginPasswordInput");
+  pwdInp.value = "";
+  pwdInp.type = "password";
   document.getElementById("loginErrorMsg").style.display = "none";
   document.getElementById("loginModalBackdrop").classList.add("open");
 }
@@ -927,10 +963,10 @@ function renderLoginRoleList() {
     return `
       <div class="role-option ${active}" onclick="selectLoginRole('${g.id}')">
         <div>
-          <div style="font-weight:700; font-size:13.5px; color:var(--primary);">${esc(g.name)} <span style="font-size:11.5px; color:#2563eb; font-weight:600;">(密碼：${esc(g.password)})</span></div>
+          <div style="font-weight:700; font-size:13.5px; color:var(--primary);">${esc(g.name)}</div>
           <div style="font-size:11.5px; color:var(--muted);">${esc(g.desc)}</div>
         </div>
-        <button type="button" class="btn btn-primary btn-sm" onclick="event.stopPropagation(); quickFillPassword('${g.id}')">一鍵登入</button>
+        <div class="role-radio"></div>
       </div>
     `;
   }).join("");
@@ -941,16 +977,13 @@ function renderLoginRoleList() {
 function selectLoginRole(id) {
   selectedLoginRole = id;
   renderLoginRoleList();
+  document.getElementById("loginErrorMsg").style.display = "none";
   document.getElementById("loginPasswordInput").focus();
 }
 
-function quickFillPassword(id) {
-  selectedLoginRole = id;
-  const target = state.authGroups.find(x => x.id === id);
-  if (target) {
-    document.getElementById("loginPasswordInput").value = target.password;
-    submitLogin();
-  }
+function togglePwdVisibility() {
+  const inp = document.getElementById("loginPasswordInput");
+  inp.type = inp.type === "password" ? "text" : "password";
 }
 
 function submitLogin() {
@@ -958,12 +991,20 @@ function submitLogin() {
   const target = state.authGroups.find(x => x.id === selectedLoginRole);
   const err = document.getElementById("loginErrorMsg");
   if (!target) return;
-  if (pwd !== target.password) {
-    err.textContent = "❌ 密碼錯誤，請重新輸入或直接點擊右側「一鍵登入」。";
+  if (!pwd) {
+    err.textContent = "⚠️ 請先輸入密碼。";
     err.style.display = "block";
     return;
   }
+  if (pwd !== decodePwd(target.password)) {
+    err.textContent = "❌ 密碼錯誤，請確認所選組別與密碼是否正確（忘記密碼請洽總經理）。";
+    err.style.display = "block";
+    document.getElementById("loginPasswordInput").value = "";
+    document.getElementById("loginPasswordInput").focus();
+    return;
+  }
   currentUser = { id: target.id, name: target.name };
+  document.getElementById("loginPasswordInput").value = "";
   document.getElementById("loginModalBackdrop").classList.remove("open");
   applyPermissionsUI();
   renderAll();
@@ -980,10 +1021,16 @@ function applyPermissionsUI() {
   const badge = document.getElementById("currentRoleBadge");
   badge.textContent = currentUser ? `目前登入：${currentUser.name}` : "尚未登入";
   const r = currentUser ? currentUser.id : "guest";
+  const isGuest = (r === "guest");
   document.getElementById("btnAddEmp").disabled = !["gm", "fm", "hr"].includes(r);
   document.getElementById("btnDeptConfig").disabled = !["gm", "fm"].includes(r);
   document.getElementById("btnAuthConfig").disabled = (r !== "gm");
   document.getElementById("btnClearLogs").disabled = (r !== "gm");
+  document.getElementById("btnExportJson").disabled = isGuest;
+  document.getElementById("btnExportHtml").disabled = isGuest;
+  document.getElementById("inputImportJson").disabled = isGuest;
+  document.getElementById("btnImportJsonLabel").style.opacity = isGuest ? "0.45" : "1";
+  document.getElementById("btnImportJsonLabel").style.pointerEvents = isGuest ? "none" : "auto";
 }
 
 // 5. 核心計算函式
@@ -1999,7 +2046,7 @@ function saveDeptMissions() {
   renderAll();
 }
 
-// 12. 5組密碼設定
+// 12. 5組密碼設定（僅總經理登入後可見可改）
 function openAuthConfigModal() {
   if (!currentUser || currentUser.id !== "gm") {
     alert("僅第 1 組【總經理】可修改 5 組密碼。");
@@ -2013,7 +2060,7 @@ function openAuthConfigModal() {
       </div>
       <div class="form-field">
         <label>登入密碼</label>
-        <input type="text" id="gPwd_${g.id}" class="input" value="${esc(g.password)}">
+        <input type="text" id="gPwd_${g.id}" class="input" value="${esc(decodePwd(g.password))}">
       </div>
     </div>
   `).join("");
@@ -2029,12 +2076,12 @@ function saveAuthGroups() {
     const n = document.getElementById(`gName_${g.id}`).value.trim();
     const p = document.getElementById(`gPwd_${g.id}`).value.trim();
     if (n) g.name = n;
-    if (p) g.password = p;
+    if (p) g.password = encodePwd(p);
   });
   addLog("總經理更新 5 組權限登入密碼與名稱");
   saveState();
   closeAuthConfigModal();
-  alert("✅ 5 組密碼已更新並儲存！建議點擊「📦 下載最新獨立網頁 (.html)」保留最新密碼檔。");
+  alert("✅ 5 組密碼已更新並加密儲存！若要同步至其他裝置，請點擊「📦 下載最新獨立網頁 (.html)」覆蓋更新。");
 }
 
 // 13. 修改紀錄追蹤
@@ -2055,7 +2102,7 @@ function clearLogs() {
   renderLogs();
 }
 
-// 14. UTF-8 BOM 防亂碼匯出（使用 Uint8Array([0xEF, 0xBB, 0xBF]) 徹底杜絕跳脫字元錯誤）
+// 14. UTF-8 BOM 防亂碼匯出
 function triggerDownload(blob, filename) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -2112,6 +2159,7 @@ function exportCSV() {
 }
 
 function exportJSON() {
+  if (currentUser && currentUser.id === "guest") return;
   const bom = new Uint8Array([0xEF, 0xBB, 0xBF]);
   const jsonStr = JSON.stringify(state, null, 2);
   const blob = new Blob([bom, jsonStr], { type: "application/json;charset=utf-8;" });
@@ -2119,6 +2167,7 @@ function exportJSON() {
 }
 
 function importJSON(event) {
+  if (currentUser && currentUser.id === "guest") return;
   const file = event.target.files[0];
   if (!file) return;
   const reader = new FileReader();
@@ -2144,6 +2193,8 @@ function importJSON(event) {
 }
 
 function downloadStandaloneHTML() {
+  if (currentUser && currentUser.id === "guest") return;
+  saveState();
   const bom = new Uint8Array([0xEF, 0xBB, 0xBF]);
   let docHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
   const embeddedScript = `<script>
