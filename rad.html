@@ -1,0 +1,3863 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>人員管理紀錄與技能比對系統｜五行能力雷達圖</title>
+  <style>
+    /* ==========================================================================
+       1. 設計系統變數與基礎重置 (Design Tokens & Reset)
+       ========================================================================== */
+    :root {
+      --bg-page: #F4F6F9;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #F8FAFC;
+      --bg-hover: #F1F5F9;
+      --border-color: #E2E8F0;
+      --border-strong: #CBD5E1;
+
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #94A3B8;
+
+      --brand-primary: #1E293B;
+      --brand-accent: #EA580C;
+      --brand-accent-light: #FFF7ED;
+      --brand-accent-border: #FDBA74;
+
+      /* 五行圖主色系 (對應參考圖之溫暖橘金、靛藍、翠綠) */
+      --radar-orange-stroke: #F5A665;
+      --radar-orange-fill: rgba(245, 166, 101, 0.16);
+      --radar-blue-stroke: #4F46E5;
+      --radar-blue-fill: rgba(79, 70, 229, 0.14);
+      --radar-teal-stroke: #0D9488;
+      --radar-teal-fill: rgba(13, 148, 136, 0.14);
+
+      /* 狀態語意色彩 */
+      --status-green-bg: #ECFDF5;
+      --status-green-text: #047857;
+      --status-green-border: #A7F3D0;
+
+      --status-amber-bg: #FFFBEB;
+      --status-amber-text: #B45309;
+      --status-amber-border: #FDE68A;
+
+      --status-red-bg: #FEF2F2;
+      --status-red-text: #B91C1C;
+      --status-red-border: #FECACA;
+
+      --dept-field-bg: #EFF6FF;
+      --dept-field-text: #1D4ED8;
+      --dept-field-border: #BFDBFE;
+
+      --dept-admin-bg: #F5F3FF;
+      --dept-admin-text: #6D28D9;
+      --dept-admin-border: #DDD6FE;
+
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.14);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-full: 9999px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      transition: all 0.16s ease;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    /* ==========================================================================
+       2. 頂部導覽列與操作按鈕 (Top Header & Toolbar)
+       ========================================================================== */
+    .app-header {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border-color);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .header-inner {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, #1E293B 0%, #334155 100%);
+      color: #FDBA74;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brand-title {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      background: var(--brand-accent-light);
+      color: var(--brand-accent);
+      border: 1px solid var(--brand-accent-border);
+    }
+
+    .brand-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    .btn-primary {
+      background: var(--brand-primary);
+      color: #FFFFFF;
+      border-color: var(--brand-primary);
+    }
+
+    .btn-primary:hover {
+      background: #0F172A;
+      border-color: #0F172A;
+    }
+
+    .btn-accent {
+      background: var(--brand-accent);
+      color: #FFFFFF;
+      border-color: var(--brand-accent);
+    }
+
+    .btn-accent:hover {
+      background: #C2410C;
+      border-color: #C2410C;
+    }
+
+    .btn-danger-outline {
+      color: var(--status-red-text);
+      border-color: var(--status-red-border);
+      background: #FFFFFF;
+    }
+
+    .btn-danger-outline:hover {
+      background: var(--status-red-bg);
+    }
+
+    .btn-sm {
+      padding: 5px 10px;
+      font-size: 0.78rem;
+      border-radius: var(--radius-sm);
+    }
+
+    /* ==========================================================================
+       3. 主容器與頂部 KPI 統計儀表板 (Container & KPI Cards)
+       ========================================================================== */
+    .main-container {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 1180px) {
+      .kpi-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    @media (max-width: 680px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .kpi-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+      border-color: var(--border-strong);
+    }
+
+    .kpi-card.active-kpi {
+      border-color: var(--brand-accent);
+      box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.15);
+    }
+
+    .kpi-card.alert-card {
+      background: linear-gradient(180deg, #FFFFFF 0%, #FFFBEB 100%);
+      border-color: #FDE68A;
+    }
+
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .kpi-label {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .kpi-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+    }
+
+    .kpi-value {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.2;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .kpi-sub {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin-top: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* ==========================================================================
+       4. 分頁導覽與篩選搜尋列 (Tabs & Filter Controls)
+       ========================================================================== */
+    .workspace-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 0 18px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .tab-list {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      overflow-x: auto;
+      max-width: 100%;
+    }
+
+    .tab-btn {
+      padding: 14px 16px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      border-bottom: 3px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+    }
+
+    .tab-btn:hover {
+      color: var(--text-primary);
+      background: rgba(15, 23, 42, 0.03);
+    }
+
+    .tab-btn.active {
+      color: var(--brand-accent);
+      border-bottom-color: var(--brand-accent);
+      background: var(--bg-card);
+    }
+
+    .tab-count {
+      font-size: 0.75rem;
+      padding: 1px 7px;
+      border-radius: var(--radius-full);
+      background: var(--border-color);
+      color: var(--text-secondary);
+      font-weight: 700;
+    }
+
+    .tab-btn.active .tab-count {
+      background: var(--brand-accent-light);
+      color: var(--brand-accent);
+    }
+
+    .filter-bar {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-card);
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .search-box {
+      position: relative;
+      min-width: 240px;
+      flex: 1;
+      max-width: 340px;
+    }
+
+    .search-box input {
+      width: 100%;
+      padding: 8px 12px 8px 34px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      font-size: 0.85rem;
+      background: var(--bg-subtle);
+      transition: all 0.15s ease;
+    }
+
+    .search-box input:focus {
+      outline: none;
+      background: #FFFFFF;
+      border-color: var(--brand-accent);
+      box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.12);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .filter-select {
+      padding: 8px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      font-size: 0.84rem;
+      background: var(--bg-card);
+      color: var(--text-primary);
+      font-weight: 500;
+    }
+
+    .filter-select:focus {
+      outline: none;
+      border-color: var(--brand-accent);
+    }
+
+    .compare-status-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--brand-accent-light);
+      border: 1px solid var(--brand-accent-border);
+      padding: 6px 12px;
+      border-radius: var(--radius-md);
+      font-size: 0.82rem;
+      color: #9A3412;
+      font-weight: 600;
+    }
+
+    /* ==========================================================================
+       5. 資料比對表格樣式 (Comparison Data Table)
+       ========================================================================== */
+    .table-wrapper {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.85rem;
+    }
+
+    table.data-table thead th {
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 12px 12px;
+      border-bottom: 1px solid var(--border-color);
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    table.data-table thead th.sortable {
+      cursor: pointer;
+    }
+
+    table.data-table thead th.sortable:hover {
+      color: var(--text-primary);
+      background: #EDF2F7;
+    }
+
+    table.data-table tbody tr {
+      border-bottom: 1px solid var(--border-color);
+      transition: background-color 0.12s ease;
+      cursor: pointer;
+    }
+
+    table.data-table tbody tr:hover {
+      background-color: #F8FAFC;
+    }
+
+    table.data-table tbody tr.selected-row {
+      background-color: #FFF7ED;
+    }
+
+    table.data-table tbody td {
+      padding: 12px 12px;
+      vertical-align: top;
+    }
+
+    .chk-cell {
+      width: 40px;
+      text-align: center;
+      vertical-align: middle !important;
+    }
+
+    .custom-checkbox {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--brand-accent);
+      cursor: pointer;
+    }
+
+    /* 員工基本資訊欄位 */
+    .emp-info {
+      min-width: 145px;
+    }
+
+    .emp-name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      font-size: 0.94rem;
+      color: var(--text-primary);
+    }
+
+    .emp-code {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    .emp-meta {
+      margin-top: 4px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dept-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: var(--radius-full);
+    }
+
+    .dept-field {
+      background: var(--dept-field-bg);
+      color: var(--dept-field-text);
+      border: 1px solid var(--dept-field-border);
+    }
+
+    .dept-admin {
+      background: var(--dept-admin-bg);
+      color: var(--dept-admin-text);
+      border: 1px solid var(--dept-admin-border);
+    }
+
+    .role-text {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    /* 日期與滿期狀態 */
+    .date-cell {
+      min-width: 145px;
+      font-size: 0.8rem;
+    }
+
+    .date-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .date-label {
+      color: var(--text-muted);
+      font-size: 0.74rem;
+    }
+
+    .date-val {
+      font-weight: 600;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tenure-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      padding: 1px 6px;
+      border-radius: var(--radius-sm);
+      font-weight: 600;
+    }
+
+    .expiry-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: var(--radius-sm);
+      margin-top: 2px;
+    }
+
+    .expiry-normal {
+      background: var(--status-green-bg);
+      color: var(--status-green-text);
+      border: 1px solid var(--status-green-border);
+    }
+
+    .expiry-warning {
+      background: var(--status-amber-bg);
+      color: var(--status-amber-text);
+      border: 1px solid var(--status-amber-border);
+    }
+
+    .expiry-expired {
+      background: var(--status-red-bg);
+      color: var(--status-red-text);
+      border: 1px solid var(--status-red-border);
+    }
+
+    .expiry-none {
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      border: 1px solid var(--border-color);
+    }
+
+    /* 堆高機與技能、執照 */
+    .skill-cell {
+      min-width: 195px;
+    }
+
+    .forklift-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: var(--radius-sm);
+      margin-bottom: 5px;
+    }
+
+    .fl-pro {
+      background: #DBEAFE;
+      color: #1E40AF;
+      border: 1px solid #93C5FD;
+    }
+
+    .fl-trainee {
+      background: #FEF3C7;
+      color: #92400E;
+      border: 1px solid #FCD34D;
+    }
+
+    .fl-uncert {
+      background: #FEE2E2;
+      color: #991B1B;
+      border: 1px solid #FCA5A5;
+    }
+
+    .fl-none {
+      background: #F1F5F9;
+      color: #64748B;
+      border: 1px solid #E2E8F0;
+    }
+
+    .license-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 3px;
+    }
+
+    .license-chip {
+      font-size: 0.71rem;
+      background: #F8FAFC;
+      border: 1px solid #CBD5E1;
+      color: #334155;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-weight: 500;
+    }
+
+    /* 技能星等條 (現場/行政分頁專用) */
+    .skill-meter-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 175px;
+    }
+
+    .skill-meter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.76rem;
+    }
+
+    .skill-meter-name {
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .dots-bar {
+      display: inline-flex;
+      gap: 3px;
+    }
+
+    .dot-pip {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      background: #E2E8F0;
+    }
+
+    .dot-pip.filled-field {
+      background: #2563EB;
+    }
+
+    .dot-pip.filled-admin {
+      background: #7C3AED;
+    }
+
+    /* 獨當一面狀態 */
+    .indep-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: var(--radius-full);
+      white-space: nowrap;
+    }
+
+    .indep-yes {
+      background: var(--status-green-bg);
+      color: var(--status-green-text);
+      border: 1px solid var(--status-green-border);
+    }
+
+    .indep-partial {
+      background: var(--status-amber-bg);
+      color: var(--status-amber-text);
+      border: 1px solid var(--status-amber-border);
+    }
+
+    .indep-no {
+      background: var(--status-red-bg);
+      color: var(--status-red-text);
+      border: 1px solid var(--status-red-border);
+    }
+
+    /* 五行分數與綜合總分 */
+    .score-cell {
+      min-width: 165px;
+    }
+
+    .total-score-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .total-num {
+      font-size: 1.25rem;
+      font-weight: 900;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .grade-badge {
+      font-size: 0.74rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+
+    .grade-S { background: #FEF3C7; color: #B45309; border: 1px solid #F59E0B; }
+    .grade-A { background: #DCFCE7; color: #15803D; border: 1px solid #4ADE80; }
+    .grade-B { background: #E0F2FE; color: #0369A1; border: 1px solid #38BDF8; }
+    .grade-C { background: #F1F5F9; color: #475569; border: 1px solid #94A3B8; }
+
+    .mini-pentagon-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 3px;
+      text-align: center;
+    }
+
+    .mini-axis {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      padding: 2px 1px;
+    }
+
+    .mini-axis-lbl {
+      font-size: 0.63rem;
+      color: var(--text-muted);
+      display: block;
+      line-height: 1.1;
+    }
+
+    .mini-axis-val {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 優缺點標籤 */
+    .sw-cell {
+      min-width: 195px;
+      max-width: 240px;
+    }
+
+    .sw-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 4px;
+    }
+
+    .tag-pro {
+      font-size: 0.72rem;
+      background: #ECFDF5;
+      color: #065F46;
+      border: 1px solid #A7F3D0;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    .tag-con {
+      font-size: 0.72rem;
+      background: #FFF1F2;
+      color: #9F1239;
+      border: 1px solid #FECDD3;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+
+    /* 廠長評價 */
+    .comment-cell {
+      min-width: 185px;
+      max-width: 250px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .comment-clamp {
+      display: -webkit-box;
+      -webkit-line-clamp: 3;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .row-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    /* ==========================================================================
+       6. 分頁四：多人五行圖深度比對工作室 (Multi-Person Pentagon Comparison)
+       ========================================================================== */
+    .compare-studio {
+      padding: 20px;
+    }
+
+    .compare-picker-bar {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      margin-bottom: 20px;
+    }
+
+    .compare-picker-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .picker-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .picker-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: var(--radius-full);
+      border: 1px solid var(--border-color);
+      background: #FFFFFF;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .picker-chip:hover {
+      border-color: var(--border-strong);
+    }
+
+    .picker-chip.active-0 {
+      background: #FFF7ED;
+      border-color: #F5A665;
+      color: #C2410C;
+      box-shadow: 0 0 0 2px rgba(245, 166, 101, 0.25);
+    }
+
+    .picker-chip.active-1 {
+      background: #EEF2FF;
+      border-color: #4F46E5;
+      color: #3730A3;
+      box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.2);
+    }
+
+    .picker-chip.active-2 {
+      background: #F0FDFA;
+      border-color: #0D9488;
+      color: #115E59;
+      box-shadow: 0 0 0 2px rgba(13, 148, 136, 0.2);
+    }
+
+    .color-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .compare-layout {
+      display: grid;
+      grid-template-columns: 1.05fr 1.25fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 1080px) {
+      .compare-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .radar-panel {
+      background: #FFFFFF;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .radar-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .radar-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 10px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border-color);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .compare-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+    }
+
+    .compare-person-card {
+      background: #FFFFFF;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      border-top-width: 4px;
+    }
+
+    .compare-axis-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+      font-size: 0.83rem;
+    }
+
+    .compare-axis-table th,
+    .compare-axis-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-color);
+      text-align: center;
+    }
+
+    .compare-axis-table th:first-child,
+    .compare-axis-table td:first-child {
+      text-align: left;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .best-score-cell {
+      font-weight: 900;
+      color: #B45309;
+      background: #FFFBEB;
+      border-radius: 4px;
+    }
+
+    /* ==========================================================================
+       7. 右側滑出個人五行圖詳細檔案抽屜 (Slide-over Detail Drawer)
+       ========================================================================== */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(2px);
+      z-index: 50;
+      display: none;
+      justify-content: flex-end;
+    }
+
+    .drawer-backdrop.open {
+      display: flex;
+    }
+
+    .drawer-panel {
+      width: 100%;
+      max-width: 600px;
+      background: #FFFFFF;
+      height: 100%;
+      overflow-y: auto;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      animation: slideLeft 0.22s ease-out;
+    }
+
+    @keyframes slideLeft {
+      from { transform: translateX(100%); }
+      to { transform: translateX(0); }
+    }
+
+    .drawer-header {
+      padding: 18px 22px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      background: #FFFFFF;
+      z-index: 5;
+    }
+
+    .drawer-body {
+      padding: 20px 22px;
+      flex: 1;
+    }
+
+    .drawer-section {
+      margin-bottom: 20px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .drawer-section:last-child {
+      border-bottom: none;
+      margin-bottom: 0;
+    }
+
+    .section-heading {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .info-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .info-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+    }
+
+    .info-box-label {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .info-box-val {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .manager-quote-box {
+      background: #FFFBEB;
+      border: 1px solid #FDE68A;
+      border-left: 4px solid #F59E0B;
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      font-size: 0.88rem;
+      color: #78350F;
+      line-height: 1.6;
+    }
+
+    /* ==========================================================================
+       8. 新增/編輯人員表單 Modal (Add/Edit Employee Modal)
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.52);
+      backdrop-filter: blur(2px);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-dialog {
+      background: #FFFFFF;
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 1020px;
+      max-height: 92vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+
+    .modal-dialog.modal-sm {
+      max-width: 460px;
+    }
+
+    .modal-header {
+      padding: 16px 22px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-subtle);
+    }
+
+    .modal-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .modal-body {
+      padding: 20px 22px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .modal-footer {
+      padding: 14px 22px;
+      border-top: 1px solid var(--border-color);
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .form-split {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 22px;
+    }
+
+    @media (max-width: 860px) {
+      .form-split {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .form-row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .form-row-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 560px) {
+      .form-row-2, .form-row-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 8px 11px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      font-size: 0.86rem;
+      background: #FFFFFF;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--brand-accent);
+      box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.12);
+    }
+
+    .slider-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+
+    .slider-item {
+      display: grid;
+      grid-template-columns: 95px 1fr 56px;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .slider-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .slider-item input[type="range"] {
+      width: 100%;
+      accent-color: #F5A665;
+      cursor: pointer;
+    }
+
+    .slider-item input[type="number"] {
+      padding: 4px 6px;
+      text-align: center;
+      font-weight: 700;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+    }
+
+    .quick-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+    }
+
+    .quick-chip-btn {
+      font-size: 0.73rem;
+      padding: 3px 8px;
+      border-radius: var(--radius-full);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      color: var(--text-secondary);
+    }
+
+    .quick-chip-btn:hover {
+      background: var(--brand-accent-light);
+      border-color: var(--brand-accent-border);
+      color: var(--brand-accent);
+    }
+
+    .skill-star-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 12px;
+    }
+
+    @media (max-width: 520px) {
+      .skill-star-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .skill-star-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .star-selector {
+      display: inline-flex;
+      gap: 2px;
+    }
+
+    .star-btn {
+      font-size: 1.05rem;
+      color: #CBD5E1;
+      padding: 0 1px;
+      line-height: 1;
+    }
+
+    .star-btn.active {
+      color: #F59E0B;
+    }
+
+    /* Toast 提示訊息 */
+    .toast-container {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toast-msg {
+      background: #1E293B;
+      color: #FFFFFF;
+      padding: 11px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      animation: fadeUp 0.2s ease-out;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text-secondary);
+    }
+
+    .svg-radar-container {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #FFFFFF;
+    }
+
+    .svg-radar-container svg {
+      width: 100%;
+      height: auto;
+      max-width: 560px;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       頂部導覽與功能操作列
+       ======================================================================== -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-group">
+        <div class="brand-icon" aria-hidden="true">
+          <!-- 五行五角星圖標 -->
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+            <polygon points="12 2 21.5 8.9 17.9 20.1 6.1 20.1 2.5 8.9"></polygon>
+            <polygon points="12 6.5 17.2 10.3 15.2 16.4 8.8 16.4 6.8 10.3" fill="rgba(253, 186, 116, 0.35)"></polygon>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">
+            人員管理紀錄與技能比對系統
+            <span class="brand-badge">行政部 × 現場部 雙軌五行評核</span>
+          </div>
+          <div class="brand-subtitle">工作成熟度・證照與堆高機・年資滿期追蹤・獨當一面・廠長評價綜合分析</div>
+        </div>
+      </div>
+
+      <div class="toolbar-actions">
+        <button type="button" class="btn btn-accent" id="btnAddEmployee">
+          <span>＋ 新增人員紀錄</span>
+        </button>
+        <button type="button" class="btn" id="btnQuickCompare" title="切換至多人五行圖比對分頁">
+          <span>📊 多選比對模式 (<span id="selectedCountBadge">0</span>)</span>
+        </button>
+        <button type="button" class="btn" id="btnAxisSettings" title="自訂五行雷達圖五個維度名稱">
+          <span>⚙️ 五行指標設定</span>
+        </button>
+        <button type="button" class="btn" id="btnExportCSV">
+          <span>📥 匯出 Excel (CSV)</span>
+        </button>
+        <button type="button" class="btn" id="btnExportJSON">
+          <span>💾 JSON 備份</span>
+        </button>
+        <button type="button" class="btn" id="btnImportJSONTrigger">
+          <span>📂 匯入 JSON</span>
+        </button>
+        <input type="file" id="importJSONInput" accept=".json" style="display:none" />
+        <button type="button" class="btn btn-primary" id="btnDownloadHTML" title="將目前所有人員資料打包進單一 HTML 檔案下載保存">
+          <span>📦 下載完整系統 HTML</span>
+        </button>
+        <button type="button" class="btn btn-danger-outline" id="btnClearData">
+          <span>🗑️ 清空範例資料</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       主內容區：KPI 儀表板 + 四大分頁比對工作區
+       ======================================================================== -->
+  <main class="main-container">
+    <!-- 頂部統計儀表板 (點擊卡片可快速篩選) -->
+    <section class="kpi-grid" id="kpiGrid" aria-label="人員統計概覽">
+      <!-- 由 JavaScript 動態渲染 -->
+    </section>
+
+    <!-- 四大分頁工作區 -->
+    <section class="workspace-card">
+      <div class="tabs-bar">
+        <nav class="tab-list" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="all" role="tab">
+            📋 全部人員比對總表 <span class="tab-count" id="countTabAll">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="field" role="tab">
+            🏭 現場人員技能表格 <span class="tab-count" id="countTabField">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="admin" role="tab">
+            💼 行政人員技能表格 <span class="tab-count" id="countTabAdmin">0</span>
+          </button>
+          <button type="button" class="tab-btn" data-tab="compare" role="tab">
+            🕸️ 多人五行圖深度比對 <span class="tab-count" id="countTabCompare">0</span>
+          </button>
+        </nav>
+
+        <div id="compareSelectionBanner" class="compare-status-bar" style="display:none;">
+          <span>已勾選 <strong id="bannerSelectedNum">0</strong> 人進行五行比對</span>
+          <button type="button" class="btn btn-sm btn-accent" id="btnGoCompareTab">立即查看疊加五行圖 →</button>
+          <button type="button" class="btn btn-sm" id="btnClearSelection">取消勾選</button>
+        </div>
+      </div>
+
+      <!-- 搜尋、篩選與排序列 (在表格分頁顯示) -->
+      <div class="filter-bar" id="tableFilterBar">
+        <div class="filter-group">
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="searchInput" placeholder="搜尋姓名、工號、職務、證照、優缺點或廠長評語..." />
+          </div>
+
+          <select class="filter-select" id="filterDept" aria-label="部門篩選">
+            <option value="all">全部部門</option>
+            <option value="現場部">🏭 現場部</option>
+            <option value="行政部">💼 行政部</option>
+          </select>
+
+          <select class="filter-select" id="filterIndep" aria-label="獨當一面狀態篩選">
+            <option value="all">獨當一面：全部</option>
+            <option value="independent">✅ 可獨當一面</option>
+            <option value="partial">🟡 部分獨立</option>
+            <option value="guided">🔴 需帶領</option>
+          </select>
+
+          <select class="filter-select" id="filterForklift" aria-label="堆高機狀態篩選">
+            <option value="all">堆高機狀態：全部</option>
+            <option value="has_license">🚜 持有堆高機證照</option>
+            <option value="certified_pro">有證照・熟練</option>
+            <option value="certified_trainee">有證照・練習中</option>
+            <option value="uncertified_can">無證照・可操作</option>
+            <option value="none">無堆高機需求/技能</option>
+          </select>
+
+          <select class="filter-select" id="filterExpiry" aria-label="滿期日狀態篩選">
+            <option value="all">滿期日狀態：全部</option>
+            <option value="alert">⚠️ 30天內即將滿期 / 已滿期</option>
+            <option value="expired">🚨 僅顯示已滿期</option>
+            <option value="warning">⏳ 僅顯示30天內即將滿期</option>
+            <option value="normal">🟢 正常未到期</option>
+          </select>
+        </div>
+
+        <div style="display:flex; align-items:center; gap:8px;">
+          <select class="filter-select" id="sortSelect" aria-label="排序方式">
+            <option value="score_desc">排序：綜合總分 (高 → 低)</option>
+            <option value="score_asc">排序：綜合總分 (低 → 高)</option>
+            <option value="hire_asc">排序：年資資深優先 (到職日早)</option>
+            <option value="hire_desc">排序：新進人員優先 (到職日晚)</option>
+            <option value="expiry_asc">排序：滿期日最近優先</option>
+            <option value="maturity_desc">排序：工作成熟度 (高 → 低)</option>
+            <option value="manager_desc">排序：廠長評價 (高 → 低)</option>
+          </select>
+          <button type="button" class="btn btn-sm" id="btnResetFilters">重設篩選</button>
+        </div>
+      </div>
+
+      <!-- 動態檢視內容區 (表格或多人五行圖比對工作室) -->
+      <div id="workspaceContent"></div>
+    </section>
+  </main>
+
+  <!-- ========================================================================
+       右側滑出個人五行圖與詳細檔案抽屜 (Slide-over Detail Drawer)
+       ======================================================================== -->
+  <div class="drawer-backdrop" id="detailDrawerBackdrop" role="dialog" aria-modal="true">
+    <div class="drawer-panel">
+      <div class="drawer-header">
+        <div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <h2 id="drawerName" style="font-size:1.25rem; font-weight:800;">員工姓名</h2>
+            <span id="drawerEmpCode" class="emp-code">MFG-001</span>
+            <span id="drawerDeptBadge" class="dept-pill dept-field">現場部</span>
+          </div>
+          <p id="drawerRole" style="font-size:0.84rem; color:var(--text-secondary); margin-top:3px;">職務名稱</p>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button type="button" class="btn btn-sm btn-accent" id="btnDrawerEdit">✏️ 編輯資料</button>
+          <button type="button" class="btn btn-sm" id="btnDrawerClose" aria-label="關閉">✕</button>
+        </div>
+      </div>
+      <div class="drawer-body" id="drawerBody">
+        <!-- 由 JavaScript 動態填入 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       新增 / 編輯人員紀錄 Modal (含即時五行圖預覽)
+       ======================================================================== -->
+  <div class="modal-backdrop" id="employeeModalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 class="modal-title" id="employeeModalTitle">新增人員紀錄與五行評核</h3>
+        <button type="button" class="btn btn-sm" id="btnCloseEmployeeModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <form id="employeeForm">
+          <input type="hidden" id="formEmpId" />
+          <div class="form-split">
+            <!-- 左欄：基本資料、日期、技能與評語 -->
+            <div>
+              <div class="form-row-3">
+                <div class="form-group">
+                  <label class="form-label" for="formName">員工姓名 *</label>
+                  <input type="text" class="form-control" id="formName" required placeholder="例如：陳建宏" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="formEmpCode">員工編號 *</label>
+                  <input type="text" class="form-control" id="formEmpCode" required placeholder="例如：MFG-021" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="formDepartment">所屬部門 *</label>
+                  <select class="form-control" id="formDepartment">
+                    <option value="現場部">🏭 現場部</option>
+                    <option value="行政部">💼 行政部</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row-3">
+                <div class="form-group">
+                  <label class="form-label" for="formRole">職務 / 崗位 *</label>
+                  <input type="text" class="form-control" id="formRole" required placeholder="例如：現場技術員 / 採購專員" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="formNationality">人員類別 / 國籍</label>
+                  <input type="text" class="form-control" id="formNationality" placeholder="例如：本籍 / 越南 / 印尼" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="formIndependence">是否能獨當一面 *</label>
+                  <select class="form-control" id="formIndependence">
+                    <option value="independent">✅ 可獨當一面</option>
+                    <option value="partial">🟡 部分獨立 (偶需協助)</option>
+                    <option value="guided">🔴 需帶領 (尚在學習)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row-3">
+                <div class="form-group">
+                  <label class="form-label" for="formHireDate">到職日期 *</label>
+                  <input type="date" class="form-control" id="formHireDate" required />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="formExpiryDate">滿期日期 (合約/試用/證照)</label>
+                  <input type="date" class="form-control" id="formExpiryDate" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="formExpiryNote">滿期事由備註</label>
+                  <input type="text" class="form-control" id="formExpiryNote" placeholder="例如：聘僱合約滿期 / 試用期滿" />
+                </div>
+              </div>
+
+              <!-- 部門專屬技能評核區 (動態切換現場或行政) -->
+              <div class="form-group" id="deptSpecificSkillsSection">
+                <!-- 由 JS 根據部門渲染 -->
+              </div>
+
+              <!-- 持有執照 -->
+              <div class="form-group">
+                <label class="form-label" for="formLicenses">持有執照 / 證照 (以逗號分隔)</label>
+                <input type="text" class="form-control" id="formLicenses" placeholder="例如：堆高機操作證照, 乙級廢棄物處理, 丙級會計事務" />
+                <div class="quick-chips" id="licenseQuickChips"></div>
+              </div>
+
+              <!-- 優點與缺點 -->
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label class="form-label" for="formStrengths">主要優點 (以逗號分隔)</label>
+                  <input type="text" class="form-control" id="formStrengths" placeholder="例如：排障快速, 配合度高, 細心零失誤" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="formWeaknesses">待加強缺點 (以逗號分隔)</label>
+                  <input type="text" class="form-control" id="formWeaknesses" placeholder="例如：文書報表較慢, 尚未考取證照" />
+                </div>
+              </div>
+
+              <!-- 廠長/主管給予的評價 -->
+              <div class="form-group">
+                <label class="form-label" for="formManagerComment">廠長 / 主管給予的評價</label>
+                <textarea class="form-control" id="formManagerComment" rows="3" placeholder="記錄廠長或部門主管對該員的工作表現評語、培育建議或續聘評估..."></textarea>
+              </div>
+            </div>
+
+            <!-- 右欄：五行能力雷達圖即時調整與預覽 -->
+            <div>
+              <div class="form-label" style="display:flex; justify-content:space-between; align-items:center;">
+                <span>五行能力指標評分 (0–100 分)</span>
+                <span style="font-size:0.85rem; color:var(--brand-accent); font-weight:800;">
+                  綜合總分：<span id="formLiveTotalScore">80</span> 分 (<span id="formLiveGrade">A</span>)
+                </span>
+              </div>
+
+              <div class="slider-box" id="pentagonSlidersContainer">
+                <!-- 由 JS 動態產生 5 個滑桿 -->
+              </div>
+
+              <div style="border:1px solid var(--border-color); border-radius:var(--radius-md); padding:10px; background:#FFFFFF;">
+                <div style="font-size:0.78rem; font-weight:700; color:var(--text-secondary); text-align:center; margin-bottom:4px;">
+                  即時五行能力雷達圖預覽
+                </div>
+                <div class="svg-radar-container" id="formLiveRadarPreview"></div>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" id="btnCancelEmployeeModal">取消</button>
+        <button type="button" class="btn btn-accent" id="btnSaveEmployee">💾 儲存人員紀錄</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       自訂五行指標名稱設定 Modal
+       ======================================================================== -->
+  <div class="modal-backdrop" id="axisModalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h3 class="modal-title">⚙️ 自訂五行雷達圖指標名稱</h3>
+        <button type="button" class="btn btn-sm" id="btnCloseAxisModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:0.82rem; color:var(--text-secondary); margin-bottom:12px;">
+          可依貴廠評核習慣自訂五角雷達圖的五個維度名稱（預設為工作成熟度、廠長評價、獨當一面、經歷年資、執照技能）：
+        </p>
+        <div class="form-group">
+          <label class="form-label">1. 正上方頂點</label>
+          <input type="text" class="form-control" id="axisInput0" maxlength="8" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">2. 右上方頂點</label>
+          <input type="text" class="form-control" id="axisInput1" maxlength="8" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">3. 右下方頂點</label>
+          <input type="text" class="form-control" id="axisInput2" maxlength="8" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">4. 左下方頂點</label>
+          <input type="text" class="form-control" id="axisInput3" maxlength="8" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">5. 左上方頂點</label>
+          <input type="text" class="form-control" id="axisInput4" maxlength="8" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" id="btnResetDefaultAxes">恢復預設名稱</button>
+        <button type="button" class="btn btn-primary" id="btnSaveAxes">套用設定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       通用確認對話框 Modal (取代原生 confirm)
+       ======================================================================== -->
+  <div class="modal-backdrop" id="confirmModalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h3 class="modal-title" id="confirmModalTitle">確認操作</h3>
+        <button type="button" class="btn btn-sm" id="btnCloseConfirmModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmModalMessage" style="font-size:0.9rem; color:var(--text-primary); line-height:1.6;"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" id="btnConfirmCancel">取消</button>
+        <button type="button" class="btn btn-accent" id="btnConfirmOk">確定執行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 通知容器 -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- 內嵌資料容器 (供下載完整系統 HTML 時保存最新狀態) -->
+  <script id="embedded-state-script">
+    window.__EMBEDDED_EMPLOYEES__ = null;
+    window.__EMBEDDED_AXES__ = null;
+  </script>
+
+  <!-- ========================================================================
+       核心應用程式邏輯 (JavaScript)
+       ======================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ----------------------------------------------------------------------
+         1. 常數定義與預設範例資料 (Constants & Built-in Sample Data)
+         ---------------------------------------------------------------------- */
+      const STORAGE_KEY_DATA = 'factory_hr_pentagon_employees_v1';
+      const STORAGE_KEY_AXES = 'factory_hr_pentagon_axes_v1';
+
+      const DEFAULT_AXES = [
+        '工作成熟度', // 0: 正上方
+        '廠長評價',   // 1: 右上方
+        '獨當一面',   // 2: 右下方
+        '經歷年資',   // 3: 左下方
+        '執照技能'    // 4: 左上方
+      ];
+
+      const FORKLIFT_LABELS = {
+        certified_pro: { text: '有證照・熟練', cls: 'fl-pro', icon: '🚜' },
+        certified_trainee: { text: '有證照・練習中', cls: 'fl-trainee', icon: '🚜' },
+        uncertified_can: { text: '無證照・可操作', cls: 'fl-uncert', icon: '⚠️' },
+        none: { text: '無', cls: 'fl-none', icon: '—' }
+      };
+
+      const INDEPENDENCE_LABELS = {
+        independent: { text: '✅ 可獨當一面', cls: 'indep-yes' },
+        partial: { text: '🟡 部分獨立', cls: 'indep-partial' },
+        guided: { text: '🔴 需帶領', cls: 'indep-no' }
+      };
+
+      const FIELD_SKILL_DEFS = [
+        { key: 'machineOp', label: '機台操作' },
+        { key: 'materialWeigh', label: '原料分類秤重' },
+        { key: 'maintenance', label: '排障保養' },
+        { key: 'safety5S', label: '5S與工安' }
+      ];
+
+      const ADMIN_SKILL_DEFS = [
+        { key: 'erpSystem', label: 'ERP進銷存' },
+        { key: 'accounting', label: '財務會計' },
+        { key: 'tradeCustoms', label: '國貿報關' },
+        { key: 'procurement', label: '採購協調' },
+        { key: 'hrGeneral', label: '文書人事支援' }
+      ];
+
+      const COMPARE_PALETTE = [
+        { stroke: '#F5A665', fill: 'rgba(245, 166, 101, 0.17)', chipCls: 'active-0', label: '橘金' },
+        { stroke: '#4F46E5', fill: 'rgba(79, 70, 229, 0.14)', chipCls: 'active-1', label: '靛藍' },
+        { stroke: '#0D9488', fill: 'rgba(13, 148, 136, 0.14)', chipCls: 'active-2', label: '翠綠' }
+      ];
+
+      // 輔助產生相對今日的 YYYY-MM-DD 日期，確保範例中的「即將滿期」與「已滿期」提醒即時生效
+      function getRelativeDateStr(offsetDays) {
+        const d = new Date();
+        d.setDate(d.getDate() + offsetDays);
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return `${yyyy}-${mm}-${dd}`;
+      }
+
+      function createSampleEmployees() {
+        return [
+          {
+            id: 'EMP-1001',
+            empCode: 'MFG-001',
+            name: '陳建宏',
+            department: '現場部',
+            role: '現場領班 / 資深技師',
+            nationality: '本籍',
+            hireDate: '2020-05-12',
+            expiryDate: getRelativeDateStr(240),
+            expiryNote: '堆高機在職回訓到期',
+            independence: 'independent',
+            forklift: 'certified_pro',
+            licenses: ['堆高機操作證照', '甲種職安衛主管', '固定式起重機'],
+            fieldSkills: { machineOp: 5, materialWeigh: 5, maintenance: 5, safety5S: 5 },
+            adminSkills: { erpSystem: 3, accounting: 1, tradeCustoms: 1, procurement: 2, hrGeneral: 3 },
+            pentagon: {
+              maturity: 94,
+              managerEval: 93,
+              independenceScore: 96,
+              experience: 90,
+              licenseSkill: 92
+            },
+            strengths: ['異常排障極快', '堆高機裝卸精準', '能帶領新人'],
+            weaknesses: ['電腦報表登打較慢'],
+            managerComment: '現場定海神針，交辦產線調度與急單出貨完全放心，具備副廠長接班潛力。'
+          },
+          {
+            id: 'EMP-1002',
+            empCode: 'MFG-008',
+            name: '阮文雄',
+            department: '現場部',
+            role: '資深產線暨堆高機操作員',
+            nationality: '越南籍',
+            hireDate: '2023-11-10',
+            expiryDate: getRelativeDateStr(18), // 18天後滿期 -> 觸發橘色即將滿期提醒
+            expiryNote: '三年聘僱合約滿期',
+            independence: 'independent',
+            forklift: 'certified_pro',
+            licenses: ['堆高機操作證照', '一般安全衛生講習'],
+            fieldSkills: { machineOp: 4, materialWeigh: 5, maintenance: 4, safety5S: 4 },
+            adminSkills: { erpSystem: 2, accounting: 1, tradeCustoms: 1, procurement: 1, hrGeneral: 2 },
+            pentagon: {
+              maturity: 86,
+              managerEval: 88,
+              independenceScore: 85,
+              experience: 76,
+              licenseSkill: 84
+            },
+            strengths: ['配合度極高', '原料分類秤重零失誤', '堆高機操作穩健'],
+            weaknesses: ['中文書面文件閱讀有限'],
+            managerComment: '工作態度極佳、動作俐落，合約即將於18天後滿期，務必優先辦理續聘留任。'
+          },
+          {
+            id: 'EMP-1003',
+            empCode: 'ADM-002',
+            name: '張雅婷',
+            department: '行政部',
+            role: '資深生管暨採購專員',
+            nationality: '本籍',
+            hireDate: '2021-02-18',
+            expiryDate: '',
+            expiryNote: '正職無固定期限',
+            independence: 'independent',
+            forklift: 'none',
+            licenses: ['採購專業人員認證', 'ERP應用師', '丙級會計事務'],
+            fieldSkills: { machineOp: 1, materialWeigh: 2, maintenance: 1, safety5S: 4 },
+            adminSkills: { erpSystem: 5, accounting: 4, tradeCustoms: 4, procurement: 5, hrGeneral: 4 },
+            pentagon: {
+              maturity: 92,
+              managerEval: 90,
+              independenceScore: 94,
+              experience: 88,
+              licenseSkill: 86
+            },
+            strengths: ['ERP料帳精準', '跨部門協調力強', '交期掌控嚴謹'],
+            weaknesses: ['急單尖峰期容易過度加班'],
+            managerComment: '生管排程與現場產線銜接順暢，大幅降低缺料停線風險，行政部門核心骨幹。'
+          },
+          {
+            id: 'EMP-1004',
+            empCode: 'MFG-015',
+            name: '林俊傑',
+            department: '現場部',
+            role: '產線作業員',
+            nationality: '本籍',
+            hireDate: '2026-08-20',
+            expiryDate: getRelativeDateStr(-3), // 3天前已滿期 -> 觸發紅色已滿期提醒
+            expiryNote: '三個月試用期滿考核',
+            independence: 'guided',
+            forklift: 'uncertified_can',
+            licenses: ['一般安全衛生講習'],
+            fieldSkills: { machineOp: 3, materialWeigh: 3, maintenance: 2, safety5S: 3 },
+            adminSkills: { erpSystem: 1, accounting: 1, tradeCustoms: 1, procurement: 1, hrGeneral: 1 },
+            pentagon: {
+              maturity: 64,
+              managerEval: 68,
+              independenceScore: 56,
+              experience: 52,
+              licenseSkill: 58
+            },
+            strengths: ['體力佳、出勤準時', '肯學肯問'],
+            weaknesses: ['機台參數調整不熟', '尚未考取堆高機證照'],
+            managerComment: '試用期已滿，基礎作業已上手但遇機台異常仍需師傅帶領；嚴禁無照開堆高機，請立即報名下梯次考照。'
+          },
+          {
+            id: 'EMP-1005',
+            empCode: 'ADM-005',
+            name: '黃詩涵',
+            department: '行政部',
+            role: '國貿船務暨財務助理',
+            nationality: '本籍',
+            hireDate: '2024-04-01',
+            expiryDate: getRelativeDateStr(120),
+            expiryNote: '年度考核調薪評估日',
+            independence: 'partial',
+            forklift: 'none',
+            licenses: ['國貿業務丙級', '多益 TOEIC 820'],
+            fieldSkills: { machineOp: 1, materialWeigh: 1, maintenance: 1, safety5S: 4 },
+            adminSkills: { erpSystem: 4, accounting: 3, tradeCustoms: 5, procurement: 3, hrGeneral: 4 },
+            pentagon: {
+              maturity: 78,
+              managerEval: 82,
+              independenceScore: 74,
+              experience: 72,
+              licenseSkill: 80
+            },
+            strengths: ['英文書信流利', '出口報關文件細心'],
+            weaknesses: ['月底成本結算與立沖帳需主管覆核'],
+            managerComment: '出口報關與貨櫃調度穩定，若能補強工廠成本會計模組將可完全獨當一面。'
+          },
+          {
+            id: 'EMP-1006',
+            empCode: 'MFG-011',
+            name: '吳志明',
+            department: '現場部',
+            role: '倉儲暨原料備料員',
+            nationality: '本籍',
+            hireDate: '2024-09-02',
+            expiryDate: getRelativeDateStr(275),
+            expiryNote: '合約期滿日',
+            independence: 'partial',
+            forklift: 'certified_trainee',
+            licenses: ['堆高機操作證照', '乙級廢棄物處理'],
+            fieldSkills: { machineOp: 3, materialWeigh: 4, maintenance: 3, safety5S: 5 },
+            adminSkills: { erpSystem: 3, accounting: 1, tradeCustoms: 1, procurement: 2, hrGeneral: 2 },
+            pentagon: {
+              maturity: 76,
+              managerEval: 78,
+              independenceScore: 72,
+              experience: 68,
+              licenseSkill: 84
+            },
+            strengths: ['已取得堆高機證照', '5S環境與廢棄物分類確實'],
+            weaknesses: ['狹窄通道堆高機倒車速度較慢', 'ERP入庫登打偶有延遲'],
+            managerComment: '剛考過堆高機證照，工安意識高但熟練度尚在累積，適合負責原料倉日常備料與領發料。'
+          }
+        ];
+      }
+
+      /* ----------------------------------------------------------------------
+         2. 應用程式狀態管理 (State Management)
+         ---------------------------------------------------------------------- */
+      let state = {
+        employees: [],
+        axes: [...DEFAULT_AXES],
+        activeTab: 'all', // 'all' | 'field' | 'admin' | 'compare'
+        selectedIds: ['EMP-1001', 'EMP-1002'], // 預設勾選 2 位方便直接體驗五行比對
+        filters: {
+          search: '',
+          dept: 'all',
+          indep: 'all',
+          forklift: 'all',
+          expiry: 'all'
+        },
+        sortBy: 'score_desc',
+        drawerEmpId: null,
+        pendingConfirmAction: null
+      };
+
+      function loadState() {
+        // 優先檢查是否有內嵌資料 (透過下載完整系統 HTML 產生)
+        if (Array.isArray(window.__EMBEDDED_EMPLOYEES__) && window.__EMBEDDED_EMPLOYEES__.length > 0) {
+          state.employees = window.__EMBEDDED_EMPLOYEES__;
+          if (Array.isArray(window.__EMBEDDED_AXES__) && window.__EMBEDDED_AXES__.length === 5) {
+            state.axes = window.__EMBEDDED_AXES__;
+          }
+          saveState();
+          return;
+        }
+
+        try {
+          const rawData = localStorage.getItem(STORAGE_KEY_DATA);
+          const rawAxes = localStorage.getItem(STORAGE_KEY_AXES);
+          if (rawData) {
+            const parsed = JSON.parse(rawData);
+            if (Array.isArray(parsed)) {
+              state.employees = parsed;
+            }
+          } else {
+            state.employees = createSampleEmployees();
+            saveState();
+          }
+
+          if (rawAxes) {
+            const parsedAxes = JSON.parse(rawAxes);
+            if (Array.isArray(parsedAxes) && parsedAxes.length === 5) {
+              state.axes = parsedAxes;
+            }
+          }
+        } catch (err) {
+          console.error('讀取本機資料失敗，載入預設資料:', err);
+          state.employees = createSampleEmployees();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(state.employees));
+          localStorage.setItem(STORAGE_KEY_AXES, JSON.stringify(state.axes));
+        } catch (err) {
+          showToast('⚠️ 瀏覽器儲存空間不足，建議立即匯出 JSON 備份');
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         3. 核心計算與工具函式 (Calculations & Formatters)
+         ---------------------------------------------------------------------- */
+      function escapeHTML(str) {
+        if (str === null || str === undefined) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      // 計算五行綜合總分 (五維平均，四捨五入取整數)
+      function calcTotalScore(pentagon) {
+        if (!pentagon) return 0;
+        const vals = [
+          Number(pentagon.maturity) || 0,
+          Number(pentagon.managerEval) || 0,
+          Number(pentagon.independenceScore) || 0,
+          Number(pentagon.experience) || 0,
+          Number(pentagon.licenseSkill) || 0
+        ];
+        return Math.round(vals.reduce((a, b) => a + b, 0) / 5);
+      }
+
+      function getScoreGrade(score) {
+        if (score >= 90) return { grade: 'S', label: '頂尖骨幹', cls: 'grade-S' };
+        if (score >= 80) return { grade: 'A', label: '優秀勝任', cls: 'grade-A' };
+        if (score >= 70) return { grade: 'B', label: '穩定合格', cls: 'grade-B' };
+        return { grade: 'C', label: '待培育強化', cls: 'grade-C' };
+      }
+
+      // 計算到職年資 (例如：4年8個月)
+      function calcTenureText(hireDateStr) {
+        if (!hireDateStr) return '未填寫';
+        const hire = new Date(hireDateStr + 'T00:00:00');
+        if (isNaN(hire.getTime())) return '日期格式錯誤';
+        const now = new Date();
+        if (hire > now) return '尚未到職';
+
+        let years = now.getFullYear() - hire.getFullYear();
+        let months = now.getMonth() - hire.getMonth();
+        if (now.getDate() < hire.getDate()) {
+          months--;
+        }
+        if (months < 0) {
+          years--;
+          months += 12;
+        }
+        if (years <= 0 && months <= 0) {
+          const days = Math.max(1, Math.floor((now - hire) / 86400000));
+          return `${days}天`;
+        }
+        if (years <= 0) return `${months}個月`;
+        if (months === 0) return `${years}年整`;
+        return `${years}年${months}個月`;
+      }
+
+      // 計算滿期日狀態與剩餘天數
+      function getExpiryStatus(expiryDateStr) {
+        if (!expiryDateStr) {
+          return { status: 'none', days: 99999, badgeText: '無到期限制', cls: 'expiry-none' };
+        }
+        const target = new Date(expiryDateStr + 'T00:00:00');
+        if (isNaN(target.getTime())) {
+          return { status: 'none', days: 99999, badgeText: '日期無效', cls: 'expiry-none' };
+        }
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const diffDays = Math.round((target - today) / 86400000);
+
+        if (diffDays < 0) {
+          return {
+            status: 'expired',
+            days: diffDays,
+            badgeText: `🚨 已滿期 (逾期 ${Math.abs(diffDays)} 天)`,
+            cls: 'expiry-expired'
+          };
+        }
+        if (diffDays <= 30) {
+          return {
+            status: 'warning',
+            days: diffDays,
+            badgeText: diffDays === 0 ? '⏳ 今日滿期' : `⏳ 即將滿期 (剩 ${diffDays} 天)`,
+            cls: 'expiry-warning'
+          };
+        }
+        return {
+          status: 'normal',
+          days: diffDays,
+          badgeText: `🟢 正常 (剩 ${diffDays} 天)`,
+          cls: 'expiry-normal'
+        };
+      }
+
+      function showToast(message) {
+        const container = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        el.className = 'toast-msg';
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(8px)';
+          el.style.transition = 'all 0.2s ease';
+          setTimeout(() => el.remove(), 220);
+        }, 2800);
+      }
+
+      function openConfirmModal(title, message, onConfirm) {
+        document.getElementById('confirmModalTitle').textContent = title;
+        document.getElementById('confirmModalMessage').textContent = message;
+        state.pendingConfirmAction = onConfirm;
+        document.getElementById('confirmModalBackdrop').classList.add('open');
+      }
+
+      function closeConfirmModal() {
+        document.getElementById('confirmModalBackdrop').classList.remove('open');
+        state.pendingConfirmAction = null;
+      }
+
+      /* ----------------------------------------------------------------------
+         4. 高精細原生 SVG 五行能力雷達圖繪製引擎 (Pentagon Radar SVG Engine)
+            高度還原參考圖風格：乾淨白底、五層同心正五邊形網格、頂點灰點、
+            水平虛線引導線、上方指標名稱 + 下方粗體分數 /100
+         ---------------------------------------------------------------------- */
+      function renderPentagonRadarSVG(datasets, options = {}) {
+        const axes = state.axes;
+        const isMulti = datasets.length > 1;
+        const width = 580;
+        const height = 370;
+        const cx = 290;
+        const cy = 192;
+        const maxR = 114;
+
+        // 5 個頂點角度：從正上方 -90° 開始，順時針每 72° 一個頂點
+        const angles = [
+          -Math.PI / 2,                 // 0: 正上方
+          -Math.PI / 2 + (2 * Math.PI) / 5, // 1: 右上方
+          -Math.PI / 2 + (4 * Math.PI) / 5, // 2: 右下方
+          -Math.PI / 2 + (6 * Math.PI) / 5, // 3: 左下方
+          -Math.PI / 2 + (8 * Math.PI) / 5  // 4: 左上方
+        ];
+
+        function getPoint(angle, radius) {
+          return {
+            x: +(cx + radius * Math.cos(angle)).toFixed(2),
+            y: +(cy + radius * Math.sin(angle)).toFixed(2)
+          };
+        }
+
+        // 1. 繪製 5 層同心正五邊形網格 (20, 40, 60, 80, 100)
+        let gridPolygons = '';
+        for (let level = 1; level <= 5; level++) {
+          const r = (maxR * level) / 5;
+          const pts = angles.map(a => {
+            const p = getPoint(a, r);
+            return `${p.x},${p.y}`;
+          }).join(' ');
+          const isOuter = level === 5;
+          gridPolygons += `<polygon points="${pts}" fill="none" stroke="${isOuter ? '#7A7D85' : '#E2E5EC'}" stroke-width="${isOuter ? '1.3' : '1'}" />`;
+        }
+
+        // 2. 繪製中心向外的 5 條放射軸線
+        let spokeLines = '';
+        angles.forEach(a => {
+          const p = getPoint(a, maxR);
+          spokeLines += `<line x1="${cx}" y1="${cy}" x2="${p.x}" y2="${p.y}" stroke="#E2E5EC" stroke-width="1" />`;
+        });
+
+        // 3. 繪製數據多邊形 (支援單人或多人疊加)
+        let dataLayers = '';
+        datasets.forEach((ds, idx) => {
+          const palette = COMPARE_PALETTE[idx % COMPARE_PALETTE.length];
+          const scores = [
+            ds.pentagon.maturity,
+            ds.pentagon.managerEval,
+            ds.pentagon.independenceScore,
+            ds.pentagon.experience,
+            ds.pentagon.licenseSkill
+          ];
+          const pts = angles.map((a, i) => {
+            const val = Math.max(0, Math.min(100, Number(scores[i]) || 0));
+            const p = getPoint(a, (maxR * val) / 100);
+            return `${p.x},${p.y}`;
+          }).join(' ');
+
+          dataLayers += `
+            <polygon
+              points="${pts}"
+              fill="${palette.fill}"
+              stroke="${palette.stroke}"
+              stroke-width="2.2"
+              stroke-linejoin="round"
+            />
+          `;
+
+          // 多人模式下在數據頂點加上小圓點增強辨識
+          if (isMulti) {
+            angles.forEach((a, i) => {
+              const val = Math.max(0, Math.min(100, Number(scores[i]) || 0));
+              const p = getPoint(a, (maxR * val) / 100);
+              dataLayers += `<circle cx="${p.x}" cy="${p.y}" r="3.2" fill="${palette.stroke}" stroke="#FFFFFF" stroke-width="1" />`;
+            });
+          }
+        });
+
+        // 4. 繪製外圈頂點灰點 + 水平虛線引導線 + 文字與分數標註 (精準對齊參考圖)
+        const singleScores = datasets[0]
+          ? [
+              datasets[0].pentagon.maturity,
+              datasets[0].pentagon.managerEval,
+              datasets[0].pentagon.independenceScore,
+              datasets[0].pentagon.experience,
+              datasets[0].pentagon.licenseSkill
+            ]
+          : [0, 0, 0, 0, 0];
+
+        // 每個頂點的引導線終點 X 座標與文字對齊方式
+        const calloutConfigs = [
+          { endX: 128, align: 'start', textX: 128 }, // 0: 正上方 -> 水平向左延伸 (同參考圖)
+          { endX: 556, align: 'end',   textX: 556 }, // 1: 右上方 -> 水平向右延伸
+          { endX: 556, align: 'end',   textX: 556 }, // 2: 右下方 -> 水平向右延伸
+          { endX: 24,  align: 'start', textX: 24  }, // 3: 左下方 -> 水平向左延伸
+          { endX: 24,  align: 'start', textX: 24  }  // 4: 左上方 -> 水平向左延伸
+        ];
+
+        let calloutsSVG = '';
+        angles.forEach((a, i) => {
+          const vp = getPoint(a, maxR);
+          const cfg = calloutConfigs[i];
+          const axisName = escapeHTML(axes[i] || DEFAULT_AXES[i]);
+
+          // 水平虛線引導線
+          calloutsSVG += `
+            <line
+              x1="${vp.x}" y1="${vp.y}"
+              x2="${cfg.endX}" y2="${vp.y}"
+              stroke="#9CA3AF"
+              stroke-width="1.2"
+              stroke-dasharray="3,3"
+            />
+            <circle cx="${vp.x}" cy="${vp.y}" r="3.6" fill="#7A7D85" />
+          `;
+
+          // 指標標題 (線上)
+          calloutsSVG += `
+            <text
+              x="${cfg.textX}"
+              y="${vp.y - 9}"
+              text-anchor="${cfg.align}"
+              fill="#1E293B"
+              font-size="14"
+              font-weight="700"
+            >${axisName}</text>
+          `;
+
+          // 分數標註 (線下)
+          if (!isMulti) {
+            const sc = Math.round(Number(singleScores[i]) || 0);
+            calloutsSVG += `
+              <text
+                x="${cfg.textX}"
+                y="${vp.y + 19}"
+                text-anchor="${cfg.align}"
+                font-size="16"
+                font-weight="800"
+                fill="#0F172A"
+              >${sc}<tspan fill="#94A3B8" font-size="12" font-weight="500"> /100</tspan></text>
+            `;
+          } else {
+            // 多人比對時並列顯示各人該項分數
+            const multiScoreSpans = datasets.map((ds, dIdx) => {
+              const pColor = COMPARE_PALETTE[dIdx % COMPARE_PALETTE.length].stroke;
+              const arr = [
+                ds.pentagon.maturity,
+                ds.pentagon.managerEval,
+                ds.pentagon.independenceScore,
+                ds.pentagon.experience,
+                ds.pentagon.licenseSkill
+              ];
+              const v = Math.round(Number(arr[i]) || 0);
+              return `<tspan fill="${pColor}" font-weight="800">${v}</tspan>`;
+            }).join('<tspan fill="#CBD5E1"> / </tspan>');
+
+            calloutsSVG += `
+              <text
+                x="${cfg.textX}"
+                y="${vp.y + 18}"
+                text-anchor="${cfg.align}"
+                font-size="13.5"
+              >${multiScoreSpans}</text>
+            `;
+          }
+        });
+
+        return `
+          <svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="五行能力雷達圖">
+            <rect width="${width}" height="${height}" fill="#FFFFFF" rx="8" />
+            ${gridPolygons}
+            ${spokeLines}
+            ${dataLayers}
+            ${calloutsSVG}
+          </svg>
+        `;
+      }
+
+      /* ----------------------------------------------------------------------
+         5. 統計儀表板渲染 (KPI Cards)
+         ---------------------------------------------------------------------- */
+      function renderKPIs() {
+        const list = state.employees;
+        const total = list.length;
+        const fieldCount = list.filter(e => e.department === '現場部').length;
+        const adminCount = list.filter(e => e.department === '行政部').length;
+        const indepCount = list.filter(e => e.independence === 'independent').length;
+        const forkliftCertCount = list.filter(e =>
+          e.forklift === 'certified_pro' ||
+          e.forklift === 'certified_trainee' ||
+          (Array.isArray(e.licenses) && e.licenses.some(l => l.includes('堆高機')))
+        ).length;
+
+        let expiredCount = 0;
+        let warningCount = 0;
+        list.forEach(e => {
+          const st = getExpiryStatus(e.expiryDate);
+          if (st.status === 'expired') expiredCount++;
+          else if (st.status === 'warning') warningCount++;
+        });
+        const totalAlertCount = expiredCount + warningCount;
+
+        const kpiHTML = `
+          <div class="kpi-card" data-kpi-action="reset">
+            <div class="kpi-top">
+              <span class="kpi-label">納管人員總數</span>
+              <span class="kpi-icon" style="background:#F1F5F9; color:#334155;">👥</span>
+            </div>
+            <div class="kpi-value">${total} <span style="font-size:0.85rem; font-weight:600; color:var(--text-secondary);">人</span></div>
+            <div class="kpi-sub">點擊顯示全部人員</div>
+          </div>
+
+          <div class="kpi-card" data-kpi-action="dept_split">
+            <div class="kpi-top">
+              <span class="kpi-label">現場部 / 行政部</span>
+              <span class="kpi-icon" style="background:#EFF6FF; color:#1D4ED8;">🏭</span>
+            </div>
+            <div class="kpi-value">
+              <span style="color:#1D4ED8;">${fieldCount}</span>
+              <span style="font-size:1rem; color:var(--text-muted);">/</span>
+              <span style="color:#6D28D9;">${adminCount}</span>
+            </div>
+            <div class="kpi-sub">現場 ${fieldCount} 人・行政 ${adminCount} 人</div>
+          </div>
+
+          <div class="kpi-card" data-kpi-action="indep">
+            <div class="kpi-top">
+              <span class="kpi-label">可獨當一面人數</span>
+              <span class="kpi-icon" style="background:#ECFDF5; color:#047857;">✅</span>
+            </div>
+            <div class="kpi-value">${indepCount} <span style="font-size:0.85rem; font-weight:600; color:var(--text-secondary);">/ ${total} 人</span></div>
+            <div class="kpi-sub">獨立作業率 ${total > 0 ? Math.round((indepCount / total) * 100) : 0}%</div>
+          </div>
+
+          <div class="kpi-card" data-kpi-action="forklift">
+            <div class="kpi-top">
+              <span class="kpi-label">持有堆高機證照</span>
+              <span class="kpi-icon" style="background:#DBEAFE; color:#1E40AF;">🚜</span>
+            </div>
+            <div class="kpi-value">${forkliftCertCount} <span style="font-size:0.85rem; font-weight:600; color:var(--text-secondary);">人</span></div>
+            <div class="kpi-sub">點擊篩選持有堆高機證照人員</div>
+          </div>
+
+          <div class="kpi-card ${totalAlertCount > 0 ? 'alert-card' : ''}" data-kpi-action="expiry">
+            <div class="kpi-top">
+              <span class="kpi-label">滿期日到期提醒</span>
+              <span class="kpi-icon" style="background:#FEF3C7; color:#B45309;">⏰</span>
+            </div>
+            <div class="kpi-value" style="color:${expiredCount > 0 ? '#B91C1C' : totalAlertCount > 0 ? '#B45309' : 'var(--text-primary)'};">
+              ${totalAlertCount} <span style="font-size:0.85rem; font-weight:600; color:var(--text-secondary);">件待處理</span>
+            </div>
+            <div class="kpi-sub">
+              ${expiredCount > 0 ? `<span style="color:#B91C1C; font-weight:700;">已滿期 ${expiredCount}</span>・` : ''}
+              <span>30天內即將滿期 ${warningCount}</span>
+            </div>
+          </div>
+        `;
+
+        const kpiGrid = document.getElementById('kpiGrid');
+        kpiGrid.innerHTML = kpiHTML;
+
+        // 綁定 KPI 卡片點擊快速篩選
+        kpiGrid.querySelectorAll('.kpi-card').forEach(card => {
+          card.addEventListener('click', () => {
+            const action = card.getAttribute('data-kpi-action');
+            resetFiltersOnly();
+            if (action === 'dept_split') {
+              switchTab('field');
+            } else if (action === 'indep') {
+              state.filters.indep = 'independent';
+              switchTab('all');
+            } else if (action === 'forklift') {
+              state.filters.forklift = 'has_license';
+              switchTab('all');
+            } else if (action === 'expiry') {
+              state.filters.expiry = 'alert';
+              switchTab('all');
+            } else {
+              switchTab('all');
+            }
+            syncFilterInputs();
+            renderWorkspace();
+          });
+        });
+      }
+
+      /* ----------------------------------------------------------------------
+         6. 篩選、排序與輔助元件渲染 (Filtering, Sorting & Cell Helpers)
+         ---------------------------------------------------------------------- */
+      function getFilteredEmployees() {
+        const kw = state.filters.search.trim().toLowerCase();
+
+        let list = state.employees.filter(emp => {
+          // 分頁限定部門
+          if (state.activeTab === 'field' && emp.department !== '現場部') return false;
+          if (state.activeTab === 'admin' && emp.department !== '行政部') return false;
+
+          // 部門下拉篩選
+          if (state.filters.dept !== 'all' && emp.department !== state.filters.dept) return false;
+
+          // 獨當一面篩選
+          if (state.filters.indep !== 'all' && emp.independence !== state.filters.indep) return false;
+
+          // 堆高機篩選
+          if (state.filters.forklift !== 'all') {
+            if (state.filters.forklift === 'has_license') {
+              const hasCert = emp.forklift === 'certified_pro' ||
+                emp.forklift === 'certified_trainee' ||
+                (Array.isArray(emp.licenses) && emp.licenses.some(l => l.includes('堆高機')));
+              if (!hasCert) return false;
+            } else if (emp.forklift !== state.filters.forklift) {
+              return false;
+            }
+          }
+
+          // 滿期日篩選
+          if (state.filters.expiry !== 'all') {
+            const st = getExpiryStatus(emp.expiryDate);
+            if (state.filters.expiry === 'alert' && st.status !== 'expired' && st.status !== 'warning') return false;
+            if (state.filters.expiry === 'expired' && st.status !== 'expired') return false;
+            if (state.filters.expiry === 'warning' && st.status !== 'warning') return false;
+            if (state.filters.expiry === 'normal' && st.status !== 'normal') return false;
+          }
+
+          // 關鍵字搜尋
+          if (kw) {
+            const haystack = [
+              emp.name,
+              emp.empCode,
+              emp.department,
+              emp.role,
+              emp.nationality,
+              emp.expiryNote,
+              emp.managerComment,
+              ...(emp.licenses || []),
+              ...(emp.strengths || []),
+              ...(emp.weaknesses || [])
+            ].join(' ').toLowerCase();
+            if (!haystack.includes(kw)) return false;
+          }
+
+          return true;
+        });
+
+        // 排序
+        list.sort((a, b) => {
+          if (state.sortBy === 'score_desc') return calcTotalScore(b.pentagon) - calcTotalScore(a.pentagon);
+          if (state.sortBy === 'score_asc') return calcTotalScore(a.pentagon) - calcTotalScore(b.pentagon);
+          if (state.sortBy === 'hire_asc') return (a.hireDate || '9999').localeCompare(b.hireDate || '9999');
+          if (state.sortBy === 'hire_desc') return (b.hireDate || '0000').localeCompare(a.hireDate || '0000');
+          if (state.sortBy === 'expiry_asc') {
+            const da = getExpiryStatus(a.expiryDate).days;
+            const db = getExpiryStatus(b.expiryDate).days;
+            return da - db;
+          }
+          if (state.sortBy === 'maturity_desc') return (b.pentagon.maturity || 0) - (a.pentagon.maturity || 0);
+          if (state.sortBy === 'manager_desc') return (b.pentagon.managerEval || 0) - (a.pentagon.managerEval || 0);
+          return 0;
+        });
+
+        return list;
+      }
+
+      function renderSkillDots(score, type) {
+        const val = Math.max(0, Math.min(5, Number(score) || 0));
+        const fillClass = type === 'field' ? 'filled-field' : 'filled-admin';
+        let html = '<span class="dots-bar">';
+        for (let i = 1; i <= 5; i++) {
+          html += `<span class="dot-pip ${i <= val ? fillClass : ''}"></span>`;
+        }
+        html += '</span>';
+        return html;
+      }
+
+      function updateTabCountsAndSelectionBanner() {
+        const total = state.employees.length;
+        const fieldCount = state.employees.filter(e => e.department === '現場部').length;
+        const adminCount = state.employees.filter(e => e.department === '行政部').length;
+
+        // 清理已不存在的勾選 ID
+        state.selectedIds = state.selectedIds.filter(id => state.employees.some(e => e.id === id));
+
+        document.getElementById('countTabAll').textContent = total;
+        document.getElementById('countTabField').textContent = fieldCount;
+        document.getElementById('countTabAdmin').textContent = adminCount;
+        document.getElementById('countTabCompare').textContent = state.selectedIds.length;
+        document.getElementById('selectedCountBadge').textContent = state.selectedIds.length;
+
+        const banner = document.getElementById('compareSelectionBanner');
+        if (state.selectedIds.length > 0 && state.activeTab !== 'compare') {
+          banner.style.display = 'flex';
+          document.getElementById('bannerSelectedNum').textContent = state.selectedIds.length;
+        } else {
+          banner.style.display = 'none';
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         7. 渲染三大資料表格分頁 (All / Field / Admin Tables)
+         ---------------------------------------------------------------------- */
+      function renderTableView(mode) {
+        const list = getFilteredEmployees();
+        const axes = state.axes;
+
+        if (list.length === 0) {
+          return `
+            <div class="empty-state">
+              <div style="font-size:2.4rem; margin-bottom:10px;">📭</div>
+              <h3 style="font-size:1.05rem; font-weight:800; color:var(--text-primary); margin-bottom:6px;">
+                找不到符合條件的人員紀錄
+              </h3>
+              <p style="font-size:0.85rem; margin-bottom:14px;">請嘗試清除篩選條件，或點擊上方「＋ 新增人員紀錄」建立新資料。</p>
+              <button type="button" class="btn btn-primary btn-sm" onclick="window.__resetFiltersGlobal()">重設所有篩選條件</button>
+            </div>
+          `;
+        }
+
+        // 依據分頁決定技能欄位標題
+        let skillColHeader = '堆高機 / 核心技能與執照';
+        if (mode === 'field') skillColHeader = '堆高機狀態 & 現場技能評核';
+        if (mode === 'admin') skillColHeader = '行政核心技能評核 & 證照';
+
+        const rowsHTML = list.map(emp => {
+          const isChecked = state.selectedIds.includes(emp.id);
+          const totalScore = calcTotalScore(emp.pentagon);
+          const gradeObj = getScoreGrade(totalScore);
+          const tenureText = calcTenureText(emp.hireDate);
+          const expiryObj = getExpiryStatus(emp.expiryDate);
+          const flObj = FORKLIFT_LABELS[emp.forklift] || FORKLIFT_LABELS.none;
+          const indepObj = INDEPENDENCE_LABELS[emp.independence] || INDEPENDENCE_LABELS.partial;
+
+          const licensesHTML = (emp.licenses && emp.licenses.length > 0)
+            ? emp.licenses.map(l => `<span class="license-chip">${escapeHTML(l)}</span>`).join('')
+            : '<span style="font-size:0.74rem; color:var(--text-muted);">尚無登錄執照</span>';
+
+          // 技能欄位內容依分頁變化
+          let skillCellContent = '';
+          if (mode === 'field') {
+            const fSkills = emp.fieldSkills || {};
+            const meters = FIELD_SKILL_DEFS.map(def => `
+              <div class="skill-meter-row">
+                <span class="skill-meter-name">${def.label}</span>
+                ${renderSkillDots(fSkills[def.key], 'field')}
+              </div>
+            `).join('');
+            skillCellContent = `
+              <div class="forklift-badge ${flObj.cls}">${flObj.icon} 堆高機：${flObj.text}</div>
+              <div class="skill-meter-list">${meters}</div>
+              <div class="license-list" style="margin-top:6px;">${licensesHTML}</div>
+            `;
+          } else if (mode === 'admin') {
+            const aSkills = emp.adminSkills || {};
+            const meters = ADMIN_SKILL_DEFS.map(def => `
+              <div class="skill-meter-row">
+                <span class="skill-meter-name">${def.label}</span>
+                ${renderSkillDots(aSkills[def.key], 'admin')}
+              </div>
+            `).join('');
+            skillCellContent = `
+              <div class="skill-meter-list">${meters}</div>
+              <div class="license-list" style="margin-top:6px;">${licensesHTML}</div>
+            `;
+          } else {
+            // 全部比對總表：現場人員顯示堆高機狀態，行政人員顯示前3項行政核心技能摘要
+            if (emp.department === '現場部') {
+              skillCellContent = `
+                <div class="forklift-badge ${flObj.cls}">${flObj.icon} 堆高機：${flObj.text}</div>
+                <div class="license-list">${licensesHTML}</div>
+              `;
+            } else {
+              const aSkills = emp.adminSkills || {};
+              const topAdmin = ADMIN_SKILL_DEFS.slice(0, 3).map(def => `
+                <div class="skill-meter-row">
+                  <span class="skill-meter-name">${def.label}</span>
+                  ${renderSkillDots(aSkills[def.key], 'admin')}
+                </div>
+              `).join('');
+              skillCellContent = `
+                <div class="skill-meter-list" style="margin-bottom:5px;">${topAdmin}</div>
+                <div class="license-list">${licensesHTML}</div>
+              `;
+            }
+          }
+
+          const strengthsHTML = (emp.strengths && emp.strengths.length > 0)
+            ? emp.strengths.map(s => `<span class="tag-pro">＋ ${escapeHTML(s)}</span>`).join('')
+            : '';
+          const weaknessesHTML = (emp.weaknesses && emp.weaknesses.length > 0)
+            ? emp.weaknesses.map(w => `<span class="tag-con">－ ${escapeHTML(w)}</span>`).join('')
+            : '';
+
+          return `
+            <tr data-emp-id="${escapeHTML(emp.id)}" class="${isChecked ? 'selected-row' : ''}">
+              <td class="chk-cell" onclick="event.stopPropagation()">
+                <input
+                  type="checkbox"
+                  class="custom-checkbox row-compare-chk"
+                  data-id="${escapeHTML(emp.id)}"
+                  ${isChecked ? 'checked' : ''}
+                  title="勾選加入多人五行圖比對 (最多3人)"
+                />
+              </td>
+
+              <td class="emp-info">
+                <div class="emp-name-row">
+                  <span>${escapeHTML(emp.name)}</span>
+                  <span class="emp-code">${escapeHTML(emp.empCode)}</span>
+                </div>
+                <div class="emp-meta">
+                  <span class="dept-pill ${emp.department === '現場部' ? 'dept-field' : 'dept-admin'}">${escapeHTML(emp.department)}</span>
+                  ${emp.nationality ? `<span class="tenure-tag">${escapeHTML(emp.nationality)}</span>` : ''}
+                </div>
+                <div class="role-text" style="margin-top:4px;">${escapeHTML(emp.role)}</div>
+              </td>
+
+              <td class="date-cell">
+                <div class="date-line">
+                  <span class="date-label">到職</span>
+                  <span class="date-val">${escapeHTML(emp.hireDate || '—')}</span>
+                </div>
+                <div style="margin-bottom:6px;">
+                  <span class="tenure-tag">年資：${escapeHTML(tenureText)}</span>
+                </div>
+                <div class="date-line">
+                  <span class="date-label">滿期</span>
+                  <span class="date-val">${escapeHTML(emp.expiryDate || '無')}</span>
+                </div>
+                <div>
+                  <span class="expiry-badge ${expiryObj.cls}">${expiryObj.badgeText}</span>
+                </div>
+                ${emp.expiryNote ? `<div style="font-size:0.71rem; color:var(--text-muted); margin-top:2px;">${escapeHTML(emp.expiryNote)}</div>` : ''}
+              </td>
+
+              <td class="skill-cell">
+                ${skillCellContent}
+              </td>
+
+              <td style="vertical-align:middle;">
+                <span class="indep-badge ${indepObj.cls}">${indepObj.text}</span>
+              </td>
+
+              <td class="score-cell">
+                <div class="total-score-box">
+                  <span class="total-num">${totalScore}</span>
+                  <span style="font-size:0.75rem; color:var(--text-muted);">分</span>
+                  <span class="grade-badge ${gradeObj.cls}">${gradeObj.grade} 級</span>
+                </div>
+                <div class="mini-pentagon-grid">
+                  <div class="mini-axis" title="${escapeHTML(axes[0])}">
+                    <span class="mini-axis-lbl">${escapeHTML(axes[0].slice(0, 2))}</span>
+                    <span class="mini-axis-val">${emp.pentagon.maturity}</span>
+                  </div>
+                  <div class="mini-axis" title="${escapeHTML(axes[1])}">
+                    <span class="mini-axis-lbl">${escapeHTML(axes[1].slice(0, 2))}</span>
+                    <span class="mini-axis-val">${emp.pentagon.managerEval}</span>
+                  </div>
+                  <div class="mini-axis" title="${escapeHTML(axes[2])}">
+                    <span class="mini-axis-lbl">${escapeHTML(axes[2].slice(0, 2))}</span>
+                    <span class="mini-axis-val">${emp.pentagon.independenceScore}</span>
+                  </div>
+                  <div class="mini-axis" title="${escapeHTML(axes[3])}">
+                    <span class="mini-axis-lbl">${escapeHTML(axes[3].slice(0, 2))}</span>
+                    <span class="mini-axis-val">${emp.pentagon.experience}</span>
+                  </div>
+                  <div class="mini-axis" title="${escapeHTML(axes[4])}">
+                    <span class="mini-axis-lbl">${escapeHTML(axes[4].slice(0, 2))}</span>
+                    <span class="mini-axis-val">${emp.pentagon.licenseSkill}</span>
+                  </div>
+                </div>
+              </td>
+
+              <td class="sw-cell">
+                <div class="sw-group">${strengthsHTML || '<span style="font-size:0.74rem; color:var(--text-muted);">未填優點</span>'}</div>
+                <div class="sw-group">${weaknessesHTML}</div>
+              </td>
+
+              <td class="comment-cell">
+                <div class="comment-clamp" title="${escapeHTML(emp.managerComment || '')}">
+                  ${escapeHTML(emp.managerComment || '尚無廠長/主管評語')}
+                </div>
+              </td>
+
+              <td onclick="event.stopPropagation()" style="vertical-align:middle;">
+                <div class="row-actions">
+                  <button type="button" class="btn btn-sm btn-accent btn-view-radar" data-id="${escapeHTML(emp.id)}">🕸️ 五行圖</button>
+                  <button type="button" class="btn btn-sm btn-edit-emp" data-id="${escapeHTML(emp.id)}">✏️ 編輯</button>
+                  <button type="button" class="btn btn-sm btn-danger-outline btn-del-emp" data-id="${escapeHTML(emp.id)}">刪除</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        return `
+          <div class="table-wrapper">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="chk-cell" title="勾選 2～3 人可進行五行圖疊加比對">比對</th>
+                  <th>姓名 / 工號 / 部門</th>
+                  <th>到職日・年資 / 滿期狀態</th>
+                  <th>${skillColHeader}</th>
+                  <th>能否獨當一面</th>
+                  <th>綜合總分 & 五行五維</th>
+                  <th>優點與待加強缺點</th>
+                  <th>廠長 / 主管給予的評價</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHTML}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      /* ----------------------------------------------------------------------
+         8. 渲染分頁四：多人五行圖深度比對工作室 (Multi-Person Radar Compare)
+         ---------------------------------------------------------------------- */
+      function renderCompareView() {
+        const selectedEmployees = state.selectedIds
+          .map(id => state.employees.find(e => e.id === id))
+          .filter(Boolean);
+
+        const pickerChipsHTML = state.employees.map(emp => {
+          const selIdx = state.selectedIds.indexOf(emp.id);
+          const isSelected = selIdx !== -1;
+          const palette = isSelected ? COMPARE_PALETTE[selIdx % COMPARE_PALETTE.length] : null;
+          return `
+            <button
+              type="button"
+              class="picker-chip ${isSelected ? palette.chipCls : ''}"
+              data-toggle-compare-id="${escapeHTML(emp.id)}"
+            >
+              ${isSelected ? `<span class="color-dot" style="background:${palette.stroke};"></span>` : '<span>＋</span>'}
+              <span>${escapeHTML(emp.name)}</span>
+              <span style="font-size:0.72rem; opacity:0.8;">(${escapeHTML(emp.department.replace('部', ''))})</span>
+            </button>
+          `;
+        }).join('');
+
+        if (selectedEmployees.length === 0) {
+          return `
+            <div class="compare-studio">
+              <div class="compare-picker-bar">
+                <div class="compare-picker-title">
+                  <span>請點選 2～3 位員工進行五行雷達圖疊加比對：</span>
+                </div>
+                <div class="picker-chips">${pickerChipsHTML}</div>
+              </div>
+              <div class="empty-state">
+                <div style="font-size:2.4rem; margin-bottom:10px;">🕸️</div>
+                <h3 style="font-size:1.05rem; font-weight:800; color:var(--text-primary); margin-bottom:6px;">尚未選擇比對人員</h3>
+                <p style="font-size:0.85rem;">請在上方點選 1 至 3 位員工，即可即時繪製疊加五行雷達圖與優缺點對照表。</p>
+              </div>
+            </div>
+          `;
+        }
+
+        const radarSVG = renderPentagonRadarSVG(selectedEmployees);
+
+        const legendHTML = selectedEmployees.map((emp, idx) => {
+          const palette = COMPARE_PALETTE[idx % COMPARE_PALETTE.length];
+          const total = calcTotalScore(emp.pentagon);
+          return `
+            <div class="legend-item">
+              <span class="color-dot" style="background:${palette.stroke}; width:12px; height:12px;"></span>
+              <span>${escapeHTML(emp.name)} (${escapeHTML(emp.empCode)})</span>
+              <span class="grade-badge ${getScoreGrade(total).cls}">${total}分</span>
+            </div>
+          `;
+        }).join('');
+
+        // 五大指標橫向比較表 (標出每項最高分)
+        const axisKeys = ['maturity', 'managerEval', 'independenceScore', 'experience', 'licenseSkill'];
+        const axisTableRows = axisKeys.map((key, aIdx) => {
+          const scores = selectedEmployees.map(e => Number(e.pentagon[key]) || 0);
+          const maxVal = Math.max(...scores);
+          const cells = selectedEmployees.map(e => {
+            const val = Number(e.pentagon[key]) || 0;
+            const isBest = selectedEmployees.length > 1 && val === maxVal;
+            return `<td class="${isBest ? 'best-score-cell' : ''}">${val} ${isBest ? '👑' : ''}</td>`;
+          }).join('');
+          return `
+            <tr>
+              <td>${escapeHTML(state.axes[aIdx])}</td>
+              ${cells}
+            </tr>
+          `;
+        }).join('');
+
+        // 並列個人詳細對照卡
+        const cardsHTML = selectedEmployees.map((emp, idx) => {
+          const palette = COMPARE_PALETTE[idx % COMPARE_PALETTE.length];
+          const total = calcTotalScore(emp.pentagon);
+          const gradeObj = getScoreGrade(total);
+          const indepObj = INDEPENDENCE_LABELS[emp.independence] || INDEPENDENCE_LABELS.partial;
+          const flObj = FORKLIFT_LABELS[emp.forklift] || FORKLIFT_LABELS.none;
+          const expiryObj = getExpiryStatus(emp.expiryDate);
+
+          return `
+            <div class="compare-person-card" style="border-top-color:${palette.stroke};">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:8px;">
+                <div>
+                  <div style="font-size:1.05rem; font-weight:800;">${escapeHTML(emp.name)} <span class="emp-code">${escapeHTML(emp.empCode)}</span></div>
+                  <div style="font-size:0.78rem; color:var(--text-secondary);">${escapeHTML(emp.department)}・${escapeHTML(emp.role)}</div>
+                </div>
+                <div style="text-align:right;">
+                  <div style="font-size:1.25rem; font-weight:900; color:${palette.stroke};">${total}分</div>
+                  <span class="grade-badge ${gradeObj.cls}">${gradeObj.grade} 級</span>
+                </div>
+              </div>
+
+              <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px;">
+                <span class="indep-badge ${indepObj.cls}">${indepObj.text}</span>
+                ${emp.department === '現場部' ? `<span class="forklift-badge ${flObj.cls}" style="margin:0;">${flObj.icon} ${flObj.text}</span>` : ''}
+              </div>
+
+              <div style="font-size:0.78rem; color:var(--text-secondary); margin-bottom:8px; background:var(--bg-subtle); padding:7px 9px; border-radius:6px;">
+                <div><strong>到職/年資：</strong>${escapeHTML(emp.hireDate)} (${escapeHTML(calcTenureText(emp.hireDate))})</div>
+                <div style="margin-top:3px;"><strong>滿期狀態：</strong><span class="expiry-badge ${expiryObj.cls}">${expiryObj.badgeText}</span></div>
+              </div>
+
+              <div style="margin-bottom:8px;">
+                <div style="font-size:0.74rem; font-weight:700; color:var(--text-muted); margin-bottom:3px;">持有執照</div>
+                <div class="license-list">
+                  ${(emp.licenses || []).map(l => `<span class="license-chip">${escapeHTML(l)}</span>`).join('') || '<span style="font-size:0.74rem; color:var(--text-muted);">無</span>'}
+                </div>
+              </div>
+
+              <div style="margin-bottom:8px;">
+                <div style="font-size:0.74rem; font-weight:700; color:var(--text-muted); margin-bottom:3px;">優缺點對比</div>
+                <div class="sw-group">${(emp.strengths || []).map(s => `<span class="tag-pro">＋ ${escapeHTML(s)}</span>`).join('')}</div>
+                <div class="sw-group">${(emp.weaknesses || []).map(w => `<span class="tag-con">－ ${escapeHTML(w)}</span>`).join('')}</div>
+              </div>
+
+              <div class="manager-quote-box" style="font-size:0.79rem; padding:8px 10px;">
+                <strong>廠長評價：</strong>${escapeHTML(emp.managerComment || '無')}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="compare-studio">
+            <div class="compare-picker-bar">
+              <div class="compare-picker-title">
+                <span>🎯 點選切換比對人員（最多可同時疊加 3 位員工進行五行雷達圖比對）：</span>
+                <button type="button" class="btn btn-sm" id="btnStudioClearCompare">清空勾選</button>
+              </div>
+              <div class="picker-chips">${pickerChipsHTML}</div>
+            </div>
+
+            <div class="compare-layout">
+              <div class="radar-panel">
+                <div class="radar-panel-header">
+                  <h3 style="font-size:1rem; font-weight:800;">五行能力雷達圖疊加分析</h3>
+                  <span style="font-size:0.76rem; color:var(--text-muted);">滿分 100 分制</span>
+                </div>
+                <div class="svg-radar-container">
+                  ${radarSVG}
+                </div>
+                <div class="radar-legend">
+                  ${legendHTML}
+                </div>
+
+                <table class="compare-axis-table">
+                  <thead>
+                    <tr>
+                      <th>五行評核指標</th>
+                      ${selectedEmployees.map((e, i) => `<th style="color:${COMPARE_PALETTE[i].stroke};">${escapeHTML(e.name)}</th>`).join('')}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${axisTableRows}
+                    <tr style="background:var(--bg-subtle); font-weight:800;">
+                      <td>綜合平均總分</td>
+                      ${selectedEmployees.map(e => `<td>${calcTotalScore(e.pentagon)} 分</td>`).join('')}
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="compare-cards-grid">
+                ${cardsHTML}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      /* ----------------------------------------------------------------------
+         9. 主工作區渲染與事件綁定 (Workspace Orchestration)
+         ---------------------------------------------------------------------- */
+      function renderWorkspace() {
+        updateTabCountsAndSelectionBanner();
+
+        // 切換分頁標籤 active 狀態
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.getAttribute('data-tab') === state.activeTab);
+        });
+
+        const filterBar = document.getElementById('tableFilterBar');
+        const container = document.getElementById('workspaceContent');
+
+        if (state.activeTab === 'compare') {
+          filterBar.style.display = 'none';
+          container.innerHTML = renderCompareView();
+          bindCompareStudioEvents();
+        } else {
+          filterBar.style.display = 'flex';
+          // 在現場或行政專屬分頁時隱藏部門下拉避免衝突
+          document.getElementById('filterDept').style.display = state.activeTab === 'all' ? 'inline-block' : 'none';
+          document.getElementById('filterForklift').style.display = state.activeTab === 'admin' ? 'none' : 'inline-block';
+
+          container.innerHTML = renderTableView(state.activeTab);
+          bindTableEvents();
+        }
+      }
+
+      function bindTableEvents() {
+        const container = document.getElementById('workspaceContent');
+
+        // 點擊整列開啟右側五行圖抽屜
+        container.querySelectorAll('tbody tr[data-emp-id]').forEach(tr => {
+          tr.addEventListener('click', () => {
+            const id = tr.getAttribute('data-emp-id');
+            openDetailDrawer(id);
+          });
+        });
+
+        // 勾選框切換多人比對
+        container.querySelectorAll('.row-compare-chk').forEach(chk => {
+          chk.addEventListener('change', (e) => {
+            const id = chk.getAttribute('data-id');
+            toggleCompareSelection(id, e.target.checked);
+          });
+        });
+
+        // 「五行圖」按鈕
+        container.querySelectorAll('.btn-view-radar').forEach(btn => {
+          btn.addEventListener('click', () => {
+            openDetailDrawer(btn.getAttribute('data-id'));
+          });
+        });
+
+        // 「編輯」按鈕
+        container.querySelectorAll('.btn-edit-emp').forEach(btn => {
+          btn.addEventListener('click', () => {
+            openEmployeeModal(btn.getAttribute('data-id'));
+          });
+        });
+
+        // 「刪除」按鈕
+        container.querySelectorAll('.btn-del-emp').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-id');
+            const emp = state.employees.find(e => e.id === id);
+            if (!emp) return;
+            openConfirmModal(
+              '刪除人員紀錄',
+              `確定要刪除「${emp.name} (${emp.empCode})」的人員管理與技能紀錄嗎？此動作無法復原。`,
+              () => {
+                state.employees = state.employees.filter(e => e.id !== id);
+                state.selectedIds = state.selectedIds.filter(sid => sid !== id);
+                saveState();
+                renderKPIs();
+                renderWorkspace();
+                showToast(`已刪除「${emp.name}」的紀錄`);
+              }
+            );
+          });
+        });
+      }
+
+      function bindCompareStudioEvents() {
+        const container = document.getElementById('workspaceContent');
+        container.querySelectorAll('[data-toggle-compare-id]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-toggle-compare-id');
+            const isSelected = state.selectedIds.includes(id);
+            toggleCompareSelection(id, !isSelected);
+          });
+        });
+
+        const clearBtn = document.getElementById('btnStudioClearCompare');
+        if (clearBtn) {
+          clearBtn.addEventListener('click', () => {
+            state.selectedIds = [];
+            renderWorkspace();
+          });
+        }
+      }
+
+      function toggleCompareSelection(empId, shouldSelect) {
+        if (shouldSelect) {
+          if (!state.selectedIds.includes(empId)) {
+            if (state.selectedIds.length >= 3) {
+              showToast('⚠️ 五行圖最多同時疊加比對 3 位人員，請先取消其中 1 位');
+              renderWorkspace();
+              return;
+            }
+            state.selectedIds.push(empId);
+          }
+        } else {
+          state.selectedIds = state.selectedIds.filter(id => id !== empId);
+        }
+        renderWorkspace();
+      }
+
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        renderWorkspace();
+      }
+
+      function resetFiltersOnly() {
+        state.filters = {
+          search: '',
+          dept: 'all',
+          indep: 'all',
+          forklift: 'all',
+          expiry: 'all'
+        };
+      }
+
+      function syncFilterInputs() {
+        document.getElementById('searchInput').value = state.filters.search;
+        document.getElementById('filterDept').value = state.filters.dept;
+        document.getElementById('filterIndep').value = state.filters.indep;
+        document.getElementById('filterForklift').value = state.filters.forklift;
+        document.getElementById('filterExpiry').value = state.filters.expiry;
+      }
+
+      window.__resetFiltersGlobal = function () {
+        resetFiltersOnly();
+        syncFilterInputs();
+        renderWorkspace();
+      };
+
+      /* ----------------------------------------------------------------------
+         10. 右側滑出個人五行圖詳細檔案抽屜 (Slide-over Detail Drawer)
+         ---------------------------------------------------------------------- */
+      function openDetailDrawer(empId) {
+        const emp = state.employees.find(e => e.id === empId);
+        if (!emp) return;
+        state.drawerEmpId = empId;
+
+        const totalScore = calcTotalScore(emp.pentagon);
+        const gradeObj = getScoreGrade(totalScore);
+        const tenureText = calcTenureText(emp.hireDate);
+        const expiryObj = getExpiryStatus(emp.expiryDate);
+        const indepObj = INDEPENDENCE_LABELS[emp.independence] || INDEPENDENCE_LABELS.partial;
+        const flObj = FORKLIFT_LABELS[emp.forklift] || FORKLIFT_LABELS.none;
+
+        document.getElementById('drawerName').textContent = emp.name;
+        document.getElementById('drawerEmpCode').textContent = emp.empCode;
+        const deptBadge = document.getElementById('drawerDeptBadge');
+        deptBadge.textContent = emp.department;
+        deptBadge.className = `dept-pill ${emp.department === '現場部' ? 'dept-field' : 'dept-admin'}`;
+        document.getElementById('drawerRole').textContent = `${emp.role}${emp.nationality ? `・${emp.nationality}` : ''}`;
+
+        // 技能細項列表
+        const skillDefs = emp.department === '現場部' ? FIELD_SKILL_DEFS : ADMIN_SKILL_DEFS;
+        const skillObj = emp.department === '現場部' ? (emp.fieldSkills || {}) : (emp.adminSkills || {});
+        const skillBarsHTML = skillDefs.map(def => {
+          const val = Number(skillObj[def.key]) || 0;
+          return `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:6px 10px; background:var(--bg-subtle); border-radius:6px; border:1px solid var(--border-color);">
+              <span style="font-size:0.83rem; font-weight:600;">${def.label}</span>
+              <div style="display:flex; align-items:center; gap:8px;">
+                ${renderSkillDots(val, emp.department === '現場部' ? 'field' : 'admin')}
+                <span style="font-size:0.78rem; font-weight:800; color:var(--text-secondary);">${val}/5</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const drawerBody = document.getElementById('drawerBody');
+        drawerBody.innerHTML = `
+          <!-- 個人五行雷達圖區塊 -->
+          <div class="drawer-section">
+            <div class="section-heading">
+              <span>五行能力雷達圖評估</span>
+              <span>
+                綜合總分：<strong style="font-size:1.15rem; color:var(--brand-accent);">${totalScore}</strong> / 100
+                <span class="grade-badge ${gradeObj.cls}" style="margin-left:4px;">${gradeObj.grade} 級（${gradeObj.label}）</span>
+              </span>
+            </div>
+            <div class="svg-radar-container" style="border:1px solid var(--border-color); border-radius:var(--radius-md); padding:8px;">
+              ${renderPentagonRadarSVG([emp])}
+            </div>
+          </div>
+
+          <!-- 年資、滿期日與關鍵狀態 -->
+          <div class="drawer-section">
+            <div class="section-heading"><span>到職年資、滿期日與獨立性判斷</span></div>
+            <div class="info-grid-2">
+              <div class="info-box">
+                <div class="info-box-label">到職日期與累計年資</div>
+                <div class="info-box-val">${escapeHTML(emp.hireDate || '未填')}（${escapeHTML(tenureText)}）</div>
+              </div>
+              <div class="info-box">
+                <div class="info-box-label">滿期日期與狀態提醒</div>
+                <div class="info-box-val">${escapeHTML(emp.expiryDate || '無到期限制')}</div>
+                <div style="margin-top:4px;"><span class="expiry-badge ${expiryObj.cls}">${expiryObj.badgeText}</span></div>
+                ${emp.expiryNote ? `<div style="font-size:0.73rem; color:var(--text-secondary); margin-top:3px;">${escapeHTML(emp.expiryNote)}</div>` : ''}
+              </div>
+              <div class="info-box">
+                <div class="info-box-label">是否能獨當一面</div>
+                <div style="margin-top:3px;"><span class="indep-badge ${indepObj.cls}">${indepObj.text}</span></div>
+              </div>
+              <div class="info-box">
+                <div class="info-box-label">堆高機操作與證照狀態</div>
+                <div style="margin-top:3px;"><span class="forklift-badge ${flObj.cls}" style="margin:0;">${flObj.icon} ${flObj.text}</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 部門專屬技能與持有執照 -->
+          <div class="drawer-section">
+            <div class="section-heading"><span>${escapeHTML(emp.department)}核心技能明細與持有執照</span></div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">
+              ${skillBarsHTML}
+            </div>
+            <div style="font-size:0.78rem; font-weight:700; color:var(--text-secondary); margin-bottom:6px;">持有執照 / 證照清單：</div>
+            <div class="license-list">
+              ${(emp.licenses || []).map(l => `<span class="license-chip" style="font-size:0.78rem; padding:3px 9px;">🏅 ${escapeHTML(l)}</span>`).join('') || '<span style="font-size:0.8rem; color:var(--text-muted);">尚未登錄任何證照</span>'}
+            </div>
+          </div>
+
+          <!-- 優缺點評估 -->
+          <div class="drawer-section">
+            <div class="section-heading"><span>個人優缺點綜合評估</span></div>
+            <div style="margin-bottom:10px;">
+              <div style="font-size:0.78rem; font-weight:700; color:#047857; margin-bottom:5px;">主要優點與強項：</div>
+              <div class="sw-group">
+                ${(emp.strengths || []).map(s => `<span class="tag-pro" style="font-size:0.8rem; padding:3px 9px;">＋ ${escapeHTML(s)}</span>`).join('') || '<span style="font-size:0.8rem; color:var(--text-muted);">未填寫</span>'}
+              </div>
+            </div>
+            <div>
+              <div style="font-size:0.78rem; font-weight:700; color:#B91C1C; margin-bottom:5px;">待加強缺點與改善方向：</div>
+              <div class="sw-group">
+                ${(emp.weaknesses || []).map(w => `<span class="tag-con" style="font-size:0.8rem; padding:3px 9px;">－ ${escapeHTML(w)}</span>`).join('') || '<span style="font-size:0.8rem; color:var(--text-muted);">未填寫</span>'}
+              </div>
+            </div>
+          </div>
+
+          <!-- 廠長/主管評價 -->
+          <div class="drawer-section">
+            <div class="section-heading"><span>廠長 / 部門主管給予的評價</span></div>
+            <div class="manager-quote-box">
+              ${escapeHTML(emp.managerComment || '尚無廠長或主管評語紀錄。')}
+            </div>
+          </div>
+        `;
+
+        document.getElementById('detailDrawerBackdrop').classList.add('open');
+      }
+
+      function closeDetailDrawer() {
+        document.getElementById('detailDrawerBackdrop').classList.remove('open');
+        state.drawerEmpId = null;
+      }
+
+      /* ----------------------------------------------------------------------
+         11. 新增 / 編輯人員 Modal 邏輯 (Add / Edit Form & Live Preview)
+         ---------------------------------------------------------------------- */
+      let formTempState = {
+        fieldSkills: { machineOp: 3, materialWeigh: 3, maintenance: 3, safety5S: 3 },
+        adminSkills: { erpSystem: 3, accounting: 3, tradeCustoms: 3, procurement: 3, hrGeneral: 3 },
+        forklift: 'none'
+      };
+
+      function openEmployeeModal(empId = null) {
+        const isEdit = Boolean(empId);
+        const emp = isEdit ? state.employees.find(e => e.id === empId) : null;
+
+        document.getElementById('employeeModalTitle').textContent = isEdit
+          ? `編輯人員紀錄：${emp.name} (${emp.empCode})`
+          : '＋ 新增人員紀錄與五行評核';
+
+        document.getElementById('formEmpId').value = emp ? emp.id : '';
+        document.getElementById('formName').value = emp ? emp.name : '';
+        document.getElementById('formEmpCode').value = emp ? emp.empCode : `EMP-${String(state.employees.length + 1).padStart(3, '0')}`;
+        document.getElementById('formDepartment').value = emp ? emp.department : '現場部';
+        document.getElementById('formRole').value = emp ? emp.role : '';
+        document.getElementById('formNationality').value = emp ? (emp.nationality || '本籍') : '本籍';
+        document.getElementById('formIndependence').value = emp ? emp.independence : 'partial';
+        document.getElementById('formHireDate').value = emp ? emp.hireDate : getRelativeDateStr(0);
+        document.getElementById('formExpiryDate').value = emp ? (emp.expiryDate || '') : '';
+        document.getElementById('formExpiryNote').value = emp ? (emp.expiryNote || '') : '';
+        document.getElementById('formLicenses').value = emp ? (emp.licenses || []).join(', ') : '';
+        document.getElementById('formStrengths').value = emp ? (emp.strengths || []).join(', ') : '';
+        document.getElementById('formWeaknesses').value = emp ? (emp.weaknesses || []).join(', ') : '';
+        document.getElementById('formManagerComment').value = emp ? (emp.managerComment || '') : '';
+
+        formTempState.fieldSkills = emp && emp.fieldSkills
+          ? { ...emp.fieldSkills }
+          : { machineOp: 3, materialWeigh: 3, maintenance: 3, safety5S: 3 };
+        formTempState.adminSkills = emp && emp.adminSkills
+          ? { ...emp.adminSkills }
+          : { erpSystem: 3, accounting: 3, tradeCustoms: 3, procurement: 3, hrGeneral: 3 };
+        formTempState.forklift = emp ? (emp.forklift || 'none') : 'none';
+
+        renderFormDeptSkills();
+        renderFormPentagonSliders(emp ? emp.pentagon : {
+          maturity: 80,
+          managerEval: 80,
+          independenceScore: 75,
+          experience: 75,
+          licenseSkill: 80
+        });
+        updateFormLiveRadar();
+
+        document.getElementById('employeeModalBackdrop').classList.add('open');
+      }
+
+      function closeEmployeeModal() {
+        document.getElementById('employeeModalBackdrop').classList.remove('open');
+      }
+
+      function renderFormDeptSkills() {
+        const dept = document.getElementById('formDepartment').value;
+        const container = document.getElementById('deptSpecificSkillsSection');
+        const quickChipsEl = document.getElementById('licenseQuickChips');
+
+        if (dept === '現場部') {
+          const starsHTML = FIELD_SKILL_DEFS.map(def => {
+            const curVal = formTempState.fieldSkills[def.key] || 3;
+            let btns = '';
+            for (let i = 1; i <= 5; i++) {
+              btns += `<button type="button" class="star-btn ${i <= curVal ? 'active' : ''}" data-skill-type="field" data-skill-key="${def.key}" data-val="${i}">★</button>`;
+            }
+            return `
+              <div class="skill-star-item">
+                <span>${def.label}</span>
+                <div class="star-selector">${btns}</div>
+              </div>
+            `;
+          }).join('');
+
+          container.innerHTML = `
+            <div class="form-row-2" style="margin-bottom:8px;">
+              <div>
+                <label class="form-label" for="formForkliftSelect">🚜 堆高機操作與證照狀態</label>
+                <select class="form-control" id="formForkliftSelect">
+                  <option value="certified_pro" ${formTempState.forklift === 'certified_pro' ? 'selected' : ''}>有證照・熟練</option>
+                  <option value="certified_trainee" ${formTempState.forklift === 'certified_trainee' ? 'selected' : ''}>有證照・練習中</option>
+                  <option value="uncertified_can" ${formTempState.forklift === 'uncertified_can' ? 'selected' : ''}>無證照・可操作 (需注意法規)</option>
+                  <option value="none" ${formTempState.forklift === 'none' ? 'selected' : ''}>無堆高機技能/需求</option>
+                </select>
+              </div>
+              <div style="display:flex; align-items:flex-end;">
+                <span style="font-size:0.76rem; color:var(--text-secondary); padding-bottom:6px;">
+                  提示：點擊右側星星可評定現場各項技能熟練度 (1~5星)
+                </span>
+              </div>
+            </div>
+            <div class="skill-star-grid">${starsHTML}</div>
+          `;
+
+          document.getElementById('formForkliftSelect').addEventListener('change', (e) => {
+            formTempState.forklift = e.target.value;
+          });
+
+          const fieldLicenses = ['堆高機操作證照', '甲種職安衛主管', '乙級職安衛管理員', '固定式起重機', '乙級廢棄物處理', '第一種壓力容器'];
+          quickChipsEl.innerHTML = fieldLicenses.map(l => `<button type="button" class="quick-chip-btn" data-add-license="${l}">＋ ${l}</button>`).join('');
+        } else {
+          const starsHTML = ADMIN_SKILL_DEFS.map(def => {
+            const curVal = formTempState.adminSkills[def.key] || 3;
+            let btns = '';
+            for (let i = 1; i <= 5; i++) {
+              btns += `<button type="button" class="star-btn ${i <= curVal ? 'active' : ''}" data-skill-type="admin" data-skill-key="${def.key}" data-val="${i}">★</button>`;
+            }
+            return `
+              <div class="skill-star-item">
+                <span>${def.label}</span>
+                <div class="star-selector">${btns}</div>
+              </div>
+            `;
+          }).join('');
+
+          container.innerHTML = `
+            <label class="form-label">💼 行政核心技能熟練度評核 (1~5星)</label>
+            <div class="skill-star-grid">${starsHTML}</div>
+          `;
+
+          const adminLicenses = ['丙級會計事務', '乙級會計事務', 'ERP應用師', '採購專業人員認證', '國貿業務丙級', '多益 TOEIC 800+'];
+          quickChipsEl.innerHTML = adminLicenses.map(l => `<button type="button" class="quick-chip-btn" data-add-license="${l}">＋ ${l}</button>`).join('');
+        }
+
+        // 綁定星星點擊事件
+        container.querySelectorAll('.star-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const type = btn.getAttribute('data-skill-type');
+            const key = btn.getAttribute('data-skill-key');
+            const val = Number(btn.getAttribute('data-val'));
+            if (type === 'field') formTempState.fieldSkills[key] = val;
+            else formTempState.adminSkills[key] = val;
+            renderFormDeptSkills();
+          });
+        });
+
+        // 綁定快速加入執照按鈕
+        quickChipsEl.querySelectorAll('[data-add-license]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const lic = btn.getAttribute('data-add-license');
+            const input = document.getElementById('formLicenses');
+            const existing = input.value.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+            if (!existing.includes(lic)) {
+              existing.push(lic);
+              input.value = existing.join(', ');
+            }
+          });
+        });
+      }
+
+      function renderFormPentagonSliders(pentagon) {
+        const keys = ['maturity', 'managerEval', 'independenceScore', 'experience', 'licenseSkill'];
+        const container = document.getElementById('pentagonSlidersContainer');
+
+        container.innerHTML = keys.map((key, idx) => {
+          const val = Number(pentagon[key]) || 0;
+          return `
+            <div class="slider-item">
+              <span style="font-size:0.8rem; font-weight:700; color:var(--text-primary);">${escapeHTML(state.axes[idx])}</span>
+              <input type="range" min="0" max="100" value="${val}" data-pentagon-range="${key}" />
+              <input type="number" min="0" max="100" value="${val}" data-pentagon-num="${key}" />
+            </div>
+          `;
+        }).join('');
+
+        keys.forEach(key => {
+          const rangeEl = container.querySelector(`[data-pentagon-range="${key}"]`);
+          const numEl = container.querySelector(`[data-pentagon-num="${key}"]`);
+
+          rangeEl.addEventListener('input', () => {
+            numEl.value = rangeEl.value;
+            updateFormLiveRadar();
+          });
+
+          numEl.addEventListener('input', () => {
+            let v = Math.max(0, Math.min(100, Number(numEl.value) || 0));
+            rangeEl.value = v;
+            updateFormLiveRadar();
+          });
+        });
+      }
+
+      function getFormPentagonValues() {
+        const container = document.getElementById('pentagonSlidersContainer');
+        const getVal = (k) => {
+          const el = container.querySelector(`[data-pentagon-num="${k}"]`);
+          return Math.max(0, Math.min(100, Number(el ? el.value : 0) || 0));
+        };
+        return {
+          maturity: getVal('maturity'),
+          managerEval: getVal('managerEval'),
+          independenceScore: getVal('independenceScore'),
+          experience: getVal('experience'),
+          licenseSkill: getVal('licenseSkill')
+        };
+      }
+
+      function updateFormLiveRadar() {
+        const pentagon = getFormPentagonValues();
+        const total = calcTotalScore(pentagon);
+        const gradeObj = getScoreGrade(total);
+
+        document.getElementById('formLiveTotalScore').textContent = total;
+        document.getElementById('formLiveGrade').textContent = `${gradeObj.grade} 級`;
+
+        document.getElementById('formLiveRadarPreview').innerHTML = renderPentagonRadarSVG([{ pentagon }]);
+      }
+
+      function saveEmployeeFromForm() {
+        const name = document.getElementById('formName').value.trim();
+        const empCode = document.getElementById('formEmpCode').value.trim();
+        const department = document.getElementById('formDepartment').value;
+        const role = document.getElementById('formRole').value.trim();
+        const hireDate = document.getElementById('formHireDate').value;
+
+        if (!name || !empCode || !role || !hireDate) {
+          showToast('⚠️ 請完整填寫姓名、員工編號、職務與到職日期');
+          return;
+        }
+
+        const splitList = (str) => str.split(/[,，、]/).map(s => s.trim()).filter(Boolean);
+
+        const existingId = document.getElementById('formEmpId').value;
+        const record = {
+          id: existingId || ('EMP-' + Date.now()),
+          empCode,
+          name,
+          department,
+          role,
+          nationality: document.getElementById('formNationality').value.trim(),
+          hireDate,
+          expiryDate: document.getElementById('formExpiryDate').value,
+          expiryNote: document.getElementById('formExpiryNote').value.trim(),
+          independence: document.getElementById('formIndependence').value,
+          forklift: department === '現場部' ? formTempState.forklift : 'none',
+          licenses: splitList(document.getElementById('formLicenses').value),
+          fieldSkills: { ...formTempState.fieldSkills },
+          adminSkills: { ...formTempState.adminSkills },
+          pentagon: getFormPentagonValues(),
+          strengths: splitList(document.getElementById('formStrengths').value),
+          weaknesses: splitList(document.getElementById('formWeaknesses').value),
+          managerComment: document.getElementById('formManagerComment').value.trim()
+        };
+
+        if (existingId) {
+          const idx = state.employees.findIndex(e => e.id === existingId);
+          if (idx !== -1) state.employees[idx] = record;
+          showToast(`✅ 已更新「${name}」的紀錄與五行評核`);
+        } else {
+          state.employees.unshift(record);
+          showToast(`✅ 已新增「${name}」的人員紀錄`);
+        }
+
+        saveState();
+        closeEmployeeModal();
+        renderKPIs();
+        renderWorkspace();
+
+        if (state.drawerEmpId === record.id) {
+          openDetailDrawer(record.id);
+        }
+      }
+
+      /* ----------------------------------------------------------------------
+         12. 匯出 Excel (CSV)、JSON 備份與打包下載完整 HTML
+         ---------------------------------------------------------------------- */
+      function exportToCSV() {
+        if (state.employees.length === 0) {
+          showToast('⚠️ 目前沒有可匯出的人員資料');
+          return;
+        }
+        const axes = state.axes;
+        const headers = [
+          '員工編號', '姓名', '部門', '職務', '類別/國籍',
+          '到職日期', '累計年資', '滿期日期', '滿期狀態', '滿期備註',
+          '能否獨當一面', '堆高機狀態', '持有執照',
+          '綜合總分', '評核等級',
+          axes[0], axes[1], axes[2], axes[3], axes[4],
+          '主要優點', '待加強缺點', '廠長/主管評價'
+        ];
+
+        const csvEscape = (val) => {
+          const s = String(val === null || val === undefined ? '' : val);
+          return `"${s.replace(/"/g, '""')}"`;
+        };
+
+        const rows = state.employees.map(emp => {
+          const total = calcTotalScore(emp.pentagon);
+          const grade = getScoreGrade(total).grade;
+          const tenure = calcTenureText(emp.hireDate);
+          const expiry = getExpiryStatus(emp.expiryDate).badgeText.replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, '');
+          const indep = (INDEPENDENCE_LABELS[emp.independence] || INDEPENDENCE_LABELS.partial).text.replace(/^[^\u4e00-\u9fa5]+/, '');
+          const fl = (FORKLIFT_LABELS[emp.forklift] || FORKLIFT_LABELS.none).text;
+
+          return [
+            emp.empCode,
+            emp.name,
+            emp.department,
+            emp.role,
+            emp.nationality || '',
+            emp.hireDate || '',
+            tenure,
+            emp.expiryDate || '',
+            expiry,
+            emp.expiryNote || '',
+            indep,
+            fl,
+            (emp.licenses || []).join('、'),
+            total,
+            `${grade}級`,
+            emp.pentagon.maturity,
+            emp.pentagon.managerEval,
+            emp.pentagon.independenceScore,
+            emp.pentagon.experience,
+            emp.pentagon.licenseSkill,
+            (emp.strengths || []).join('、'),
+            (emp.weaknesses || []).join('、'),
+            emp.managerComment || ''
+          ].map(csvEscape).join(',');
+        });
+
+        // 加入 UTF-8 BOM (\uFEFF) 確保台灣繁體中文 Excel 開啟完全不亂碼
+        const csvContent = '\uFEFF' + [headers.map(csvEscape).join(','), ...rows].join('\r\n');
+        triggerDownload(csvContent, `人員技能與五行評核總表_${getRelativeDateStr(0)}.csv`, 'text/csv;charset=utf-8;');
+        showToast('📥 已匯出 Excel (CSV) 檔案');
+      }
+
+      function exportToJSON() {
+        const payload = {
+          exportedAt: new Date().toISOString(),
+          axes: state.axes,
+          employees: state.employees
+        };
+        triggerDownload(JSON.stringify(payload, null, 2), `人員管理系統備份_${getRelativeDateStr(0)}.json`, 'application/json');
+        showToast('💾 已下載 JSON 備份檔');
+      }
+
+      function importFromJSON(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const parsed = JSON.parse(e.target.result);
+            const list = Array.isArray(parsed) ? parsed : parsed.employees;
+            if (!Array.isArray(list)) {
+              throw new Error('格式不正確');
+            }
+            state.employees = list;
+            if (parsed.axes && Array.isArray(parsed.axes) && parsed.axes.length === 5) {
+              state.axes = parsed.axes;
+            }
+            saveState();
+            renderKPIs();
+            renderWorkspace();
+            showToast(`✅ 成功匯入 ${list.length} 筆人員紀錄`);
+          } catch (err) {
+            showToast('⚠️ JSON 檔案格式錯誤，無法匯入');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      function downloadStandaloneHTML() {
+        // 複製目前整份 HTML 並將最新 state 注入 embedded-state-script
+        const docClone = document.documentElement.cloneNode(true);
+        // 清除複製 DOM 中的動態彈窗開啟狀態
+        docClone.querySelectorAll('.open').forEach(el => el.classList.remove('open'));
+        const toastEl = docClone.querySelector('#toastContainer');
+        if (toastEl) toastEl.innerHTML = '';
+
+        const embedScript = docClone.querySelector('#embedded-state-script');
+        if (embedScript) {
+          embedScript.textContent = `
+            window.__EMBEDDED_EMPLOYEES__ = ${JSON.stringify(state.employees)};
+            window.__EMBEDDED_AXES__ = ${JSON.stringify(state.axes)};
+          `;
+        }
+
+        const fullHTML = '<!DOCTYPE html>\n' + docClone.outerHTML;
+        triggerDownload(fullHTML, `人員管理紀錄與技能比對系統_${getRelativeDateStr(0)}.html`, 'text/html;charset=utf-8;');
+        showToast('📦 已打包下載含最新資料的完整系統 HTML 檔');
+      }
+
+      function triggerDownload(content, filename, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      /* ----------------------------------------------------------------------
+         13. 全域事件初始化 (Event Listeners Initialization)
+         ---------------------------------------------------------------------- */
+      function initEventListeners() {
+        // 頂部操作列按鈕
+        document.getElementById('btnAddEmployee').addEventListener('click', () => openEmployeeModal(null));
+
+        document.getElementById('btnQuickCompare').addEventListener('click', () => {
+          switchTab('compare');
+        });
+
+        document.getElementById('btnExportCSV').addEventListener('click', exportToCSV);
+        document.getElementById('btnExportJSON').addEventListener('click', exportToJSON);
+        document.getElementById('btnDownloadHTML').addEventListener('click', downloadStandaloneHTML);
+
+        document.getElementById('btnImportJSONTrigger').addEventListener('click', () => {
+          document.getElementById('importJSONInput').click();
+        });
+        document.getElementById('importJSONInput').addEventListener('change', (e) => {
+          importFromJSON(e.target.files[0]);
+          e.target.value = '';
+        });
+
+        document.getElementById('btnClearData').addEventListener('click', () => {
+          openConfirmModal(
+            '清空所有範例與人員資料',
+            '確定要清空目前系統內的所有人員紀錄嗎？清空後您可以從零開始新增貴公司的行政與現場人員資料。（建議清空前可先按「JSON 備份」）',
+            () => {
+              state.employees = [];
+              state.selectedIds = [];
+              saveState();
+              renderKPIs();
+              renderWorkspace();
+              showToast('🗑️ 已清空所有人員資料');
+            }
+          );
+        });
+
+        // 五行指標自訂 Modal
+        document.getElementById('btnAxisSettings').addEventListener('click', () => {
+          for (let i = 0; i < 5; i++) {
+            document.getElementById(`axisInput${i}`).value = state.axes[i];
+          }
+          document.getElementById('axisModalBackdrop').classList.add('open');
+        });
+        document.getElementById('btnCloseAxisModal').addEventListener('click', () => {
+          document.getElementById('axisModalBackdrop').classList.remove('open');
+        });
+        document.getElementById('btnResetDefaultAxes').addEventListener('click', () => {
+          for (let i = 0; i < 5; i++) {
+            document.getElementById(`axisInput${i}`).value = DEFAULT_AXES[i];
+          }
+        });
+        document.getElementById('btnSaveAxes').addEventListener('click', () => {
+          const nextAxes = [];
+          for (let i = 0; i < 5; i++) {
+            const val = document.getElementById(`axisInput${i}`).value.trim() || DEFAULT_AXES[i];
+            nextAxes.push(val);
+          }
+          state.axes = nextAxes;
+          saveState();
+          document.getElementById('axisModalBackdrop').classList.remove('open');
+          renderWorkspace();
+          showToast('✅ 已更新五行雷達圖指標名稱');
+        });
+
+        // 四大分頁切換
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            switchTab(btn.getAttribute('data-tab'));
+          });
+        });
+
+        document.getElementById('btnGoCompareTab').addEventListener('click', () => switchTab('compare'));
+        document.getElementById('btnClearSelection').addEventListener('click', () => {
+          state.selectedIds = [];
+          renderWorkspace();
+        });
+
+        // 搜尋與篩選控制項
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+          state.filters.search = e.target.value;
+          renderWorkspace();
+        });
+        document.getElementById('filterDept').addEventListener('change', (e) => {
+          state.filters.dept = e.target.value;
+          renderWorkspace();
+        });
+        document.getElementById('filterIndep').addEventListener('change', (e) => {
+          state.filters.indep = e.target.value;
+          renderWorkspace();
+        });
+        document.getElementById('filterForklift').addEventListener('change', (e) => {
+          state.filters.forklift = e.target.value;
+          renderWorkspace();
+        });
+        document.getElementById('filterExpiry').addEventListener('change', (e) => {
+          state.filters.expiry = e.target.value;
+          renderWorkspace();
+        });
+        document.getElementById('sortSelect').addEventListener('change', (e) => {
+          state.sortBy = e.target.value;
+          renderWorkspace();
+        });
+        document.getElementById('btnResetFilters').addEventListener('click', window.__resetFiltersGlobal);
+
+        // 右側抽屜事件
+        document.getElementById('btnDrawerClose').addEventListener('click', closeDetailDrawer);
+        document.getElementById('detailDrawerBackdrop').addEventListener('click', (e) => {
+          if (e.target.id === 'detailDrawerBackdrop') closeDetailDrawer();
+        });
+        document.getElementById('btnDrawerEdit').addEventListener('click', () => {
+          if (state.drawerEmpId) openEmployeeModal(state.drawerEmpId);
+        });
+
+        // 新增/編輯人員表單 Modal 事件
+        document.getElementById('formDepartment').addEventListener('change', renderFormDeptSkills);
+        document.getElementById('btnCloseEmployeeModal').addEventListener('click', closeEmployeeModal);
+        document.getElementById('btnCancelEmployeeModal').addEventListener('click', closeEmployeeModal);
+        document.getElementById('btnSaveEmployee').addEventListener('click', saveEmployeeFromForm);
+
+        // 通用確認對話框事件
+        document.getElementById('btnCloseConfirmModal').addEventListener('click', closeConfirmModal);
+        document.getElementById('btnConfirmCancel').addEventListener('click', closeConfirmModal);
+        document.getElementById('btnConfirmOk').addEventListener('click', () => {
+          if (typeof state.pendingConfirmAction === 'function') {
+            state.pendingConfirmAction();
+          }
+          closeConfirmModal();
+        });
+      }
+
+      /* ----------------------------------------------------------------------
+         14. 啟動應用程式 (Bootstrap)
+         ---------------------------------------------------------------------- */
+      window.addEventListener('DOMContentLoaded', () => {
+        loadState();
+        initEventListeners();
+        renderKPIs();
+        renderWorkspace();
+      });
+    })();
+  </script>
+</body>
+</html>
