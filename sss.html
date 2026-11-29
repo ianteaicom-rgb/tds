@@ -1740,6 +1740,37 @@
             </div>
 
             <button id="reset-clicks-btn" class="btn-secondary-sm" type="button" title="將所有卡片的點選次數歸零">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span>次數歸零</span>
+            </button>
+
+            <button id="open-add-modal-btn" class="btn-add-primary" type="button">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+              </svg>
+              <span>新增網頁</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 分類篩選按鈕列 -->
+        <div id="category-bar" class="category-bar" role="group" aria-label="分類篩選"></div>
+      </section>
+
+      <!-- 網頁功能卡片網格 -->
+      <section id="cards-grid" class="cards-grid" aria-label="系統網頁清單"></section>
+
+      <!-- 搜尋無結果時的空狀態提示 -->
+      <section id="empty-state" class="empty-state" aria-live="polite">
+        <div class="empty-title">找不到符合條件的網頁項目</div>
+        <p class="empty-desc">請嘗試調整搜尋關鍵字，或切換回「全部」分類檢視所有作業系統。</p>
+        <div style="margin-top: 1.15rem;">
+          <button id="reset-filter-btn" class="btn-add-primary" type="button">顯示全部網頁項目</button>
+        </div>
+      </section>
+
       <!-- 底部獨立網頁匯出、JSON 備份還原與兩步驟白話說明區 -->
       <section class="bottom-tools-card" aria-label="匯出與系統維護">
         <div class="bottom-info">
@@ -3421,6 +3452,13 @@
     /* ==========================================================================
        初始化與全站事件綁定
        ========================================================================== */
+    function bindSafeEvent(elementId, eventName, handler) {
+      const el = document.getElementById(elementId);
+      if (el) {
+        el.addEventListener(eventName, handler);
+      }
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
       initializeAppState();
       restoreLoginSession();
@@ -3509,39 +3547,39 @@
       });
 
       // 新增 / 編輯網頁項目 Modal 事件
-      document.getElementById('open-add-modal-btn').addEventListener('click', () => openItemModal(null));
-      document.getElementById('close-item-modal-btn').addEventListener('click', closeItemModal);
-      document.getElementById('cancel-item-modal-btn').addEventListener('click', closeItemModal);
-      document.getElementById('save-item-btn').addEventListener('click', handleSaveItem);
+      bindSafeEvent('open-add-modal-btn', 'click', () => openItemModal(null));
+      bindSafeEvent('close-item-modal-btn', 'click', closeItemModal);
+      bindSafeEvent('cancel-item-modal-btn', 'click', closeItemModal);
+      bindSafeEvent('save-item-btn', 'click', handleSaveItem);
 
-      document.getElementById('item-form').addEventListener('submit', (e) => {
+      bindSafeEvent('item-form', 'submit', (e) => {
         e.preventDefault();
         handleSaveItem();
       });
 
-      document.getElementById('item-modal').addEventListener('click', (e) => {
+      bindSafeEvent('item-modal', 'click', (e) => {
         if (e.target.id === 'item-modal') closeItemModal();
       });
 
       // 通用確認對話框事件
-      document.getElementById('close-confirm-modal-btn').addEventListener('click', closeConfirmModal);
-      document.getElementById('cancel-confirm-btn').addEventListener('click', closeConfirmModal);
-      document.getElementById('execute-confirm-btn').addEventListener('click', () => {
+      bindSafeEvent('close-confirm-modal-btn', 'click', closeConfirmModal);
+      bindSafeEvent('cancel-confirm-btn', 'click', closeConfirmModal);
+      bindSafeEvent('execute-confirm-btn', 'click', () => {
         if (typeof pendingConfirmAction === 'function') {
           pendingConfirmAction();
         }
         closeConfirmModal();
       });
-      document.getElementById('confirm-modal').addEventListener('click', (e) => {
+      bindSafeEvent('confirm-modal', 'click', (e) => {
         if (e.target.id === 'confirm-modal') closeConfirmModal();
       });
 
       // 空狀態重置篩選
-      document.getElementById('reset-filter-btn').addEventListener('click', () => {
+      bindSafeEvent('reset-filter-btn', 'click', () => {
         state.searchQuery = '';
         state.selectedCategory = '全部';
-        searchInput.value = '';
-        clearSearchBtn.classList.remove('visible');
+        if (searchInput) searchInput.value = '';
+        if (clearSearchBtn) clearSearchBtn.classList.remove('visible');
         renderAll();
       });
 
