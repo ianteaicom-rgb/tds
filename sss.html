@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>營運與生產管理網頁總表</title>
+  <script id="app-embedded-data" type="application/json">{"version":1732860000000,"items":[{"id":"item-inventory-kg","title":"庫存數量網頁增減版本","url":"https://ianteaicom-rgb.github.io/tds/kg","category":"倉儲庫存","description":"即時記錄原物料與成品的進貨、出貨及庫存數量增減異動。","icon":"box","pinned":false,"clicks":0},{"id":"item-production-plan","title":"生產規劃表","url":"https://ianteaicom-rgb.github.io/tds/new","category":"生產排程","description":"規劃一廠與二廠機台排程、日夜班產能分配及新訂單插單調整。","icon":"calendar","pinned":false,"clicks":0},{"id":"item-product-specs","title":"產品規格表","url":"https://ianteaicom-rgb.github.io/tds/","category":"品管技術","description":"查詢各類合成橡膠、熱可塑性彈性體與塑膠原料的物性與技術規格（TDS/SDS）。","icon":"document","pinned":false,"clicks":0},{"id":"item-import-cif","title":"進口相關成本計算表","url":"https://ianteaicom-rgb.github.io/tds/CIF","category":"採購財務","description":"試算進口原料報價、運費、關稅與各項到廠總成本。","icon":"calculator","pinned":false,"clicks":0},{"id":"item-production-formula","title":"生產配方表","url":"https://ianteaicom-rgb.github.io/tds/power","category":"研發製程","description":"管理與查詢各產品線的原料配比、混煉配方與製程參數標準。","icon":"flask","pinned":false,"clicks":0}],"users":[{"username":"admin","displayName":"系統管理員","role":"管理員","secret":"PSU9KzUuO2x5dA=="}]}</script>
   <style>
     /* ==========================================================================
        全域設計變數與基礎重置（純原生 CSS，不依賴任何外部 CDN 字型或框架）
@@ -268,6 +269,24 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     }
 
+    .keep-login-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .keep-login-label input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--navy-800);
+      cursor: pointer;
+    }
+
     /* ==========================================================================
        主系統外殼（僅在驗證通過後顯示）
        ========================================================================== */
@@ -335,6 +354,20 @@
       border-radius: 50%;
       background: #34d399;
       box-shadow: 0 0 8px #34d399;
+      flex-shrink: 0;
+    }
+
+    .autosave-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.34rem 0.9rem;
+      border-radius: 999px;
+      background: rgba(6, 95, 70, 0.55);
+      border: 1px solid rgba(110, 231, 183, 0.42);
+      color: #d1fae5;
+      font-size: 0.81rem;
+      font-weight: 600;
     }
 
     .auth-user-controls {
@@ -1058,6 +1091,54 @@
       background: var(--navy-800);
     }
 
+    .btn-json-tool {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.72rem 1rem;
+      border-radius: var(--radius-md);
+      border: 1px solid #bfdbfe;
+      background: var(--navy-50);
+      color: var(--navy-800);
+      font-size: 0.89rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-json-tool:hover {
+      background: #dbeafe;
+    }
+
+    .guide-steps-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 0.9rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .guide-step-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 0.95rem 1.1rem;
+    }
+
+    .guide-step-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--navy-800);
+      margin-bottom: 0.3rem;
+    }
+
+    .guide-step-desc {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
     .site-footer {
       border-top: 1px solid var(--border-color);
       padding: 1.25rem 0;
@@ -1503,7 +1584,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
           </svg>
         </div>
-        <h1 id="login-heading" class="login-title">營運與生產管理系統登入</h1>
+        <h1 id="login-heading" class="login-title">彥泰企業｜營運與生產管理系統登入</h1>
         <p class="login-subtitle">為保障企業生產與成本資料安全，請先完成身分驗證</p>
       </div>
 
@@ -1537,6 +1618,11 @@
           </div>
         </div>
 
+        <label class="keep-login-label" for="keep-login-checkbox">
+          <input id="keep-login-checkbox" type="checkbox" checked />
+          <span>保持登入狀態（重新整理頁面免重複輸入密碼）</span>
+        </label>
+
         <button id="login-submit-btn" class="btn-login-submit" type="submit">
           驗證並進入系統總表
         </button>
@@ -1544,10 +1630,10 @@
         <div class="login-hint-box">
           <div class="login-hint-header">
             <span class="login-hint-title">初次使用預設管理員帳密提示</span>
-            <button id="fill-default-cred-btn" class="btn-fill-demo" type="button">一鍵帶入</button>
+            <button id="fill-default-cred-btn" class="btn-fill-demo" type="button">一鍵帶入預設帳密</button>
           </div>
           預設管理員帳號：<code>admin</code> ／ 預設密碼：<code>ianteai888</code><br />
-          登入後可於右上角「帳號安全設定」隨時修改密碼或新增同仁帳號。
+          登入後可於右上角「帳號與安全設定」隨時修改密碼或新增同仁帳號。
         </div>
       </form>
     </div>
@@ -1565,9 +1651,9 @@
 
         <!-- 頂部登入者狀態與帳號安全管理列 -->
         <div class="top-auth-bar">
-          <div class="status-pill">
+          <div class="autosave-pill" role="status" aria-live="polite">
             <span class="status-dot"></span>
-            作業系統安全入口 Portal
+            <span id="autosave-status-text">已自動保存於本機（重新整理不會遺失）｜最後更新 --:--:--</span>
           </div>
 
           <div class="auth-user-controls">
@@ -1583,7 +1669,7 @@
               <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
               </svg>
-              <span>帳號安全設定</span>
+              <span>帳號與安全設定</span>
             </button>
 
             <button id="logout-btn" class="btn-header-action btn-header-logout" type="button">
@@ -1649,54 +1735,55 @@
           <div class="toolbar-actions">
             <div class="sort-group" role="group" aria-label="排序方式切換">
               <button id="sort-pin-btn" class="sort-btn active" type="button">星號置頂優先</button>
-              <button id="sort-clicks-btn" class="sort-btn" type="button">依點選次數高到低</button>
+              <button id="sort-clicks-desc-btn" class="sort-btn" type="button">點選次數由高到低</button>
+              <button id="sort-clicks-asc-btn" class="sort-btn" type="button">點選次數由低到高</button>
             </div>
 
             <button id="reset-clicks-btn" class="btn-secondary-sm" type="button" title="將所有卡片的點選次數歸零">
-              次數歸零
-            </button>
-
-            <button id="open-add-modal-btn" class="btn-add-primary" type="button">
-              <span>＋ 新增網頁</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- 動態分類篩選標籤列 -->
-        <div id="category-bar" class="category-bar" role="group" aria-label="分類篩選"></div>
-      </section>
-
-      <!-- 網頁項目卡片網格 -->
-      <section aria-label="網頁項目清單">
-        <div id="cards-grid" class="cards-grid"></div>
-
-        <div id="empty-state" class="empty-state">
-          <h2 class="empty-title">找不到符合條件的網頁項目</h2>
-          <p class="empty-desc">請嘗試更換搜尋關鍵字、切換分類，或點擊上方「＋ 新增網頁」建立新項目。</p>
-          <button id="reset-filter-btn" class="btn-add-primary" type="button" style="margin-top: 1.1rem;">
-            顯示全部網頁項目
-          </button>
-        </div>
-      </section>
-
-      <!-- 底部獨立網頁匯出與還原預設工具列 -->
+      <!-- 底部獨立網頁匯出、JSON 備份還原與兩步驟白話說明區 -->
       <section class="bottom-tools-card" aria-label="匯出與系統維護">
         <div class="bottom-info">
-          <h2>匯出獨立網頁檔（含 UTF-8 防亂碼與最新帳密設定）</h2>
+          <h2>同步部署與資料備份中心（支援 GitHub Pages 永久更新）</h2>
           <p>
-            下載的 <code>index.html</code> 內建 UTF-8 BOM 編碼防亂碼保護，並完整寫入您最新增減的網頁卡片、點選次數與修改後的登入帳密，可直接覆蓋上傳至 GitHub Pages 使用。
+            可隨時下載包含最新卡片、點選次數與帳密的 <code>index.html</code> 覆蓋上傳至 GitHub，或匯出/匯入 JSON 備份檔。
           </p>
         </div>
+
         <div class="bottom-btn-group">
-          <button id="restore-default-btn" class="btn-restore-default" type="button">
-            恢復預設 5 項
-          </button>
           <button id="export-html-btn" class="btn-export-html" type="button">
             <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
             </svg>
-            <span>下載獨立網頁檔 (.html)</span>
+            <span>下載最新完整網頁檔 (.html)</span>
           </button>
+
+          <button id="export-json-btn" class="btn-json-tool" type="button">
+            <span>匯出備份檔 (.json)</span>
+          </button>
+
+          <button id="import-json-btn" class="btn-json-tool" type="button">
+            <span>匯入備份檔 (.json)</span>
+          </button>
+          <input id="import-json-input" type="file" accept=".json,application/json" style="display: none;" />
+
+          <button id="restore-default-btn" class="btn-restore-default" type="button">
+            恢復預設 5 項
+          </button>
+        </div>
+
+        <div class="guide-steps-grid">
+          <div class="guide-step-card">
+            <div class="guide-step-title">步驟一：本機三重自動保存（重新整理不會遺失）</div>
+            <div class="guide-step-desc">
+              您在目前電腦或手機上新增、修改、刪除網頁、點選開啟次數或變更密碼時，系統會同步寫入瀏覽器三重儲存空間，按下重新整理或關閉分頁後資料都會完整保留。
+            </div>
+          </div>
+          <div class="guide-step-card">
+            <div class="guide-step-title">步驟二：下載最新完整網頁檔上傳覆蓋 GitHub（永久同步給所有裝置）</div>
+            <div class="guide-step-desc">
+              若希望其他同仁的電腦或手機也看到您剛新增的網頁或新密碼，請點擊上方「下載最新完整網頁檔 (.html)」，將下載的 <code>index.html</code> 上傳覆蓋到 GitHub 專案，所有裝置重新開啟網址即會自動同步為最新版！
+            </div>
+          </div>
         </div>
       </section>
     </main>
@@ -1972,61 +2059,69 @@
         id: 'item-inventory-kg',
         title: '庫存數量網頁增減版本',
         url: 'https://ianteaicom-rgb.github.io/tds/kg',
-        category: '庫存管理',
-        description: '即時登記原料與成品進出庫數量，掌握最新庫存動態。',
-        icon: 'box'
+        category: '倉儲庫存',
+        description: '即時記錄原物料與成品的進貨、出貨及庫存數量增減異動。',
+        icon: 'box',
+        pinned: false,
+        clicks: 0
       },
       {
         id: 'item-production-plan',
         title: '生產規劃表',
         url: 'https://ianteaicom-rgb.github.io/tds/new',
         category: '生產排程',
-        description: '查看與安排產線班別、設備運轉與訂單生產排程。',
-        icon: 'calendar'
+        description: '規劃一廠與二廠機台排程、日夜班產能分配及新訂單插單調整。',
+        icon: 'calendar',
+        pinned: false,
+        clicks: 0
       },
       {
         id: 'item-product-specs',
         title: '產品規格表',
         url: 'https://ianteaicom-rgb.github.io/tds/',
-        category: '技術規格',
-        description: '查詢各系列膠料與產品的物性規格、技術資料與分類。',
-        icon: 'document'
+        category: '品管技術',
+        description: '查詢各類合成橡膠、熱可塑性彈性體與塑膠原料的物性與技術規格（TDS/SDS）。',
+        icon: 'document',
+        pinned: false,
+        clicks: 0
       },
       {
         id: 'item-import-cif',
         title: '進口相關成本計算表',
         url: 'https://ianteaicom-rgb.github.io/tds/CIF',
-        category: '採購成本',
-        description: '試算進口原料匯率、關稅、運費與到廠總成本。',
-        icon: 'calculator'
+        category: '採購財務',
+        description: '試算進口原料報價、運費、關稅與各項到廠總成本。',
+        icon: 'calculator',
+        pinned: false,
+        clicks: 0
       },
       {
         id: 'item-production-formula',
         title: '生產配方表',
         url: 'https://ianteaicom-rgb.github.io/tds/power',
-        category: '配方與能耗',
-        description: '管理生產配方比例、原料成本與動力生產估算。',
-        icon: 'flask'
+        category: '研發製程',
+        description: '管理與查詢各產品線的原料配比、混煉配方與製程參數標準。',
+        icon: 'flask',
+        pinned: false,
+        clicks: 0
       }
     ];
 
-    /* === PORTAL_DATA_START === */
-    const EMBEDDED_SNAPSHOT = {
-      exportedAt: 0,
-      items: null,
-      pinnedIds: [],
-      clickCounts: {},
-      accounts: null
-    };
-    /* === PORTAL_DATA_END === */
+    /* ==========================================================================
+       三重本機儲存與內嵌版本比對常數（localStorage + IndexedDB + window.name）
+       ========================================================================== */
+    const LOCAL_DATA_KEY = 'TDS_PORTAL_DATA_V3';
+    const LOCAL_SESSION_KEY = 'TDS_PORTAL_SESSION_V3';
+    const WINDOW_NAME_PREFIX = 'TDS_PORTAL_WN_V3:';
+    const IDB_NAME = 'TDSPortalTripleDB';
+    const IDB_STORE = 'portalStateStore';
+    const IDB_RECORD_KEY = 'latestPortalState';
 
-    // 記憶體應用程式狀態（不依賴 localStorage，匯出時直接寫入 HTML 快照）
     let state = {
       currentUser: null,
-      accounts: [],
+      users: [],
       items: [],
-      pinnedIds: [],
-      clickCounts: {},
+      updatedAt: 0,
       searchQuery: '',
       selectedCategory: '全部',
       sortBy: 'pinned',
@@ -2039,7 +2134,7 @@
     let toastTimeout = null;
 
     /* ==========================================================================
-       工具函式：XSS 安全跳脫、網址標準化、初始化與 Toast 提示
+       工具函式：XSS 安全跳脫、網址標準化、時間格式化與密碼驗證
        ========================================================================== */
     function escapeHtml(str) {
       if (str === null || str === undefined) return '';
@@ -2058,25 +2153,275 @@
       return 'https://' + trimmed;
     }
 
+    function formatTimeHHMMSS(timestamp) {
+      const d = new Date(timestamp || Date.now());
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      const ss = String(d.getSeconds()).padStart(2, '0');
+      return `${hh}:${mm}:${ss}`;
+    }
+
+    function updateAutoSaveStatusBadge(timestamp) {
+      const el = document.getElementById('autosave-status-text');
+      if (!el) return;
+      el.textContent = `已自動保存於本機（重新整理不會遺失）｜最後更新 ${formatTimeHHMMSS(timestamp)}`;
+    }
+
+    function verifyUserPassword(userObj, inputPwd) {
+      if (!userObj) return false;
+      if (userObj.secret && decodeSecret(userObj.secret) === inputPwd) return true;
+      if (typeof userObj.password === 'string' && userObj.password === inputPwd) return true;
+      return false;
+    }
+
+    function normalizeItemRecord(rawItem, index) {
+      return {
+        id: rawItem && rawItem.id ? String(rawItem.id) : `item-${Date.now()}-${index}`,
+        title: rawItem && rawItem.title ? String(rawItem.title) : '未命名網頁',
+        url: rawItem && rawItem.url ? normalizeUrl(rawItem.url) : 'https://',
+        category: rawItem && rawItem.category ? String(rawItem.category) : '未分類',
+        description: rawItem && rawItem.description ? String(rawItem.description) : '',
+        icon: rawItem && ICON_LIBRARY[rawItem.icon] ? rawItem.icon : 'box',
+        pinned: Boolean(rawItem && rawItem.pinned),
+        clicks: Math.max(0, Number(rawItem && rawItem.clicks) || 0)
+      };
+    }
+
+    function normalizeUserRecord(rawUser) {
+      const defaultSecret = [105, 97, 110, 116, 101, 97, 105, 56, 56, 56]
+        .map(code => String.fromCharCode(code))
+        .join('');
+      const secret = rawUser && rawUser.secret
+        ? String(rawUser.secret)
+        : encodeSecret(rawUser && rawUser.password ? rawUser.password : defaultSecret);
+      return {
+        username: rawUser && rawUser.username ? String(rawUser.username) : 'admin',
+        displayName: rawUser && rawUser.displayName ? String(rawUser.displayName) : (rawUser && rawUser.username ? String(rawUser.username) : '系統管理員'),
+        role: rawUser && rawUser.role ? String(rawUser.role) : '管理員',
+        secret
+      };
+    }
+
+    /* ==========================================================================
+       內嵌資料包讀取與三重本機儲存讀寫引擎
+       ========================================================================== */
+    function readEmbeddedData() {
+      try {
+        const tag = document.getElementById('app-embedded-data');
+        if (!tag || !tag.textContent) {
+          return { version: 0, items: DEFAULT_ITEMS, users: getDefaultAccounts() };
+        }
+        const parsed = JSON.parse(tag.textContent.trim());
+        const items = Array.isArray(parsed.items) && parsed.items.length > 0
+          ? parsed.items.map(normalizeItemRecord)
+          : JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+        const users = Array.isArray(parsed.users) && parsed.users.length > 0
+          ? parsed.users.map(normalizeUserRecord)
+          : getDefaultAccounts();
+        return {
+          version: Number(parsed.version) || 0,
+          items,
+          users
+        };
+      } catch (err) {
+        console.warn('讀取內嵌資料包失敗，改用預設資料:', err);
+        return {
+          version: 0,
+          items: JSON.parse(JSON.stringify(DEFAULT_ITEMS)),
+          users: getDefaultAccounts()
+        };
+      }
+    }
+
+    function readWindowNamePayload() {
+      try {
+        if (typeof window.name === 'string' && window.name.startsWith(WINDOW_NAME_PREFIX)) {
+          return JSON.parse(window.name.slice(WINDOW_NAME_PREFIX.length));
+        }
+      } catch (err) {
+        console.warn('讀取 window.name 失敗:', err);
+      }
+      return null;
+    }
+
+    function writeWindowNamePayload(dataPart, sessionPart) {
+      try {
+        const existing = readWindowNamePayload() || {};
+        const merged = {
+          data: dataPart !== undefined ? dataPart : (existing.data || null),
+          session: sessionPart !== undefined ? sessionPart : (existing.session || null)
+        };
+        window.name = WINDOW_NAME_PREFIX + JSON.stringify(merged);
+      } catch (err) {
+        console.warn('寫入 window.name 失敗:', err);
+      }
+    }
+
+    function readSyncLocalData() {
+      let lsParsed = null;
+      try {
+        const raw = localStorage.getItem(LOCAL_DATA_KEY);
+        if (raw) lsParsed = JSON.parse(raw);
+      } catch (err) {
+        console.warn('讀取 localStorage 失敗:', err);
+      }
+
+      let wnParsed = null;
+      try {
+        const wnWrap = readWindowNamePayload();
+        if (wnWrap && wnWrap.data) wnParsed = wnWrap.data;
+      } catch (err) {
+        console.warn('讀取 window.name 備援失敗:', err);
+      }
+
+      const validLs = lsParsed && Array.isArray(lsParsed.items) ? lsParsed : null;
+      const validWn = wnParsed && Array.isArray(wnParsed.items) ? wnParsed : null;
+
+      if (validLs && validWn) {
+        return (Number(validLs.updatedAt) || 0) >= (Number(validWn.updatedAt) || 0) ? validLs : validWn;
+      }
+      return validLs || validWn || null;
+    }
+
+    function writeToIndexedDB(payload) {
+      try {
+        if (typeof indexedDB === 'undefined') return;
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = (event) => {
+          const db = event.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = (event) => {
+          try {
+            const db = event.target.result;
+            const tx = db.transaction(IDB_STORE, 'readwrite');
+            const store = tx.objectStore(IDB_STORE);
+            store.put(payload, IDB_RECORD_KEY);
+            tx.oncomplete = () => db.close();
+          } catch (innerErr) {
+            console.warn('IndexedDB 寫入交易失敗:', innerErr);
+          }
+        };
+      } catch (err) {
+        console.warn('IndexedDB 開啟失敗:', err);
+      }
+    }
+
+    function readFromIndexedDB(callback) {
+      try {
+        if (typeof indexedDB === 'undefined') {
+          callback(null);
+          return;
+        }
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = (event) => {
+          const db = event.target.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            db.createObjectStore(IDB_STORE);
+          }
+        };
+        req.onsuccess = (event) => {
+          try {
+            const db = event.target.result;
+            const tx = db.transaction(IDB_STORE, 'readonly');
+            const store = tx.objectStore(IDB_STORE);
+            const getReq = store.get(IDB_RECORD_KEY);
+            getReq.onsuccess = () => {
+              const result = getReq.result && Array.isArray(getReq.result.items) ? getReq.result : null;
+              db.close();
+              callback(result);
+            };
+            getReq.onerror = () => {
+              db.close();
+              callback(null);
+            };
+          } catch (innerErr) {
+            callback(null);
+          }
+        };
+        req.onerror = () => callback(null);
+      } catch (err) {
+        callback(null);
+      }
+    }
+
+    /* ==========================================================================
+       三重本機自動保存函式（任何資料異動皆呼叫此函式）
+       ========================================================================== */
+    function saveStateToTripleStorage(customTimestamp) {
+      const nowTs = Number(customTimestamp) || Date.now();
+      state.updatedAt = nowTs;
+
+      const payload = {
+        updatedAt: nowTs,
+        items: state.items,
+        users: state.users
+      };
+
+      // (a) 主儲存：localStorage
+      try {
+        localStorage.setItem(LOCAL_DATA_KEY, JSON.stringify(payload));
+      } catch (err) {
+        console.warn('localStorage 寫入失敗:', err);
+      }
+
+      // (b) 深層本機資料庫備援：IndexedDB
+      writeToIndexedDB(payload);
+
+      // (c) 隔離環境或無痕分頁重新整理備援：window.name
+      writeWindowNamePayload(payload, undefined);
+
+      updateAutoSaveStatusBadge(nowTs);
+    }
+
     function initializeAppState() {
-      const hasEmbeddedItems = Array.isArray(EMBEDDED_SNAPSHOT.items) && EMBEDDED_SNAPSHOT.items.length > 0;
-      const hasEmbeddedAccounts = Array.isArray(EMBEDDED_SNAPSHOT.accounts) && EMBEDDED_SNAPSHOT.accounts.length > 0;
+      const embeddedData = readEmbeddedData();
+      const localData = readSyncLocalData();
 
-      state.items = hasEmbeddedItems
-        ? JSON.parse(JSON.stringify(EMBEDDED_SNAPSHOT.items))
-        : JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+      // 版本判斷規則
+      if (!localData) {
+        // 規則 1：沒有 localData，直接使用 embeddedData 並立刻寫入本機儲存
+        state.items = embeddedData.items.map(normalizeItemRecord);
+        state.users = embeddedData.users.map(normalizeUserRecord);
+        saveStateToTripleStorage(embeddedData.version || Date.now());
+      } else if (embeddedData.version > (Number(localData.updatedAt) || 0)) {
+        // 規則 2：上傳了新版 index.html（embeddedData.version 較新），自動採用並覆蓋舊本機儲存
+        state.items = embeddedData.items.map(normalizeItemRecord);
+        state.users = embeddedData.users.map(normalizeUserRecord);
+        saveStateToTripleStorage(embeddedData.version);
+      } else {
+        // 規則 3：localData.updatedAt >= embeddedData.version，優先讀取 localData 保留所有本機異動
+        state.items = localData.items.map(normalizeItemRecord);
+        state.users = Array.isArray(localData.users) && localData.users.length > 0
+          ? localData.users.map(normalizeUserRecord)
+          : embeddedData.users.map(normalizeUserRecord);
+        state.updatedAt = Number(localData.updatedAt) || Date.now();
+        updateAutoSaveStatusBadge(state.updatedAt);
+      }
 
-      state.pinnedIds = Array.isArray(EMBEDDED_SNAPSHOT.pinnedIds)
-        ? [...EMBEDDED_SNAPSHOT.pinnedIds]
-        : [];
-
-      state.clickCounts = (EMBEDDED_SNAPSHOT.clickCounts && typeof EMBEDDED_SNAPSHOT.clickCounts === 'object')
-        ? { ...EMBEDDED_SNAPSHOT.clickCounts }
-        : {};
-
-      state.accounts = hasEmbeddedAccounts
-        ? JSON.parse(JSON.stringify(EMBEDDED_SNAPSHOT.accounts))
-        : getDefaultAccounts();
+      // 非同步檢查 IndexedDB 是否有比目前還新的備援（例如 localStorage 被部分清除時）
+      readFromIndexedDB((idbData) => {
+        if (!idbData) return;
+        const idbTs = Number(idbData.updatedAt) || 0;
+        if (idbTs > state.updatedAt && idbTs >= embeddedData.version) {
+          state.items = idbData.items.map(normalizeItemRecord);
+          state.users = Array.isArray(idbData.users) && idbData.users.length > 0
+            ? idbData.users.map(normalizeUserRecord)
+            : state.users;
+          saveStateToTripleStorage(idbTs);
+          restoreLoginSession();
+          if (state.currentUser) renderAll();
+        } else {
+          // 確保 IndexedDB 同步為最新狀態
+          writeToIndexedDB({
+            updatedAt: state.updatedAt,
+            items: state.items,
+            users: state.users
+          });
+        }
+      });
     }
 
     function showToast(message) {
@@ -2090,7 +2435,7 @@
       if (toastTimeout) clearTimeout(toastTimeout);
       toastTimeout = setTimeout(() => {
         banner.classList.remove('show');
-      }, 2600);
+      }, 2800);
     }
 
     function copyTextToClipboard(text, onSuccess) {
@@ -2123,16 +2468,88 @@
     }
 
     /* ==========================================================================
-       安全登入與登出控制
+       安全登入、工作階段保持與登出控制
        ========================================================================== */
+    function persistLoginSession(username, keepLoggedIn) {
+      const sessionObj = {
+        username,
+        keepLoggedIn: Boolean(keepLoggedIn),
+        loginAt: Date.now()
+      };
+      const serialized = JSON.stringify(sessionObj);
+
+      try {
+        sessionStorage.setItem(LOCAL_SESSION_KEY, serialized);
+      } catch (err) {}
+
+      try {
+        if (keepLoggedIn) {
+          localStorage.setItem(LOCAL_SESSION_KEY, serialized);
+        } else {
+          localStorage.removeItem(LOCAL_SESSION_KEY);
+        }
+      } catch (err) {}
+
+      writeWindowNamePayload(undefined, keepLoggedIn ? sessionObj : null);
+    }
+
+    function clearLoginSession() {
+      try { localStorage.removeItem(LOCAL_SESSION_KEY); } catch (err) {}
+      try { sessionStorage.removeItem(LOCAL_SESSION_KEY); } catch (err) {}
+      writeWindowNamePayload(undefined, null);
+    }
+
+    function restoreLoginSession() {
+      let sessionObj = null;
+
+      try {
+        const ssRaw = sessionStorage.getItem(LOCAL_SESSION_KEY);
+        if (ssRaw) sessionObj = JSON.parse(ssRaw);
+      } catch (err) {}
+
+      if (!sessionObj) {
+        try {
+          const lsRaw = localStorage.getItem(LOCAL_SESSION_KEY);
+          if (lsRaw) sessionObj = JSON.parse(lsRaw);
+        } catch (err) {}
+      }
+
+      if (!sessionObj) {
+        const wnWrap = readWindowNamePayload();
+        if (wnWrap && wnWrap.session && wnWrap.session.keepLoggedIn) {
+          sessionObj = wnWrap.session;
+        }
+      }
+
+      if (!sessionObj || !sessionObj.username) return false;
+
+      const matchedUser = state.users.find(
+        u => u.username.toLowerCase() === String(sessionObj.username).toLowerCase()
+      );
+      if (!matchedUser) {
+        clearLoginSession();
+        return false;
+      }
+
+      state.currentUser = {
+        username: matchedUser.username,
+        displayName: matchedUser.displayName || matchedUser.username,
+        role: matchedUser.role || '管理員'
+      };
+      unlockPortalView();
+      return true;
+    }
+
     function handleLoginSubmit(e) {
       e.preventDefault();
       const usernameInput = document.getElementById('login-username');
       const passwordInput = document.getElementById('login-password');
+      const keepLoginCheckbox = document.getElementById('keep-login-checkbox');
       const errorBox = document.getElementById('login-error');
 
       const username = usernameInput.value.trim();
       const password = passwordInput.value;
+      const keepLoggedIn = Boolean(keepLoginCheckbox && keepLoginCheckbox.checked);
 
       errorBox.classList.remove('visible');
       errorBox.textContent = '';
@@ -2143,11 +2560,11 @@
         return;
       }
 
-      const matchedAccount = state.accounts.find(
+      const matchedAccount = state.users.find(
         acc => acc.username.toLowerCase() === username.toLowerCase()
       );
 
-      if (!matchedAccount || decodeSecret(matchedAccount.secret) !== password) {
+      if (!matchedAccount || !verifyUserPassword(matchedAccount, password)) {
         state.failedLoginAttempts += 1;
         const attemptHint = state.failedLoginAttempts >= 3
           ? `（已連續錯誤 ${state.failedLoginAttempts} 次，請確認大小寫是否正確）`
@@ -2159,7 +2576,6 @@
         return;
       }
 
-      // 驗證成功：解鎖主畫面
       state.failedLoginAttempts = 0;
       state.currentUser = {
         username: matchedAccount.username,
@@ -2167,6 +2583,7 @@
         role: matchedAccount.role || '管理員'
       };
 
+      persistLoginSession(matchedAccount.username, keepLoggedIn);
       passwordInput.value = '';
       unlockPortalView();
       showToast(`歡迎回來，${state.currentUser.displayName}`);
@@ -2190,6 +2607,7 @@
 
     function lockPortalView() {
       state.currentUser = null;
+      clearLoginSession();
       closeItemModal();
       closeAccountModal();
       closeConfirmModal();
@@ -2201,11 +2619,11 @@
       errorBox.classList.remove('visible');
       appShell.classList.remove('authenticated');
       loginScreen.classList.remove('hidden');
-      showToast('已安全登出並鎖定系統');
+      showToast('已安全登出並清除登入工作階段');
     }
 
     /* ==========================================================================
-       帳號安全設定 Modal（修改密碼、新增同仁帳號、刪除帳號）
+       帳號與安全設定 Modal（修改密碼、新增同仁帳號、刪除帳號）
        ========================================================================== */
     function openAccountModal() {
       if (!state.currentUser) return;
@@ -2254,13 +2672,13 @@
       const newPwd = document.getElementById('sec-new-pwd').value;
       const confirmPwd = document.getElementById('sec-confirm-pwd').value;
 
-      const targetAcc = state.accounts.find(a => a.username === state.currentUser.username);
+      const targetAcc = state.users.find(a => a.username === state.currentUser.username);
       if (!targetAcc) {
         showAccountModalError('找不到目前登入的帳號資料。');
         return;
       }
 
-      if (!oldPwd || decodeSecret(targetAcc.secret) !== oldPwd) {
+      if (!oldPwd || !verifyUserPassword(targetAcc, oldPwd)) {
         showAccountModalError('目前的舊密碼輸入不正確，請重新確認。');
         return;
       }
@@ -2276,11 +2694,14 @@
       }
 
       targetAcc.secret = encodeSecret(newPwd);
+      delete targetAcc.password;
+      saveStateToTripleStorage();
+
       document.getElementById('sec-old-pwd').value = '';
       document.getElementById('sec-new-pwd').value = '';
       document.getElementById('sec-confirm-pwd').value = '';
 
-      showToast('密碼已更新！請記得下載獨立網頁檔以永久保存');
+      showToast('密碼已更新並自動保存於本機');
     }
 
     function handleAddAccount() {
@@ -2302,7 +2723,7 @@
         return;
       }
 
-      const exists = state.accounts.some(a => a.username.toLowerCase() === username.toLowerCase());
+      const exists = state.users.some(a => a.username.toLowerCase() === username.toLowerCase());
       if (exists) {
         showAccountModalError(`帳號「${username}」已經存在，請使用其他帳號名稱。`);
         return;
@@ -2313,12 +2734,13 @@
         return;
       }
 
-      state.accounts.push({
+      state.users.push({
         username,
         displayName,
         role,
         secret: encodeSecret(pwd)
       });
+      saveStateToTripleStorage();
 
       document.getElementById('new-acc-username').value = '';
       document.getElementById('new-acc-name').value = '';
@@ -2332,9 +2754,9 @@
       const container = document.getElementById('accounts-list');
       if (!container) return;
 
-      const adminCount = state.accounts.filter(a => a.role === '管理員').length;
+      const adminCount = state.users.filter(a => a.role === '管理員').length;
 
-      container.innerHTML = state.accounts.map(acc => {
+      container.innerHTML = state.users.map(acc => {
         const isSelf = state.currentUser && acc.username === state.currentUser.username;
         const isLastAdmin = acc.role === '管理員' && adminCount <= 1;
         const cannotDelete = isSelf || isLastAdmin;
@@ -2366,14 +2788,15 @@
       container.querySelectorAll('.btn-del-account:not([disabled])').forEach(btn => {
         btn.addEventListener('click', () => {
           const targetUsername = btn.getAttribute('data-del-username');
-          const targetObj = state.accounts.find(a => a.username === targetUsername);
+          const targetObj = state.users.find(a => a.username === targetUsername);
           if (!targetObj) return;
 
           openConfirmModal(
             '確認刪除登入帳號',
             `確定要刪除帳號「${targetObj.displayName} (${targetObj.username})」嗎？刪除後該帳號將無法再登入系統。`,
             () => {
-              state.accounts = state.accounts.filter(a => a.username !== targetUsername);
+              state.users = state.users.filter(a => a.username !== targetUsername);
+              saveStateToTripleStorage();
               renderAccountsList();
               showToast(`已刪除帳號「${targetObj.username}」`);
             }
@@ -2390,12 +2813,11 @@
       const pinnedItemsEl = document.getElementById('stat-pinned-items');
       const totalClicksEl = document.getElementById('stat-total-clicks');
 
-      const validItemIds = new Set(state.items.map(it => it.id));
-      const validPinnedCount = state.pinnedIds.filter(id => validItemIds.has(id)).length;
-      const totalClicks = state.items.reduce((sum, it) => sum + (Number(state.clickCounts[it.id]) || 0), 0);
+      const pinnedCount = state.items.filter(it => Boolean(it.pinned)).length;
+      const totalClicks = state.items.reduce((sum, it) => sum + (Number(it.clicks) || 0), 0);
 
       if (totalItemsEl) totalItemsEl.textContent = state.items.length;
-      if (pinnedItemsEl) pinnedItemsEl.textContent = validPinnedCount;
+      if (pinnedItemsEl) pinnedItemsEl.textContent = pinnedCount;
       if (totalClicksEl) totalClicksEl.textContent = totalClicks;
     }
 
@@ -2466,22 +2888,21 @@
       });
 
       const sorted = [...filtered].sort((a, b) => {
-        const clicksA = Number(state.clickCounts[a.id]) || 0;
-        const clicksB = Number(state.clickCounts[b.id]) || 0;
-        const pinIdxA = state.pinnedIds.indexOf(a.id);
-        const pinIdxB = state.pinnedIds.indexOf(b.id);
-        const isPinA = pinIdxA !== -1;
-        const isPinB = pinIdxB !== -1;
+        const clicksA = Number(a.clicks) || 0;
+        const clicksB = Number(b.clicks) || 0;
+        const isPinA = Boolean(a.pinned);
+        const isPinB = Boolean(b.pinned);
 
-        if (state.sortBy === 'clicks') {
+        if (state.sortBy === 'clicks-desc') {
           if (clicksB !== clicksA) return clicksB - clicksA;
-          if (isPinA && !isPinB) return -1;
-          if (!isPinA && isPinB) return 1;
+          if (isPinA !== isPinB) return isPinA ? -1 : 1;
+          return 0;
+        } else if (state.sortBy === 'clicks-asc') {
+          if (clicksA !== clicksB) return clicksA - clicksB;
+          if (isPinA !== isPinB) return isPinA ? -1 : 1;
           return 0;
         } else {
-          if (isPinA && !isPinB) return -1;
-          if (!isPinA && isPinB) return 1;
-          if (isPinA && isPinB) return pinIdxA - pinIdxB;
+          if (isPinA !== isPinB) return isPinA ? -1 : 1;
           return 0;
         }
       });
@@ -2497,8 +2918,8 @@
       grid.style.display = 'grid';
 
       grid.innerHTML = sorted.map(item => {
-        const isPinned = state.pinnedIds.includes(item.id);
-        const clickCount = Number(state.clickCounts[item.id]) || 0;
+        const isPinned = Boolean(item.pinned);
+        const clickCount = Number(item.clicks) || 0;
         const iconObj = ICON_LIBRARY[item.icon] || ICON_LIBRARY.globe;
         const cleanDisplayUrl = item.url.replace(/^https?:\/\//i, '');
 
@@ -2513,7 +2934,7 @@
                     <span class="badge-clicks ${clickCount > 0 ? 'has-clicks' : ''}" title="累計開啟次數">
                       已點選 ${clickCount} 次
                     </span>
-                    ${isPinned ? '<span class="badge-pin">已置頂</span>' : ''}
+                    ${isPinned ? '<span class="badge-pin">★ 已置頂</span>' : ''}
                   </div>
                 </div>
 
@@ -2582,10 +3003,7 @@
                   class="btn-open-site"
                   data-open-id="${escapeHtml(item.id)}"
                 >
-                  <span>開啟網頁</span>
-                  <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
-                  </svg>
+                  <span>開啟網頁 ↗</span>
                 </a>
 
                 <button
@@ -2608,14 +3026,16 @@
       const grid = document.getElementById('cards-grid');
       if (!grid) return;
 
-      // 開啟網頁連結（包含標題連結與開啟網頁按鈕）-> 點選次數 +1
+      // 開啟網頁連結 -> 點選次數 +1 並立刻三重保存
       grid.querySelectorAll('a[data-open-id]').forEach(link => {
         link.addEventListener('click', () => {
           const id = link.getAttribute('data-open-id');
-          state.clickCounts[id] = (Number(state.clickCounts[id]) || 0) + 1;
-          setTimeout(() => {
-            renderAll();
-          }, 80);
+          const target = state.items.find(it => it.id === id);
+          if (target) {
+            target.clicks = (Number(target.clicks) || 0) + 1;
+            saveStateToTripleStorage();
+            setTimeout(() => renderAll(), 60);
+          }
         });
       });
 
@@ -2639,7 +3059,7 @@
         });
       });
 
-      // 右上角置頂、編輯、刪除按鈕
+      // 右上角星號置頂、編輯、刪除按鈕
       grid.querySelectorAll('button[data-action]').forEach(btn => {
         btn.addEventListener('click', () => {
           const action = btn.getAttribute('data-action');
@@ -2657,8 +3077,7 @@
               `確定要刪除「${target.title}」嗎？刪除後若需還原，可點擊頁尾的「恢復預設 5 項」。`,
               () => {
                 state.items = state.items.filter(it => it.id !== id);
-                state.pinnedIds = state.pinnedIds.filter(pid => pid !== id);
-                delete state.clickCounts[id];
+                saveStateToTripleStorage();
                 renderAll();
                 showToast(`已刪除「${target.title}」`);
               }
@@ -2672,14 +3091,10 @@
       const target = state.items.find(it => it.id === id);
       if (!target) return;
 
-      if (state.pinnedIds.includes(id)) {
-        state.pinnedIds = state.pinnedIds.filter(pid => pid !== id);
-        showToast(`已取消「${target.title}」置頂`);
-      } else {
-        state.pinnedIds = [id, ...state.pinnedIds];
-        showToast(`已將「${target.title}」星號置頂`);
-      }
+      target.pinned = !target.pinned;
+      saveStateToTripleStorage();
       renderAll();
+      showToast(target.pinned ? `已將「${target.title}」星號置頂` : `已取消「${target.title}」置頂`);
     }
 
     function renderAll() {
@@ -2816,12 +3231,14 @@
           url: normalizedUrl,
           category: categoryVal,
           description: descVal,
-          icon: state.selectedIconInModal
+          icon: state.selectedIconInModal,
+          pinned: false,
+          clicks: 0
         });
-        state.clickCounts[newId] = 0;
         showToast(`已新增「${titleVal}」`);
       }
 
+      saveStateToTripleStorage();
       closeItemModal();
       renderAll();
     }
@@ -2848,22 +3265,26 @@
     }
 
     /* ==========================================================================
-       一鍵匯出獨立 index.html（強制加入 \uFEFF UTF-8 BOM 防亂碼，並寫入最新帳密與資料）
+       下載最新完整網頁檔 (.html)、匯出 JSON 備份與匯入 JSON 備份
        ========================================================================== */
     function exportStandaloneHtml() {
       try {
-        const snapshotPayload = {
-          exportedAt: Date.now(),
+        const latestVersion = Date.now();
+        // 同步更新目前瀏覽器的 updatedAt，保持版本一致性
+        saveStateToTripleStorage(latestVersion);
+
+        const embeddedPayload = {
+          version: latestVersion,
           items: state.items,
-          pinnedIds: state.pinnedIds,
-          clickCounts: state.clickCounts,
-          accounts: state.accounts
+          users: state.users
         };
 
-        // 複製完整文件樹並重置為未登入鎖定狀態，確保下載後的網頁安全且乾淨
+        // 將 </ 跳脫為 <\/，避免破壞 <script> 標籤
+        const safeJsonText = JSON.stringify(embeddedPayload).replace(/<\//g, '<\\/');
+
+        // 複製乾淨的文件樹並重設為未登入鎖定狀態
         const clonedDoc = document.documentElement.cloneNode(true);
 
-        // 1. 重置登入畫面與主系統可見狀態
         const clonedLoginScreen = clonedDoc.querySelector('#login-screen');
         const clonedAppShell = clonedDoc.querySelector('#app-shell');
         const clonedLoginUser = clonedDoc.querySelector('#login-username');
@@ -2879,7 +3300,7 @@
           clonedLoginErr.textContent = '';
         }
 
-        // 2. 清空動態生成的 DOM 節點與開啟中的 Modal
+        // 清空動態渲染容器與彈窗狀態
         const clonedGrid = clonedDoc.querySelector('#cards-grid');
         const clonedCatBar = clonedDoc.querySelector('#category-bar');
         const clonedAccountsList = clonedDoc.querySelector('#accounts-list');
@@ -2900,21 +3321,13 @@
         if (clonedConfirmModal) clonedConfirmModal.classList.remove('open');
         if (clonedToast) clonedToast.classList.remove('show');
 
-        // 3. 寫入最新資料與編碼後的帳號清單至 EMBEDDED_SNAPSHOT
-        const safeJson = JSON.stringify(snapshotPayload, null, 2).replace(/<\/script>/gi, '<\\/script>');
-        const replacementBlock = `/* === PORTAL_DATA_START === */\n    const EMBEDDED_SNAPSHOT = ${safeJson};\n    /* === PORTAL_DATA_END === */`;
+        // 精準替換 <script id="app-embedded-data" type="application/json"> 的內容
+        const embeddedScriptTag = clonedDoc.querySelector('#app-embedded-data');
+        if (embeddedScriptTag) {
+          embeddedScriptTag.textContent = safeJsonText;
+        }
 
-        const scripts = clonedDoc.querySelectorAll('script');
-        scripts.forEach(scriptTag => {
-          if (scriptTag.textContent.includes('PORTAL_DATA_START')) {
-            scriptTag.textContent = scriptTag.textContent.replace(
-              /\/\* === PORTAL_DATA_START === \*\/[\s\S]*?\/\* === PORTAL_DATA_END === \*\//,
-              replacementBlock
-            );
-          }
-        });
-
-        // 4. 在檔案最前方加入 UTF-8 BOM (\uFEFF)，徹底解決 Windows 與各瀏覽器中文亂碼問題
+        // 在檔案最開頭加上 UTF-8 BOM (\uFEFF) 防止中文亂碼
         const finalHtml = '<!DOCTYPE html>\n' + clonedDoc.outerHTML;
         const blob = new Blob(['\uFEFF' + finalHtml], { type: 'text/html;charset=utf-8' });
         const url = URL.createObjectURL(blob);
@@ -2927,11 +3340,82 @@
         document.body.removeChild(link);
         setTimeout(() => URL.revokeObjectURL(url), 1000);
 
-        showToast('已匯出 UTF-8 防亂碼 index.html（含最新帳密與卡片設定）');
+        showToast('已下載最新完整網頁檔 index.html（含 UTF-8 防亂碼與最新資料）');
       } catch (err) {
-        console.error('匯出獨立網頁檔失敗:', err);
-        showToast('匯出時發生錯誤，請稍後再試');
+        console.error('匯出完整網頁檔失敗:', err);
+        showToast('匯出網頁檔時發生錯誤，請稍後再試');
       }
+    }
+
+    function exportJsonBackup() {
+      try {
+        const now = new Date();
+        const stamp = [
+          now.getFullYear(),
+          String(now.getMonth() + 1).padStart(2, '0'),
+          String(now.getDate()).padStart(2, '0'),
+          '-',
+          String(now.getHours()).padStart(2, '0'),
+          String(now.getMinutes()).padStart(2, '0')
+        ].join('');
+
+        const backupObj = {
+          app: '營運與生產管理網頁總表',
+          version: Date.now(),
+          exportedAt: now.toISOString(),
+          items: state.items,
+          users: state.users
+        };
+
+        const jsonStr = JSON.stringify(backupObj, null, 2);
+        const blob = new Blob(['\uFEFF' + jsonStr], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `tds-portal-backup-${stamp}.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        showToast('已匯出 JSON 備份檔');
+      } catch (err) {
+        console.error('匯出 JSON 備份失敗:', err);
+        showToast('匯出備份檔失敗');
+      }
+    }
+
+    function handleImportJsonFile(event) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const rawText = String(e.target.result || '').replace(/^\uFEFF/, '');
+          const parsed = JSON.parse(rawText);
+
+          if (!parsed || !Array.isArray(parsed.items)) {
+            showToast('備份檔格式不正確，找不到網頁項目清單');
+            return;
+          }
+
+          state.items = parsed.items.map(normalizeItemRecord);
+          if (Array.isArray(parsed.users) && parsed.users.length > 0) {
+            state.users = parsed.users.map(normalizeUserRecord);
+          }
+
+          saveStateToTripleStorage();
+          renderAll();
+          showToast(`成功匯入 ${state.items.length} 筆網頁資料並已保存於本機`);
+        } catch (err) {
+          console.error('解析 JSON 備份失敗:', err);
+          showToast('匯入失敗：檔案不是有效的 JSON 格式');
+        }
+      };
+      reader.readAsText(file, 'utf-8');
     }
 
     /* ==========================================================================
@@ -2939,6 +3423,7 @@
        ========================================================================== */
     document.addEventListener('DOMContentLoaded', () => {
       initializeAppState();
+      restoreLoginSession();
 
       // 登入表單與顯示密碼切換
       document.getElementById('login-form').addEventListener('submit', handleLoginSubmit);
@@ -2962,7 +3447,7 @@
         document.getElementById('login-submit-btn').focus();
       });
 
-      // 頂部帳號安全設定與登出按鈕
+      // 頂部帳號與安全設定、安全登出按鈕
       document.getElementById('open-account-modal-btn').addEventListener('click', openAccountModal);
       document.getElementById('logout-btn').addEventListener('click', lockPortalView);
 
@@ -2992,23 +3477,22 @@
         renderCardsGrid();
       });
 
-      // 排序方式切換
+      // 三種排序方式切換（星號置頂優先 / 點選次數由高到低 / 點選次數由低到高）
       const sortPinBtn = document.getElementById('sort-pin-btn');
-      const sortClicksBtn = document.getElementById('sort-clicks-btn');
+      const sortClicksDescBtn = document.getElementById('sort-clicks-desc-btn');
+      const sortClicksAscBtn = document.getElementById('sort-clicks-asc-btn');
 
-      sortPinBtn.addEventListener('click', () => {
-        state.sortBy = 'pinned';
-        sortPinBtn.classList.add('active');
-        sortClicksBtn.classList.remove('active');
+      function setActiveSortButton(mode) {
+        state.sortBy = mode;
+        sortPinBtn.classList.toggle('active', mode === 'pinned');
+        sortClicksDescBtn.classList.toggle('active', mode === 'clicks-desc');
+        sortClicksAscBtn.classList.toggle('active', mode === 'clicks-asc');
         renderCardsGrid();
-      });
+      }
 
-      sortClicksBtn.addEventListener('click', () => {
-        state.sortBy = 'clicks';
-        sortClicksBtn.classList.add('active');
-        sortPinBtn.classList.remove('active');
-        renderCardsGrid();
-      });
+      sortPinBtn.addEventListener('click', () => setActiveSortButton('pinned'));
+      sortClicksDescBtn.addEventListener('click', () => setActiveSortButton('clicks-desc'));
+      sortClicksAscBtn.addEventListener('click', () => setActiveSortButton('clicks-asc'));
 
       // 點選次數歸零
       document.getElementById('reset-clicks-btn').addEventListener('click', () => {
@@ -3016,7 +3500,8 @@
           '確認點選次數歸零',
           '確定要將所有網頁項目的點選次數全部歸零嗎？',
           () => {
-            state.clickCounts = {};
+            state.items = state.items.map(it => ({ ...it, clicks: 0 }));
+            saveStateToTripleStorage();
             renderAll();
             showToast('已將所有點選次數歸零');
           }
@@ -3067,17 +3552,21 @@
           '確定要恢復為預設的 5 個核心網頁項目嗎？這將會還原預設清單並清除自訂的新增或刪除修改。',
           () => {
             state.items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
-            state.pinnedIds = [];
-            state.clickCounts = {};
             state.selectedCategory = '全部';
+            saveStateToTripleStorage();
             renderAll();
             showToast('已恢復為預設 5 個核心網頁項目');
           }
         );
       });
 
-      // 下載獨立網頁檔 (.html)
+      // 下載最新完整網頁檔 (.html)、匯出與匯入 JSON 備份檔
       document.getElementById('export-html-btn').addEventListener('click', exportStandaloneHtml);
+      document.getElementById('export-json-btn').addEventListener('click', exportJsonBackup);
+
+      const importJsonInput = document.getElementById('import-json-input');
+      document.getElementById('import-json-btn').addEventListener('click', () => importJsonInput.click());
+      importJsonInput.addEventListener('change', handleImportJsonFile);
     });
   </script>
 </body>
