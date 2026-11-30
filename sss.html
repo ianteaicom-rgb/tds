@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>營運與生產管理網頁總表</title>
-  <script id="app-embedded-data" type="application/json">{"version":1732860000000,"items":[{"id":"item-inventory-kg","title":"庫存數量網頁增減版本","url":"https://ianteaicom-rgb.github.io/tds/kg","category":"倉儲庫存","description":"即時記錄原物料與成品的進貨、出貨及庫存數量增減異動。","icon":"box","pinned":false,"clicks":0},{"id":"item-production-plan","title":"生產規劃表","url":"https://ianteaicom-rgb.github.io/tds/new","category":"生產排程","description":"規劃一廠與二廠機台排程、日夜班產能分配及新訂單插單調整。","icon":"calendar","pinned":false,"clicks":0},{"id":"item-product-specs","title":"產品規格表","url":"https://ianteaicom-rgb.github.io/tds/","category":"品管技術","description":"查詢各類合成橡膠、熱可塑性彈性體與塑膠原料的物性與技術規格（TDS/SDS）。","icon":"document","pinned":false,"clicks":0},{"id":"item-import-cif","title":"進口相關成本計算表","url":"https://ianteaicom-rgb.github.io/tds/CIF","category":"採購財務","description":"試算進口原料報價、運費、關稅與各項到廠總成本。","icon":"calculator","pinned":false,"clicks":0},{"id":"item-production-formula","title":"生產配方表","url":"https://ianteaicom-rgb.github.io/tds/power","category":"研發製程","description":"管理與查詢各產品線的原料配比、混煉配方與製程參數標準。","icon":"flask","pinned":false,"clicks":0}],"users":[{"username":"admin","displayName":"系統管理員","role":"管理員","secret":"PSU9KzUuO2x5dA=="}]}</script>
+  <script id="app-embedded-data" type="application/json">{"version":1732960000000,"cloudConfig":{"mode":"ianteai-cloud","firebaseUrl":"","gasUrl":""},"deletedIds":[],"items":[{"id":"item-inventory-kg","title":"庫存數量網頁增減版本","url":"https://ianteaicom-rgb.github.io/tds/kg","category":"倉儲庫存","description":"即時記錄原物料與成品的進貨、出貨及庫存數量增減異動。","icon":"box","pinned":false,"clicks":0},{"id":"item-production-plan","title":"生產規劃表","url":"https://ianteaicom-rgb.github.io/tds/new","category":"生產排程","description":"規劃一廠與二廠機台排程、日夜班產能分配及新訂單插單調整。","icon":"calendar","pinned":false,"clicks":0},{"id":"item-product-specs","title":"產品規格表","url":"https://ianteaicom-rgb.github.io/tds/","category":"品管技術","description":"查詢各類合成橡膠、熱可塑性彈性體與塑膠原料的物性與技術規格（TDS/SDS）。","icon":"document","pinned":false,"clicks":0},{"id":"item-import-cif","title":"進口相關成本計算表","url":"https://ianteaicom-rgb.github.io/tds/CIF","category":"採購財務","description":"試算進口原料報價、運費、關稅與各項到廠總成本。","icon":"calculator","pinned":false,"clicks":0},{"id":"item-production-formula","title":"生產配方表","url":"https://ianteaicom-rgb.github.io/tds/power","category":"研發製程","description":"管理與查詢各產品線的原料配比、混煉配方與製程參數標準。","icon":"flask","pinned":false,"clicks":0}],"users":[{"username":"admin","displayName":"系統管理員","role":"管理員","secret":"PSU9KzUuO2x5dA=="}]}</script>
   <style>
     /* ==========================================================================
        全域設計變數與基礎重置（純原生 CSS，不依賴任何外部 CDN 字型或框架）
@@ -363,11 +363,185 @@
       gap: 0.5rem;
       padding: 0.34rem 0.9rem;
       border-radius: 999px;
-      background: rgba(6, 95, 70, 0.55);
-      border: 1px solid rgba(110, 231, 183, 0.42);
-      color: #d1fae5;
+      background: rgba(146, 64, 14, 0.55);
+      border: 1px solid rgba(252, 211, 77, 0.45);
+      color: #fef3c7;
       font-size: 0.81rem;
       font-weight: 600;
+      transition: all 0.2s ease;
+    }
+
+    .autosave-pill.cloud-connected {
+      background: rgba(6, 95, 70, 0.62);
+      border-color: rgba(110, 231, 183, 0.48);
+      color: #d1fae5;
+    }
+
+    .autosave-pill.cloud-error {
+      background: rgba(159, 18, 57, 0.62);
+      border-color: rgba(253, 164, 175, 0.5);
+      color: #ffe4e6;
+    }
+
+    .autosave-pill .status-dot {
+      background: #fbbf24;
+      box-shadow: 0 0 8px #fbbf24;
+    }
+
+    .autosave-pill.cloud-connected .status-dot {
+      background: #34d399;
+      box-shadow: 0 0 8px #34d399;
+    }
+
+    .autosave-pill.cloud-error .status-dot {
+      background: #fb7185;
+      box-shadow: 0 0 8px #fb7185;
+    }
+
+    .sync-bar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .btn-sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.34rem 0.78rem;
+      border-radius: 999px;
+      border: 1px solid rgba(147, 197, 253, 0.42);
+      background: rgba(37, 99, 235, 0.38);
+      color: #eff6ff;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn-sync-pill:hover {
+      background: rgba(37, 99, 235, 0.62);
+    }
+
+    .unsynced-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      background: #fffbeb;
+      border: 1px solid #f59e0b;
+      border-left: 5px solid #d97706;
+      border-radius: var(--radius-md);
+      padding: 0.9rem 1.15rem;
+      margin-bottom: 1.15rem;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .unsynced-banner.visible {
+      display: flex;
+    }
+
+    .unsynced-banner-text {
+      font-size: 0.88rem;
+      color: #78350f;
+      line-height: 1.5;
+    }
+
+    .unsynced-banner-text strong {
+      color: #92400e;
+      font-size: 0.93rem;
+    }
+
+    .unsynced-banner-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .btn-amber-action {
+      padding: 0.48rem 0.9rem;
+      border-radius: var(--radius-sm);
+      border: none;
+      background: #d97706;
+      color: #ffffff;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-amber-action:hover {
+      background: #b45309;
+    }
+
+    .btn-amber-outline {
+      padding: 0.46rem 0.85rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid #f59e0b;
+      background: #ffffff;
+      color: #92400e;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-amber-outline:hover {
+      background: #fef3c7;
+    }
+
+    .sync-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.4rem;
+      background: var(--bg-page);
+      padding: 0.3rem;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+    }
+
+    .sync-tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 0.52rem 0.5rem;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .sync-tab-btn.active {
+      background: #ffffff;
+      color: var(--navy-800);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
+    }
+
+    .sync-pane {
+      display: none;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .sync-pane.active {
+      display: flex;
+    }
+
+    .code-snippet-box {
+      width: 100%;
+      padding: 0.65rem 0.8rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      resize: vertical;
     }
 
     .auth-user-controls {
@@ -1560,9 +1734,19 @@
 
         <!-- 頂部登入者狀態與帳號安全管理列 -->
         <div class="top-auth-bar">
-          <div class="autosave-pill" role="status" aria-live="polite">
-            <span class="status-dot"></span>
-            <span id="autosave-status-text">已自動保存於本機（重新整理不會遺失）｜最後更新 --:--:--</span>
+          <div class="sync-bar-group">
+            <div id="autosave-status-pill" class="autosave-pill" role="status" aria-live="polite">
+              <span class="status-dot"></span>
+              <span id="autosave-status-text">僅存於本機電腦（換電腦不會自動同步）｜更新 --:--:--</span>
+            </div>
+
+            <button id="manual-cloud-sync-btn" class="btn-sync-pill" type="button" title="立即與雲端同步最新資料">
+              <span>🔄 立即同步</span>
+            </button>
+
+            <button id="open-sync-modal-btn" class="btn-sync-pill" type="button" title="設定家中與公司電腦自動同步">
+              <span>☁️ 跨電腦同步設定</span>
+            </button>
           </div>
 
           <div class="auth-user-controls">
@@ -1621,6 +1805,18 @@
 
     <!-- 主要操作與卡片內容區 -->
     <main class="container main-content">
+
+      <!-- 本機未同步提醒條（雲端未開放權限或有待上傳資料時顯示，防止換電腦看到舊資料） -->
+      <div id="unsynced-alert-banner" class="unsynced-banner" role="alert">
+        <div class="unsynced-banner-text">
+          <strong id="unsynced-banner-title">⚠️ 您目前有尚未同步到雲端的本機資料！</strong><br />
+          <span id="unsynced-banner-desc">點擊右側「⬆️ 立即一併合併上傳」，即可將這台電腦既有的資料與雲端合併，家中與公司電腦就會完全一致。</span>
+        </div>
+        <div class="unsynced-banner-actions">
+          <button id="banner-merge-upload-btn" class="btn-amber-action" type="button">⬆️ 立即一併合併上傳</button>
+          <button id="banner-open-sync-btn" class="btn-amber-outline" type="button">☁️ 檢查同步設定</button>
+        </div>
+      </div>
 
       <!-- 搜尋、排序、操作按鈕與分類篩選面板 -->
       <section class="control-panel" aria-label="搜尋與管理控制列">
@@ -1889,6 +2085,142 @@
     </div>
   </div>
 
+  <!-- ==========================================================================
+       彈出視窗 4：跨電腦雲端即時同步與 LINE 代碼搬家 Modal
+       ========================================================================== -->
+  <div id="sync-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="sync-modal-title">
+    <div class="modal-dialog modal-wide">
+      <div class="modal-header">
+        <h2 id="sync-modal-title" class="modal-title">☁️ 跨電腦同步中心（資料智慧合併・不覆蓋遺失）</h2>
+        <button id="close-sync-modal-btn" class="modal-close-btn" type="button" aria-label="關閉視窗">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div id="sync-modal-feedback" class="form-error"></div>
+
+        <div class="security-notice" style="background: #ecfdf5; border-color: #a7f3d0; color: #065f46;">
+          <strong>✅ 已經有上傳或新增的資料，會一併合併上傳嗎？</strong><br />
+          <strong>會的！</strong>系統內建「智慧雙向合併機制」：連線同步時會自動保留<strong>這台電腦既有的資料 ＋ 雲端其他電腦的資料</strong>，並取兩邊最高的點選次數，不會把您原本辛苦建立的資料洗掉。
+        </div>
+
+        <div class="sync-tabs" role="tablist">
+          <button type="button" class="sync-tab-btn active" data-sync-tab="firebase">1. 預設雲端自動同步 (已接好)</button>
+          <button type="button" class="sync-tab-btn" data-sync-tab="gas">2. 自訂試算表 / 資料庫</button>
+          <button type="button" class="sync-tab-btn" data-sync-tab="linecode">3. LINE 同步代碼 (免網路設定)</button>
+        </div>
+
+        <!-- 分頁 1：預設企業雲端空間（已自動接好） -->
+        <div id="sync-pane-firebase" class="sync-pane active">
+          <div class="security-section">
+            <div class="security-section-title">
+              <span>☁️ 預設共用雲端倉庫（已自動接好・免填網址）</span>
+            </div>
+            <p id="default-cloud-status-desc" style="font-size: 0.86rem; color: var(--text-secondary);">
+              已自動沿用您現有的企業雲端空間（獨立資料夾 <code>tds_portal_hub</code>，<strong>完全不會影響原本的產品資料庫與降庫存帳本</strong>）。
+            </p>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.6rem;">
+              <button id="merge-and-upload-now-btn" class="btn-modal-save" type="button">
+                ⬆️ 將目前本機資料與雲端「一併合併上傳」
+              </button>
+              <button id="enable-default-cloud-btn" class="btn-json-tool" type="button">
+                🔄 重新連線預設雲端
+              </button>
+            </div>
+
+            <details style="margin-top: 0.35rem;">
+              <summary style="cursor: pointer; font-size: 0.84rem; font-weight: 700; color: var(--navy-800);">
+                若上方亮紅燈「權限未開放」，點此查看 10 秒解鎖方式
+              </summary>
+              <div style="margin-top: 0.55rem; display: flex; flex-direction: column; gap: 0.45rem; font-size: 0.83rem; color: var(--text-secondary);">
+                <span>到 Firebase 後台 → <strong>Firestore Database</strong> → <strong>規則 (Rules)</strong>，貼上下方內容並按「發布」即可恢復永久同步：</span>
+                <textarea id="firestore-rule-snippet" class="code-snippet-box" rows="6" readonly>rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}</textarea>
+                <button id="copy-firestore-rule-btn" class="btn-json-tool" type="button" style="align-self: flex-start;">
+                  📋 一鍵複製解鎖規則
+                </button>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <!-- 分頁 2：自訂 Firebase RTDB 或 Google Apps Script -->
+        <div id="sync-pane-gas" class="sync-pane">
+          <div class="security-section">
+            <div class="security-section-title">
+              <span>🔗 改用其他 Firebase 網址或 Google 試算表</span>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="sync-firebase-url">備用 Firebase Realtime DB 網址 (選填)</label>
+              <input
+                id="sync-firebase-url"
+                class="form-control"
+                type="url"
+                placeholder="https://你的專案名稱-default-rtdb.firebaseio.com"
+              />
+            </div>
+            <div style="display: flex; justify-content: flex-end;">
+              <button id="save-firebase-sync-btn" class="btn-modal-save" type="button">改用此 Firebase 並合併同步</button>
+            </div>
+
+            <div class="form-group" style="margin-top: 0.35rem;">
+              <label class="form-label" for="sync-gas-url">或貼上 Google Apps Script 網頁應用程式網址</label>
+              <input
+                id="sync-gas-url"
+                class="form-control"
+                type="url"
+                placeholder="https://script.google.com/macros/s/....../exec"
+              />
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: flex-end;">
+              <button id="disable-cloud-sync-btn" class="btn-modal-cancel" type="button">改回純本機模式</button>
+              <button id="save-gas-sync-btn" class="btn-modal-save" type="button">改用 Google 試算表並合併同步</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 分頁 3：LINE 同步代碼（免設定 3 秒傳送） -->
+        <div id="sync-pane-linecode" class="sync-pane">
+          <div class="security-section">
+            <div class="security-section-title">
+              <span>💬 透過 LINE 傳送「同步代碼」給另一台電腦（免任何事前設定）</span>
+            </div>
+            <p style="font-size: 0.85rem; color: var(--text-secondary);">
+              <strong>第一步（在有最新資料的電腦）：</strong>點擊下方按鈕複製同步代碼，貼到自己的 LINE 傳送出去。<br />
+              <strong>第二步（到公司或家裡另一台電腦）：</strong>從 LINE 複製那串代碼，貼進下方框框按「立即套用還原」，畫面立刻變一模一樣！
+            </p>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.6rem;">
+              <button id="copy-sync-code-btn" class="btn-modal-save" type="button">📋 一鍵複製目前完整同步代碼</button>
+            </div>
+
+            <div class="form-group" style="margin-top: 0.35rem;">
+              <label class="form-label" for="paste-sync-code-input">貼上從 LINE 複製的同步代碼：</label>
+              <textarea
+                id="paste-sync-code-input"
+                class="form-control"
+                rows="3"
+                placeholder="請在此貼上以 TDS_SYNC_V1: 開頭的同步代碼..."
+              ></textarea>
+            </div>
+            <div style="display: flex; justify-content: flex-end;">
+              <button id="apply-sync-code-btn" class="btn-modal-save" type="button">📥 立即套用此代碼並更新畫面</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button id="sync-modal-export-html-btn" class="btn-json-tool" type="button">📦 下載綁定目前設定的 index.html</button>
+        <button id="done-sync-modal-btn" class="btn-modal-cancel" type="button">關閉視窗</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 底部浮動提示 Toast -->
   <div id="toast-banner" class="toast-banner" role="status" aria-live="polite">
     <span class="toast-check">
@@ -2061,7 +2393,15 @@
       currentUser: null,
       users: [],
       items: [],
+      deletedIds: [],
       updatedAt: 0,
+      cloudConfig: {
+        mode: 'ianteai-cloud',
+        firebaseUrl: '',
+        gasUrl: ''
+      },
+      hasLocalUnsyncedChanges: false,
+      cloudStatus: 'syncing', // 'local' | 'connected' | 'syncing' | 'error' | 'permission'
       searchQuery: '',
       selectedCategory: '全部',
       sortBy: 'pinned',
@@ -2070,8 +2410,12 @@
       failedLoginAttempts: 0
     };
 
+    const DEFAULT_FIRESTORE_ENDPOINT = 'https://firestore.googleapis.com/v1/projects/ianteai-catalog/databases/(default)/documents/tds_portal_hub/main';
+    const DEFAULT_FIRESTORE_PATCH_URL = DEFAULT_FIRESTORE_ENDPOINT + '?updateMask.fieldPaths=payloadJson&updateMask.fieldPaths=updatedAt';
+
     let pendingConfirmAction = null;
     let toastTimeout = null;
+    let autoSyncTimer = null;
 
     /* ==========================================================================
        工具函式：XSS 安全跳脫、網址標準化、時間格式化與密碼驗證
@@ -2102,9 +2446,71 @@
     }
 
     function updateAutoSaveStatusBadge(timestamp) {
-      const el = document.getElementById('autosave-status-text');
-      if (!el) return;
-      el.textContent = `已自動保存於本機（重新整理不會遺失）｜最後更新 ${formatTimeHHMMSS(timestamp)}`;
+      const pillEl = document.getElementById('autosave-status-pill');
+      const textEl = document.getElementById('autosave-status-text');
+      const unsyncedBanner = document.getElementById('unsynced-alert-banner');
+      const bannerTitle = document.getElementById('unsynced-banner-title');
+      const bannerDesc = document.getElementById('unsynced-banner-desc');
+      if (!textEl) return;
+
+      const timeStr = formatTimeHHMMSS(timestamp);
+      const isCloudEnabled = state.cloudConfig && state.cloudConfig.mode !== 'local';
+
+      if (pillEl) {
+        pillEl.classList.remove('cloud-connected', 'cloud-error');
+        if (state.cloudStatus === 'error' || state.cloudStatus === 'permission') {
+          pillEl.classList.add('cloud-error');
+        } else if (isCloudEnabled && state.cloudStatus === 'connected') {
+          pillEl.classList.add('cloud-connected');
+        }
+      }
+
+      if (state.cloudStatus === 'syncing') {
+        textEl.textContent = '正在與雲端合併同步最新資料...';
+      } else if (state.cloudStatus === 'permission') {
+        textEl.textContent = `雲端權限未開放（資料已安全存於本機）｜更新 ${timeStr}`;
+      } else if (state.cloudStatus === 'error') {
+        textEl.textContent = `雲端暫時離線（已暫存本機）｜更新 ${timeStr}`;
+      } else if (isCloudEnabled) {
+        const providerLabel = state.cloudConfig.mode === 'ianteai-cloud'
+          ? '共用雲端'
+          : (state.cloudConfig.mode === 'firebase' ? 'Firebase 雲端' : 'Google 試算表');
+        textEl.textContent = `已連線${providerLabel}（家中與公司自動同步）｜更新 ${timeStr}`;
+      } else {
+        textEl.textContent = `僅存於本機電腦（換電腦不會自動同步）｜更新 ${timeStr}`;
+      }
+
+      if (unsyncedBanner) {
+        const shouldWarn = Boolean(state.hasLocalUnsyncedChanges) || state.cloudStatus === 'permission' || !isCloudEnabled;
+        if (state.cloudStatus === 'connected' && !state.hasLocalUnsyncedChanges) {
+          unsyncedBanner.classList.remove('visible');
+        } else if (state.cloudStatus === 'permission') {
+          if (bannerTitle) bannerTitle.textContent = '⚠️ 雲端倉庫權限尚未開放，目前資料暫存於這台電腦！';
+          if (bannerDesc) bannerDesc.textContent = '請點右側「☁️ 檢查同步設定」複製 10 秒解鎖規則，或直接改用「LINE 同步代碼」秒傳到另一台電腦。';
+          unsyncedBanner.classList.add('visible');
+        } else if (shouldWarn) {
+          if (bannerTitle) bannerTitle.textContent = '⚠️ 您目前有尚未同步到雲端的本機資料！';
+          if (bannerDesc) bannerDesc.textContent = '點擊右側「⬆️ 立即一併合併上傳」，即可將這台電腦既有的資料與雲端合併，家中與公司電腦就會完全一致。';
+          unsyncedBanner.classList.add('visible');
+        } else {
+          unsyncedBanner.classList.remove('visible');
+        }
+      }
+    }
+
+    function normalizeCloudConfig(rawCfg) {
+      if (!rawCfg || typeof rawCfg !== 'object') {
+        return { mode: 'ianteai-cloud', firebaseUrl: '', gasUrl: '' };
+      }
+      const firebaseUrl = String(rawCfg.firebaseUrl || '').trim().replace(/\/+$/, '');
+      const gasUrl = String(rawCfg.gasUrl || '').trim();
+      let mode = String(rawCfg.mode || 'ianteai-cloud');
+      if (mode === 'firebase' && !firebaseUrl) mode = 'ianteai-cloud';
+      if (mode === 'gas' && !gasUrl) mode = 'ianteai-cloud';
+      if (mode !== 'ianteai-cloud' && mode !== 'firebase' && mode !== 'gas' && mode !== 'local') {
+        mode = 'ianteai-cloud';
+      }
+      return { mode, firebaseUrl, gasUrl };
     }
 
     function verifyUserPassword(userObj, inputPwd) {
@@ -2149,7 +2555,13 @@
       try {
         const tag = document.getElementById('app-embedded-data');
         if (!tag || !tag.textContent) {
-          return { version: 0, items: DEFAULT_ITEMS, users: getDefaultAccounts() };
+          return {
+            version: 0,
+            cloudConfig: { mode: 'ianteai-cloud', firebaseUrl: '', gasUrl: '' },
+            deletedIds: [],
+            items: DEFAULT_ITEMS,
+            users: getDefaultAccounts()
+          };
         }
         const parsed = JSON.parse(tag.textContent.trim());
         const items = Array.isArray(parsed.items) && parsed.items.length > 0
@@ -2160,6 +2572,8 @@
           : getDefaultAccounts();
         return {
           version: Number(parsed.version) || 0,
+          cloudConfig: normalizeCloudConfig(parsed.cloudConfig),
+          deletedIds: Array.isArray(parsed.deletedIds) ? parsed.deletedIds.map(String) : [],
           items,
           users
         };
@@ -2167,6 +2581,8 @@
         console.warn('讀取內嵌資料包失敗，改用預設資料:', err);
         return {
           version: 0,
+          cloudConfig: { mode: 'ianteai-cloud', firebaseUrl: '', gasUrl: '' },
+          deletedIds: [],
           items: JSON.parse(JSON.stringify(DEFAULT_ITEMS)),
           users: getDefaultAccounts()
         };
@@ -2288,14 +2704,24 @@
     }
 
     /* ==========================================================================
-       三重本機自動保存函式（任何資料異動皆呼叫此函式）
+       三重本機自動保存函式（任何資料異動皆呼叫此函式，並自動觸發雲端推送）
        ========================================================================== */
-    function saveStateToTripleStorage(customTimestamp) {
+    function saveStateToTripleStorage(customTimestamp, options = {}) {
       const nowTs = Number(customTimestamp) || Date.now();
       state.updatedAt = nowTs;
 
+      const isFromRemoteOrInit = Boolean(options.skipCloudPush || options.isCleanSnapshot);
+      if (options.isCleanSnapshot) {
+        state.hasLocalUnsyncedChanges = false;
+      } else if (!isFromRemoteOrInit) {
+        state.hasLocalUnsyncedChanges = true;
+      }
+
       const payload = {
         updatedAt: nowTs,
+        cloudConfig: state.cloudConfig,
+        deletedIds: Array.isArray(state.deletedIds) ? state.deletedIds : [],
+        hasLocalUnsyncedChanges: state.hasLocalUnsyncedChanges,
         items: state.items,
         users: state.users
       };
@@ -2314,54 +2740,432 @@
       writeWindowNamePayload(payload, undefined);
 
       updateAutoSaveStatusBadge(nowTs);
+
+      // 若已啟用雲端同步且非遠端拉取更新，自動將最新資料推送到雲端
+      if (!options.skipCloudPush && state.cloudConfig && state.cloudConfig.mode !== 'local') {
+        pushStateToCloud(true);
+      }
     }
 
     function initializeAppState() {
       const embeddedData = readEmbeddedData();
       const localData = readSyncLocalData();
 
-      // 版本判斷規則
+      // 版本與既有本機資料智慧整合
       if (!localData) {
-        // 規則 1：沒有 localData，直接使用 embeddedData 並立刻寫入本機儲存
         state.items = embeddedData.items.map(normalizeItemRecord);
         state.users = embeddedData.users.map(normalizeUserRecord);
-        saveStateToTripleStorage(embeddedData.version || Date.now());
-      } else if (embeddedData.version > (Number(localData.updatedAt) || 0)) {
-        // 規則 2：上傳了新版 index.html（embeddedData.version 較新），自動採用並覆蓋舊本機儲存
-        state.items = embeddedData.items.map(normalizeItemRecord);
-        state.users = embeddedData.users.map(normalizeUserRecord);
-        saveStateToTripleStorage(embeddedData.version);
+        state.deletedIds = embeddedData.deletedIds || [];
+        state.cloudConfig = normalizeCloudConfig(embeddedData.cloudConfig);
+        saveStateToTripleStorage(embeddedData.version || Date.now(), { skipCloudPush: true, isCleanSnapshot: true });
       } else {
-        // 規則 3：localData.updatedAt >= embeddedData.version，優先讀取 localData 保留所有本機異動
-        state.items = localData.items.map(normalizeItemRecord);
-        state.users = Array.isArray(localData.users) && localData.users.length > 0
-          ? localData.users.map(normalizeUserRecord)
-          : embeddedData.users.map(normalizeUserRecord);
-        state.updatedAt = Number(localData.updatedAt) || Date.now();
+        const localTs = Number(localData.updatedAt) || 0;
+        const mergedInit = mergeTwoDatasets(
+          {
+            updatedAt: localTs,
+            items: localData.items,
+            users: localData.users,
+            deletedIds: localData.deletedIds || []
+          },
+          {
+            updatedAt: embeddedData.version,
+            items: embeddedData.items,
+            users: embeddedData.users,
+            deletedIds: embeddedData.deletedIds || []
+          }
+        );
+        state.items = mergedInit.items;
+        state.users = mergedInit.users.length > 0 ? mergedInit.users : embeddedData.users.map(normalizeUserRecord);
+        state.deletedIds = mergedInit.deletedIds;
+        state.cloudConfig = normalizeCloudConfig(
+          (localData.cloudConfig && localData.cloudConfig.mode !== 'local')
+            ? localData.cloudConfig
+            : embeddedData.cloudConfig
+        );
+        state.hasLocalUnsyncedChanges = Boolean(localData.hasLocalUnsyncedChanges) || mergedInit.hasLocalUniqueItems;
+        state.updatedAt = Math.max(localTs, embeddedData.version || Date.now());
         updateAutoSaveStatusBadge(state.updatedAt);
       }
 
-      // 非同步檢查 IndexedDB 是否有比目前還新的備援（例如 localStorage 被部分清除時）
+      // 非同步檢查 IndexedDB 是否有更完整的資料並智慧合併
       readFromIndexedDB((idbData) => {
         if (!idbData) return;
         const idbTs = Number(idbData.updatedAt) || 0;
-        if (idbTs > state.updatedAt && idbTs >= embeddedData.version) {
-          state.items = idbData.items.map(normalizeItemRecord);
-          state.users = Array.isArray(idbData.users) && idbData.users.length > 0
-            ? idbData.users.map(normalizeUserRecord)
-            : state.users;
-          saveStateToTripleStorage(idbTs);
+        const mergedIdb = mergeTwoDatasets(
+          { updatedAt: state.updatedAt, items: state.items, users: state.users, deletedIds: state.deletedIds },
+          { updatedAt: idbTs, items: idbData.items, users: idbData.users, deletedIds: idbData.deletedIds || [] }
+        );
+        if (mergedIdb.changed) {
+          state.items = mergedIdb.items;
+          state.users = mergedIdb.users;
+          state.deletedIds = mergedIdb.deletedIds;
+          saveStateToTripleStorage(Math.max(state.updatedAt, idbTs), { skipCloudPush: true });
           restoreLoginSession();
           if (state.currentUser) renderAll();
-        } else {
-          // 確保 IndexedDB 同步為最新狀態
-          writeToIndexedDB({
-            updatedAt: state.updatedAt,
-            items: state.items,
-            users: state.users
-          });
         }
       });
+
+      // 啟動時自動連線雲端並把本機既有資料一併合併同步
+      if (state.cloudConfig && state.cloudConfig.mode !== 'local') {
+        pullStateFromCloud(true);
+      }
+    }
+
+    /* ==========================================================================
+       智慧雙向資料合併引擎（確保已上傳/已新增的本機資料與雲端資料一併合併、不遺失）
+       ========================================================================== */
+    function mergeTwoDatasets(localSet, remoteSet) {
+      const localTs = Number(localSet.updatedAt) || 0;
+      const remoteTs = Number(remoteSet.updatedAt) || 0;
+      const remoteWinsMeta = remoteTs > localTs;
+
+      const deletedSet = new Set([
+        ...(Array.isArray(localSet.deletedIds) ? localSet.deletedIds : []),
+        ...(Array.isArray(remoteSet.deletedIds) ? remoteSet.deletedIds : [])
+      ]);
+
+      const localItems = (Array.isArray(localSet.items) ? localSet.items : []).map(normalizeItemRecord);
+      const remoteItems = (Array.isArray(remoteSet.items) ? remoteSet.items : []).map(normalizeItemRecord);
+
+      const mergedMap = new Map();
+      const urlTitleToId = new Map();
+      let hasLocalUniqueItems = false;
+
+      // 先放入較優先的那一方
+      const primaryList = remoteWinsMeta ? remoteItems : localItems;
+      const secondaryList = remoteWinsMeta ? localItems : remoteItems;
+
+      primaryList.forEach(item => {
+        if (deletedSet.has(item.id)) return;
+        mergedMap.set(item.id, { ...item });
+        urlTitleToId.set(`${item.title.trim()}|${item.url.trim()}`, item.id);
+      });
+
+      secondaryList.forEach(item => {
+        if (deletedSet.has(item.id)) return;
+        const sig = `${item.title.trim()}|${item.url.trim()}`;
+        const existingId = mergedMap.has(item.id) ? item.id : urlTitleToId.get(sig);
+
+        if (existingId && mergedMap.has(existingId)) {
+          const existing = mergedMap.get(existingId);
+          existing.clicks = Math.max(Number(existing.clicks) || 0, Number(item.clicks) || 0);
+          existing.pinned = Boolean(existing.pinned || item.pinned);
+        } else {
+          mergedMap.set(item.id, { ...item });
+          urlTitleToId.set(sig, item.id);
+          if (!remoteWinsMeta) {
+            hasLocalUniqueItems = true;
+          }
+        }
+      });
+
+      // 檢查本機是否有雲端還沒有的項目
+      const remoteIdSet = new Set(remoteItems.map(it => it.id));
+      const remoteSigSet = new Set(remoteItems.map(it => `${it.title.trim()}|${it.url.trim()}`));
+      localItems.forEach(it => {
+        if (!deletedSet.has(it.id) && !remoteIdSet.has(it.id) && !remoteSigSet.has(`${it.title.trim()}|${it.url.trim()}`)) {
+          hasLocalUniqueItems = true;
+        }
+      });
+
+      // 合併使用者帳號
+      const localUsers = (Array.isArray(localSet.users) ? localSet.users : []).map(normalizeUserRecord);
+      const remoteUsers = (Array.isArray(remoteSet.users) ? remoteSet.users : []).map(normalizeUserRecord);
+      const userMap = new Map();
+      (remoteWinsMeta ? remoteUsers : localUsers).forEach(u => userMap.set(u.username.toLowerCase(), { ...u }));
+      (remoteWinsMeta ? localUsers : remoteUsers).forEach(u => {
+        const key = u.username.toLowerCase();
+        if (!userMap.has(key)) userMap.set(key, { ...u });
+      });
+
+      const mergedItems = Array.from(mergedMap.values());
+      const mergedUsers = Array.from(userMap.values());
+      const changed = JSON.stringify(mergedItems) !== JSON.stringify(localItems) ||
+                      JSON.stringify(mergedUsers) !== JSON.stringify(localUsers);
+
+      return {
+        items: mergedItems,
+        users: mergedUsers,
+        deletedIds: Array.from(deletedSet),
+        hasLocalUniqueItems,
+        changed
+      };
+    }
+
+    /* ==========================================================================
+       跨電腦雲端即時同步引擎（支援預設企業雲端 Firestore、Firebase RTDB 與 Google 試算表）
+       ========================================================================== */
+    function getCloudEndpointUrl(cfg) {
+      if (!cfg || cfg.mode === 'local') return '';
+      if (cfg.mode === 'ianteai-cloud') {
+        return DEFAULT_FIRESTORE_ENDPOINT;
+      }
+      if (cfg.mode === 'firebase') {
+        const base = String(cfg.firebaseUrl || '').trim().replace(/\/+$/, '');
+        if (!base) return '';
+        return base.endsWith('.json') ? base : `${base}/tds_portal_hub.json`;
+      }
+      if (cfg.mode === 'gas') {
+        return String(cfg.gasUrl || '').trim();
+      }
+      return '';
+    }
+
+    async function pullStateFromCloud(silent = false, forceMergePush = false) {
+      const cfg = state.cloudConfig;
+      const endpoint = getCloudEndpointUrl(cfg);
+      if (!endpoint) {
+        if (!silent) openSyncModal();
+        return false;
+      }
+
+      state.cloudStatus = 'syncing';
+      updateAutoSaveStatusBadge(state.updatedAt);
+
+      try {
+        const res = await fetch(endpoint, { method: 'GET', cache: 'no-store' });
+
+        // Firestore 尚未建立文件時會回傳 404，直接把本機資料推上去初始化
+        if (cfg.mode === 'ianteai-cloud' && res.status === 404) {
+          await pushStateToCloud(silent);
+          return true;
+        }
+
+        if (res.status === 403) {
+          state.cloudStatus = 'permission';
+          updateAutoSaveStatusBadge(state.updatedAt);
+          if (!silent) showToast('雲端權限尚未開放，請點「檢查同步設定」查看 10 秒解鎖方式');
+          return false;
+        }
+
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+
+        const rawJson = await res.json();
+        let remote = rawJson;
+
+        // 解析 Firestore REST API 回傳格式
+        if (cfg.mode === 'ianteai-cloud') {
+          const payloadStr = rawJson && rawJson.fields && rawJson.fields.payloadJson && rawJson.fields.payloadJson.stringValue;
+          remote = payloadStr ? JSON.parse(payloadStr) : null;
+        }
+
+        state.cloudStatus = 'connected';
+
+        // 若雲端目前還是空的，主動把本機所有既有資料一併上傳初始化
+        if (!remote || !Array.isArray(remote.items) || remote.items.length === 0) {
+          await pushStateToCloud(silent);
+          return true;
+        }
+
+        const remoteTs = Number(remote.updatedAt) || 0;
+        const merged = mergeTwoDatasets(
+          {
+            updatedAt: state.updatedAt,
+            items: state.items,
+            users: state.users,
+            deletedIds: state.deletedIds
+          },
+          {
+            updatedAt: remoteTs,
+            items: remote.items,
+            users: remote.users,
+            deletedIds: remote.deletedIds || []
+          }
+        );
+
+        state.items = merged.items;
+        if (merged.users.length > 0) state.users = merged.users;
+        state.deletedIds = merged.deletedIds;
+
+        const newestTs = Math.max(state.updatedAt, remoteTs, forceMergePush ? Date.now() : 0);
+        const needPushBack = forceMergePush || merged.hasLocalUniqueItems || state.updatedAt > remoteTs || state.hasLocalUnsyncedChanges;
+
+        saveStateToTripleStorage(newestTs, { skipCloudPush: true, isCleanSnapshot: !needPushBack });
+        if (state.currentUser) renderAll();
+
+        if (needPushBack) {
+          await pushStateToCloud(silent);
+        } else if (!silent) {
+          showToast('已完成雙向合併同步，家中與公司電腦現在一致了！');
+        }
+        return true;
+      } catch (err) {
+        console.warn('從雲端讀取失敗:', err);
+        state.cloudStatus = 'error';
+        updateAutoSaveStatusBadge(state.updatedAt);
+        if (!silent) {
+          showToast('雲端讀取失敗，資料已安全保存在本機');
+        }
+        return false;
+      }
+    }
+
+    async function pushStateToCloud(silent = false) {
+      const cfg = state.cloudConfig;
+      const endpoint = getCloudEndpointUrl(cfg);
+      if (!endpoint) return false;
+
+      state.cloudStatus = 'syncing';
+      updateAutoSaveStatusBadge(state.updatedAt);
+
+      const syncTs = Math.max(state.updatedAt || 0, Date.now());
+      state.updatedAt = syncTs;
+
+      const cloudPayload = {
+        updatedAt: syncTs,
+        deletedIds: Array.isArray(state.deletedIds) ? state.deletedIds : [],
+        items: state.items,
+        users: state.users
+      };
+
+      try {
+        let res;
+        if (cfg.mode === 'ianteai-cloud') {
+          res = await fetch(DEFAULT_FIRESTORE_PATCH_URL, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              fields: {
+                payloadJson: { stringValue: JSON.stringify(cloudPayload) },
+                updatedAt: { integerValue: String(syncTs) }
+              }
+            })
+          });
+        } else if (cfg.mode === 'firebase') {
+          res = await fetch(endpoint, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(cloudPayload)
+          });
+        } else {
+          res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(cloudPayload)
+          });
+        }
+
+        if (res.status === 403) {
+          state.cloudStatus = 'permission';
+          updateAutoSaveStatusBadge(state.updatedAt);
+          if (!silent) showToast('雲端權限尚未開放，請點「檢查同步設定」查看解鎖步驟');
+          return false;
+        }
+
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+
+        state.cloudStatus = 'connected';
+        state.hasLocalUnsyncedChanges = false;
+        saveStateToTripleStorage(syncTs, { skipCloudPush: true, isCleanSnapshot: true });
+        if (!silent) showToast('已將所有資料一併合併上傳至雲端！家中與公司電腦現在一致了');
+        return true;
+      } catch (err) {
+        console.warn('推送至雲端失敗:', err);
+        state.cloudStatus = 'error';
+        updateAutoSaveStatusBadge(state.updatedAt);
+        if (!silent) showToast('雲端上傳失敗，資料已安全保存在本機');
+        return false;
+      }
+    }
+
+    function startCloudAutoSyncLoop() {
+      if (autoSyncTimer) clearInterval(autoSyncTimer);
+      autoSyncTimer = setInterval(() => {
+        if (state.cloudConfig && state.cloudConfig.mode !== 'local' && !document.hidden) {
+          pullStateFromCloud(true);
+        }
+      }, 20000);
+    }
+
+    /* ==========================================================================
+       跨電腦同步中心 Modal 與 LINE 同步代碼編解碼
+       ========================================================================== */
+    function openSyncModal(defaultTab = null) {
+      const modal = document.getElementById('sync-modal');
+      const feedback = document.getElementById('sync-modal-feedback');
+      const fbInput = document.getElementById('sync-firebase-url');
+      const gasInput = document.getElementById('sync-gas-url');
+      const pasteInput = document.getElementById('paste-sync-code-input');
+
+      if (!modal) return;
+      if (feedback) {
+        feedback.classList.remove('visible');
+        feedback.textContent = '';
+      }
+      if (fbInput) fbInput.value = state.cloudConfig.firebaseUrl || '';
+      if (gasInput) gasInput.value = state.cloudConfig.gasUrl || '';
+      if (pasteInput) pasteInput.value = '';
+
+      const targetTab = defaultTab || (state.cloudConfig.mode === 'gas' ? 'gas' : 'firebase');
+      switchSyncTab(targetTab);
+      modal.classList.add('open');
+    }
+
+    function closeSyncModal() {
+      const modal = document.getElementById('sync-modal');
+      if (modal) modal.classList.remove('open');
+    }
+
+    function switchSyncTab(tabKey) {
+      document.querySelectorAll('.sync-tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-sync-tab') === tabKey);
+      });
+      document.querySelectorAll('.sync-pane').forEach(pane => {
+        pane.classList.toggle('active', pane.id === `sync-pane-${tabKey}`);
+      });
+    }
+
+    function showSyncModalError(msg) {
+      const feedback = document.getElementById('sync-modal-feedback');
+      if (!feedback) return;
+      feedback.textContent = msg;
+      feedback.classList.add('visible');
+    }
+
+    function generateLineSyncCode() {
+      const compactPayload = {
+        v: Date.now(),
+        i: state.items,
+        u: state.users,
+        c: state.cloudConfig
+      };
+      const utf8Bytes = new TextEncoder().encode(JSON.stringify(compactPayload));
+      let binary = '';
+      for (let i = 0; i < utf8Bytes.length; i++) {
+        binary += String.fromCharCode(utf8Bytes[i]);
+      }
+      return 'TDS_SYNC_V1:' + btoa(binary);
+    }
+
+    function applyLineSyncCode(rawCode) {
+      const trimmed = String(rawCode || '').trim();
+      if (!trimmed.startsWith('TDS_SYNC_V1:')) {
+        throw new Error('代碼格式不正確，請確認有完整複製到 TDS_SYNC_V1: 開頭的文字。');
+      }
+      const b64Part = trimmed.slice('TDS_SYNC_V1:'.length).replace(/\s+/g, '');
+      const binary = atob(b64Part);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      const parsed = JSON.parse(new TextDecoder().decode(bytes));
+      if (!parsed || !Array.isArray(parsed.i)) {
+        throw new Error('同步代碼內容損毀，請重新複製一次。');
+      }
+
+      state.items = parsed.i.map(normalizeItemRecord);
+      if (Array.isArray(parsed.u) && parsed.u.length > 0) {
+        state.users = parsed.u.map(normalizeUserRecord);
+      }
+      if (parsed.c) {
+        state.cloudConfig = normalizeCloudConfig(parsed.c);
+      }
+      saveStateToTripleStorage(Number(parsed.v) || Date.now());
+      renderAll();
     }
 
     function showToast(message) {
@@ -2995,6 +3799,8 @@
               '確認刪除網頁項目',
               `確定要刪除「${target.title}」嗎？刪除後若需還原，可點擊頁尾的「恢復預設 5 項」。`,
               () => {
+                if (!Array.isArray(state.deletedIds)) state.deletedIds = [];
+                if (!state.deletedIds.includes(id)) state.deletedIds.push(id);
                 state.items = state.items.filter(it => it.id !== id);
                 saveStateToTripleStorage();
                 renderAll();
@@ -3194,9 +4000,14 @@
 
         const embeddedPayload = {
           version: latestVersion,
+          cloudConfig: state.cloudConfig,
+          deletedIds: Array.isArray(state.deletedIds) ? state.deletedIds : [],
           items: state.items,
           users: state.users
         };
+
+        // 標記本機變更已打包進最新網頁檔，清除未同步警示
+        saveStateToTripleStorage(latestVersion, { skipCloudPush: true, isCleanSnapshot: true });
 
         // 將 </ 跳脫為 <\/，避免破壞 <script> 標籤
         const safeJsonText = JSON.stringify(embeddedPayload).replace(/<\//g, '<\\/');
@@ -3209,6 +4020,7 @@
         const clonedLoginUser = clonedDoc.querySelector('#login-username');
         const clonedLoginPwd = clonedDoc.querySelector('#login-password');
         const clonedLoginErr = clonedDoc.querySelector('#login-error');
+        const clonedUnsyncedBanner = clonedDoc.querySelector('#unsynced-alert-banner');
 
         if (clonedLoginScreen) clonedLoginScreen.classList.remove('hidden');
         if (clonedAppShell) clonedAppShell.classList.remove('authenticated');
@@ -3218,6 +4030,7 @@
           clonedLoginErr.classList.remove('visible');
           clonedLoginErr.textContent = '';
         }
+        if (clonedUnsyncedBanner) clonedUnsyncedBanner.classList.remove('visible');
 
         // 清空動態渲染容器與彈窗狀態
         const clonedGrid = clonedDoc.querySelector('#cards-grid');
@@ -3228,6 +4041,7 @@
         const clonedItemModal = clonedDoc.querySelector('#item-modal');
         const clonedAccountModal = clonedDoc.querySelector('#account-modal');
         const clonedConfirmModal = clonedDoc.querySelector('#confirm-modal');
+        const clonedSyncModal = clonedDoc.querySelector('#sync-modal');
         const clonedToast = clonedDoc.querySelector('#toast-banner');
 
         if (clonedGrid) clonedGrid.innerHTML = '';
@@ -3238,6 +4052,7 @@
         if (clonedItemModal) clonedItemModal.classList.remove('open');
         if (clonedAccountModal) clonedAccountModal.classList.remove('open');
         if (clonedConfirmModal) clonedConfirmModal.classList.remove('open');
+        if (clonedSyncModal) clonedSyncModal.classList.remove('open');
         if (clonedToast) clonedToast.classList.remove('show');
 
         // 精準替換 <script id="app-embedded-data" type="application/json"> 的內容
@@ -3350,6 +4165,14 @@
     document.addEventListener('DOMContentLoaded', () => {
       initializeAppState();
       restoreLoginSession();
+      startCloudAutoSyncLoop();
+
+      // 切換分頁回來時自動檢查雲端是否有新資料
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && state.cloudConfig && state.cloudConfig.mode !== 'local') {
+          pullStateFromCloud(true);
+        }
+      });
 
       // 登入表單與顯示密碼切換
       document.getElementById('login-form').addEventListener('submit', handleLoginSubmit);
@@ -3493,6 +4316,127 @@
       const importJsonInput = document.getElementById('import-json-input');
       document.getElementById('import-json-btn').addEventListener('click', () => importJsonInput.click());
       importJsonInput.addEventListener('change', handleImportJsonFile);
+
+      // 跨電腦雲端同步中心與未同步提醒條事件
+      bindSafeEvent('open-sync-modal-btn', 'click', () => openSyncModal());
+      bindSafeEvent('banner-merge-upload-btn', 'click', () => {
+        if (state.cloudConfig.mode === 'local') {
+          state.cloudConfig.mode = 'ianteai-cloud';
+        }
+        pullStateFromCloud(false, true);
+      });
+      bindSafeEvent('banner-open-sync-btn', 'click', () => openSyncModal());
+      bindSafeEvent('manual-cloud-sync-btn', 'click', () => {
+        if (state.cloudConfig.mode === 'local') {
+          state.cloudConfig.mode = 'ianteai-cloud';
+        }
+        pullStateFromCloud(false, true);
+      });
+
+      bindSafeEvent('merge-and-upload-now-btn', 'click', async () => {
+        if (state.cloudConfig.mode === 'local') {
+          state.cloudConfig.mode = 'ianteai-cloud';
+        }
+        const ok = await pullStateFromCloud(false, true);
+        if (ok) closeSyncModal();
+      });
+
+      bindSafeEvent('enable-default-cloud-btn', 'click', async () => {
+        state.cloudConfig = { mode: 'ianteai-cloud', firebaseUrl: state.cloudConfig.firebaseUrl || '', gasUrl: state.cloudConfig.gasUrl || '' };
+        saveStateToTripleStorage(state.updatedAt, { skipCloudPush: true });
+        const ok = await pullStateFromCloud(false, true);
+        if (ok) closeSyncModal();
+      });
+
+      bindSafeEvent('copy-firestore-rule-btn', 'click', () => {
+        const codeText = document.getElementById('firestore-rule-snippet').value;
+        copyTextToClipboard(codeText, () => showToast('已複製解鎖規則！請貼到 Firebase Rules 並按發布'));
+      });
+
+      bindSafeEvent('close-sync-modal-btn', 'click', closeSyncModal);
+      bindSafeEvent('done-sync-modal-btn', 'click', closeSyncModal);
+      bindSafeEvent('sync-modal-export-html-btn', 'click', exportStandaloneHtml);
+      bindSafeEvent('sync-modal', 'click', (e) => {
+        if (e.target.id === 'sync-modal') closeSyncModal();
+      });
+
+      document.querySelectorAll('.sync-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          switchSyncTab(btn.getAttribute('data-sync-tab'));
+        });
+      });
+
+      bindSafeEvent('save-firebase-sync-btn', 'click', async () => {
+        const urlVal = document.getElementById('sync-firebase-url').value.trim().replace(/\/+$/, '');
+        if (!urlVal || !/^https?:\/\//i.test(urlVal)) {
+          showSyncModalError('請輸入正確的 Firebase 資料庫網址（以 https:// 開頭）。');
+          return;
+        }
+        document.getElementById('sync-modal-feedback').classList.remove('visible');
+        state.cloudConfig = { mode: 'firebase', firebaseUrl: urlVal, gasUrl: state.cloudConfig.gasUrl || '' };
+        saveStateToTripleStorage(state.updatedAt, { skipCloudPush: true });
+        const ok = await pullStateFromCloud(false, true);
+        if (ok) closeSyncModal();
+      });
+
+      bindSafeEvent('save-gas-sync-btn', 'click', async () => {
+        const urlVal = document.getElementById('sync-gas-url').value.trim();
+        if (!urlVal || !/^https?:\/\//i.test(urlVal)) {
+          showSyncModalError('請輸入正確的 Google Apps Script 網頁應用程式網址。');
+          return;
+        }
+        document.getElementById('sync-modal-feedback').classList.remove('visible');
+        state.cloudConfig = { mode: 'gas', firebaseUrl: state.cloudConfig.firebaseUrl || '', gasUrl: urlVal };
+        saveStateToTripleStorage(state.updatedAt, { skipCloudPush: true });
+        const ok = await pullStateFromCloud(false, true);
+        if (ok) closeSyncModal();
+      });
+
+      bindSafeEvent('save-gas-sync-btn', 'click', async () => {
+        const urlVal = document.getElementById('sync-gas-url').value.trim();
+        if (!urlVal || !/^https?:\/\//i.test(urlVal)) {
+          showSyncModalError('請輸入正確的 Google Apps Script 網頁應用程式網址。');
+          return;
+        }
+        document.getElementById('sync-modal-feedback').classList.remove('visible');
+        state.cloudConfig = { mode: 'gas', firebaseUrl: state.cloudConfig.firebaseUrl || '', gasUrl: urlVal };
+        saveStateToTripleStorage(state.updatedAt, { skipCloudPush: true });
+        const ok = await pullStateFromCloud(false);
+        if (ok) closeSyncModal();
+      });
+
+      bindSafeEvent('disable-cloud-sync-btn', 'click', () => {
+        state.cloudConfig = { mode: 'local', firebaseUrl: '', gasUrl: '' };
+        state.cloudStatus = 'local';
+        saveStateToTripleStorage(state.updatedAt, { skipCloudPush: true });
+        updateAutoSaveStatusBadge(state.updatedAt);
+        closeSyncModal();
+        showToast('已停用雲端同步，改為僅保存於本機瀏覽器');
+      });
+
+      bindSafeEvent('copy-gas-code-btn', 'click', () => {
+        const codeText = document.getElementById('gas-template-code').value;
+        copyTextToClipboard(codeText, () => showToast('已複製 Google Apps Script 程式碼'));
+      });
+
+      bindSafeEvent('copy-sync-code-btn', 'click', () => {
+        const codeStr = generateLineSyncCode();
+        copyTextToClipboard(codeStr, () => {
+          showToast('已複製同步代碼！可直接貼到 LINE 傳給另一台電腦');
+        });
+      });
+
+      bindSafeEvent('apply-sync-code-btn', 'click', () => {
+        try {
+          document.getElementById('sync-modal-feedback').classList.remove('visible');
+          const rawVal = document.getElementById('paste-sync-code-input').value;
+          applyLineSyncCode(rawVal);
+          closeSyncModal();
+          showToast('已成功還原同步代碼，畫面已更新為最新狀態！');
+        } catch (err) {
+          showSyncModalError(err.message || '同步代碼格式錯誤，請重新貼上');
+        }
+      });
     });
   </script>
 </body>
