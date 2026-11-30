@@ -1,0 +1,2730 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>天使試煉：任務輪迴錄（雲端永久存檔版）</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* 星夜奇幻主題 (預設) */
+    body.theme-twilight {
+      background: radial-gradient(circle at 20% 15%, #1e1b4b 0%, #0f172a 55%, #020617 100%);
+      color: #f1f5f9;
+    }
+
+    /* 聖光天界主題 (飛昇熾天使後解鎖) */
+    body.theme-celestial {
+      background: radial-gradient(circle at 50% 10%, #fef9c3 0%, #fffbeb 45%, #e0f2fe 100%);
+      color: #1e293b;
+    }
+
+    .glass-card-twilight {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(251, 191, 36, 0.22);
+      box-shadow: 0 12px 32px rgba(2, 6, 23, 0.55);
+    }
+
+    .glass-card-celestial {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      box-shadow: 0 12px 32px rgba(217, 119, 6, 0.14);
+      color: #1e293b;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-7px); }
+    }
+    .animate-float-slow {
+      animation: floatSlow 3.4s ease-in-out infinite;
+    }
+
+    @keyframes wingPulse {
+      0%, 100% { transform: scale(1); opacity: 0.92; }
+      50% { transform: scale(1.04); opacity: 1; }
+    }
+    .animate-wing {
+      transform-origin: center;
+      animation: wingPulse 2.8s ease-in-out infinite;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.95) translateY(6px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop-in {
+      animation: popIn 0.24s ease-out forwards;
+    }
+
+    @keyframes shakeHit {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px) rotate(-2deg); }
+      75% { transform: translateX(8px) rotate(2deg); }
+    }
+    .animate-shake {
+      animation: shakeHit 0.22s ease-in-out;
+    }
+  </style>
+</head>
+<body class="theme-twilight min-h-screen flex flex-col transition-colors duration-500 selection:bg-amber-400 selection:text-slate-950">
+
+  <!-- 星塵背景畫布 -->
+  <canvas id="starfieldCanvas" class="fixed inset-0 pointer-events-none z-0 opacity-75"></canvas>
+
+  <!-- 頂部導覽列 -->
+  <header id="appHeader" class="sticky top-0 z-30 border-b border-amber-500/20 bg-slate-950/80 backdrop-blur-md transition-colors duration-500 text-slate-100">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- 品牌標題 -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 via-yellow-500 to-orange-500 flex items-center justify-center text-xl shadow-lg shadow-amber-500/25 shrink-0">
+          👼
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-black tracking-wide bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-300 bg-clip-text text-transparent">
+            天使試煉：任務輪迴錄
+          </h1>
+          <p id="headerSubtitle" class="text-[11px] sm:text-xs text-slate-400">
+            雲端永久存檔版・做一件事 ↔ 玩一場遊戲
+          </p>
+        </div>
+      </div>
+
+      <!-- 右側功能按鈕列 -->
+      <div class="flex items-center flex-wrap gap-1.5 sm:gap-2">
+        <!-- 雲端同步狀態指示燈 -->
+        <button id="cloudStatusBadge" onclick="openCloudModal()" title="點擊查看或設定 Firebase 雲端同步"
+          class="px-2.5 py-2 rounded-xl text-xs font-bold border border-amber-400/40 bg-amber-950/50 text-amber-200 hover:brightness-110 transition flex items-center gap-1.5">
+          <span id="cloudStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="cloudStatusText">🟡 單機模式</span>
+        </button>
+
+        <!-- 雲端設定按鈕 -->
+        <button onclick="openCloudModal()" title="設定跨裝置雲端自動同步"
+          class="px-2.5 py-2 rounded-xl text-xs font-bold border border-sky-400/40 bg-sky-950/70 text-sky-200 hover:bg-sky-900/80 transition flex items-center gap-1">
+          <span>⚙️</span>
+          <span class="hidden sm:inline">雲端設定</span>
+        </button>
+
+        <!-- 音效開關 -->
+        <button id="btnToggleSound" onclick="toggleSound()" title="切換奇幻音效"
+          class="px-2.5 py-2 rounded-xl text-xs font-bold border border-slate-600/60 bg-slate-800/70 text-slate-200 hover:bg-slate-700/80 transition flex items-center gap-1">
+          <span id="soundIcon">🔊</span>
+          <span id="soundLabel" class="hidden md:inline">音效開</span>
+        </button>
+
+        <!-- 聖光主題切換 (飛昇後顯示) -->
+        <button id="btnToggleTheme" onclick="toggleTheme()" title="切換星夜／聖光主題"
+          class="hidden px-2.5 py-2 rounded-xl text-xs font-bold border border-amber-400/50 bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 transition flex items-center gap-1">
+          <span>✨</span>
+          <span id="themeLabel">聖光主題</span>
+        </button>
+
+        <!-- 匯出／匯入本機備份檔 -->
+        <button onclick="exportSaveFile()" title="下載 JSON 存檔備份"
+          class="px-2.5 py-2 rounded-xl text-xs font-bold border border-emerald-500/40 bg-emerald-950/60 text-emerald-200 hover:bg-emerald-900/70 transition flex items-center gap-1">
+          <span>💾</span>
+          <span class="hidden md:inline">匯出</span>
+        </button>
+        <button onclick="triggerImportSave()" title="匯入 JSON 存檔備份"
+          class="px-2.5 py-2 rounded-xl text-xs font-bold border border-purple-500/40 bg-purple-950/60 text-purple-200 hover:bg-purple-900/70 transition flex items-center gap-1">
+          <span>📂</span>
+          <span class="hidden md:inline">匯入</span>
+        </button>
+        <input id="importFileInput" type="file" accept=".json" class="hidden" onchange="handleImportFile(event)" />
+
+        <!-- 時光沙漏試玩選單 -->
+        <div class="relative">
+          <button id="btnSandboxToggle" onclick="toggleSandboxMenu(event)"
+            class="px-2.5 py-2 rounded-xl text-xs font-bold border border-amber-400/40 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25 transition flex items-center gap-1">
+            <span>⏳</span>
+            <span>時光沙漏</span>
+          </button>
+
+          <div id="sandboxMenu" class="hidden absolute right-0 mt-2 w-72 rounded-2xl bg-slate-900 border border-amber-400/30 shadow-2xl p-2 z-50 text-slate-100">
+            <div class="px-3 py-1.5 text-[11px] font-bold text-amber-400 border-b border-slate-800 mb-1">
+              ⚡ 試玩體驗與安全還原點
+            </div>
+            <button onclick="createSandboxBackup()" class="w-full text-left px-3 py-2 rounded-xl text-xs text-emerald-300 hover:bg-emerald-950/50 transition flex items-center justify-between">
+              <span>🛡️ 建立「真實進度還原點」</span>
+              <span class="font-bold">備份</span>
+            </button>
+            <button id="btnRestoreSandbox" onclick="restoreSandboxBackup()" class="w-full text-left px-3 py-2 rounded-xl text-xs text-sky-300 hover:bg-sky-950/50 transition flex items-center justify-between">
+              <span>♻️ 恢復還原點真實進度</span>
+              <span id="sandboxBackupTag" class="text-[10px] opacity-75">尚無備份</span>
+            </button>
+            <div class="border-t border-slate-800 my-1"></div>
+            <button onclick="sandboxAddLevels(10)" class="w-full text-left px-3 py-2 rounded-xl text-xs hover:bg-slate-800 transition flex items-center justify-between">
+              <span>提升 +10 等級</span>
+              <span class="text-amber-400 font-bold">+10 Lv</span>
+            </button>
+            <button onclick="sandboxReach99()" class="w-full text-left px-3 py-2 rounded-xl text-xs hover:bg-slate-800 transition flex items-center justify-between">
+              <span>直達 Lv.99 體驗輪迴</span>
+              <span class="text-purple-400 font-bold">Lv.99</span>
+            </button>
+            <button onclick="sandboxAngelForm()" class="w-full text-left px-3 py-2 rounded-xl text-xs hover:bg-slate-800 transition flex items-center justify-between">
+              <span>一鍵體驗「六翼熾天使」</span>
+              <span class="text-yellow-300 font-bold">👼 飛昇</span>
+            </button>
+            <button onclick="sandboxAddTickets(3)" class="w-full text-left px-3 py-2 rounded-xl text-xs hover:bg-slate-800 transition flex items-center justify-between">
+              <span>補充 3 張遊戲通行證</span>
+              <span class="text-emerald-400 font-bold">+3 🎟️</span>
+            </button>
+            <div class="border-t border-slate-800 my-1"></div>
+            <button onclick="confirmResetProgress()" class="w-full text-left px-3 py-2 rounded-xl text-xs text-rose-400 hover:bg-rose-950/50 transition flex items-center justify-between">
+              <span>重置所有存檔進度</span>
+              <span>🗑️</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容區 -->
+  <main class="relative z-10 flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
+
+    <!-- 頂部「做一件事 ↔ 玩一場遊戲」節奏導航橫幅 -->
+    <section id="rhythmBanner" class="rounded-3xl p-4 sm:p-5 glass-card-twilight transition-all duration-500">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-400/20 text-amber-300 border border-amber-400/30">
+              ⚖️ 雙向節奏引擎
+            </span>
+            <span id="buffStatusBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-800/80 text-slate-300 border border-slate-700">
+              💡 完成 1 件任務即可贏得 1 張遊戲通行證
+            </span>
+          </div>
+          <p id="nextActionGuideText" class="text-xs sm:text-sm opacity-90 leading-relaxed">
+            🎯 <strong>下一步建議</strong>：先挑一件輕鬆的小任務完成，拿到通行證後就安心去打一場遊戲！
+          </p>
+        </div>
+
+        <!-- 關鍵資源儀表 -->
+        <div class="grid grid-cols-3 gap-2 sm:gap-3 shrink-0">
+          <div class="px-3 py-2 rounded-2xl bg-emerald-950/45 border border-emerald-400/30 text-center">
+            <div class="text-[11px] opacity-80">🎟️ 遊戲通行證</div>
+            <div id="statTickets" class="text-base sm:text-lg font-black text-emerald-300">1 張</div>
+          </div>
+          <div class="px-3 py-2 rounded-2xl bg-amber-950/45 border border-amber-400/30 text-center">
+            <div class="text-[11px] opacity-80">🪙 聖光金幣</div>
+            <div id="statGold" class="text-base sm:text-lg font-black text-amber-300">30</div>
+          </div>
+          <div class="px-3 py-2 rounded-2xl bg-rose-950/45 border border-rose-400/30 text-center">
+            <div class="text-[11px] opacity-80">🔥 連勝 Combo</div>
+            <div id="statCombo" class="text-base sm:text-lg font-black text-rose-300">0 連勝</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 雙欄主舞台 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+      <!-- 左側欄 (5欄)：角色進化舞台 + 冒險日誌 -->
+      <aside class="lg:col-span-5 space-y-4">
+        <!-- 角色進化卡片 -->
+        <div id="characterCard" class="rounded-3xl p-5 glass-card-twilight transition-all duration-500">
+          <!-- 輪迴與飛昇頂部標籤 -->
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span id="stageTag" class="px-3 py-1 rounded-full text-xs font-black bg-amber-500/20 text-amber-300 border border-amber-400/30">
+              第一階段・凡塵啟程
+            </span>
+            <div class="flex items-center gap-1.5" title="三大聖羽收集進度 (集齊3羽並達Lv.99可飛昇熾天使)">
+              <span class="text-xs opacity-75">聖羽:</span>
+              <span id="feather1" title="赤紅聖羽・勇氣之道" class="text-base opacity-30 transition-all">🔥</span>
+              <span id="feather2" title="湛藍聖羽・智慧之道" class="text-base opacity-30 transition-all">📘</span>
+              <span id="feather3" title="翡翠聖羽・慈悲之道" class="text-base opacity-30 transition-all">💖</span>
+            </div>
+          </div>
+
+          <!-- 動態 SVG 角色展示舞台 -->
+          <div class="relative rounded-2xl bg-gradient-to-b from-indigo-950/60 via-slate-900/70 to-slate-950/80 border border-amber-400/20 p-4 flex flex-col items-center justify-center overflow-hidden">
+            <div id="characterSvgStage" class="w-48 h-48 sm:w-52 sm:h-52 flex items-center justify-center animate-float-slow">
+              <!-- 由 JS 動態生成對應等級、職業與光翼的 SVG 角色 -->
+            </div>
+
+            <!-- 角色頭銜與等級 -->
+            <div class="text-center mt-2 space-y-1">
+              <div class="flex items-center justify-center gap-2">
+                <span id="jobBadge" class="px-2.5 py-0.5 rounded-lg text-xs font-black bg-amber-400/20 text-amber-300 border border-amber-400/30">
+                  🌱 初心者
+                </span>
+                <span id="rebirthBadge" class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-purple-500/20 text-purple-300 border border-purple-400/30">
+                  第 0 世輪迴
+                </span>
+              </div>
+              <div class="flex items-baseline justify-center gap-2">
+                <span id="levelDisplay" class="text-3xl sm:text-4xl font-black tracking-tight text-amber-300">Lv.0</span>
+                <span id="expMultBadge" class="text-xs font-bold text-emerald-300">(經驗倍率 1.00x)</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 經驗值進度條 -->
+          <div class="mt-4 space-y-1.5">
+            <div class="flex justify-between text-xs font-bold">
+              <span class="opacity-80">靈魂成長經驗值</span>
+              <span id="expText" class="text-amber-300">0 / 50 EXP (0%)</span>
+            </div>
+            <div class="w-full h-3.5 rounded-full bg-slate-950/80 border border-slate-700/80 overflow-hidden p-0.5">
+              <div id="expProgressBar" class="h-full rounded-full bg-gradient-to-r from-amber-500 via-yellow-400 to-emerald-400 transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- 職業被動與輪迴天賦說明卡 -->
+          <div id="passiveInfoBox" class="mt-3.5 p-3 rounded-2xl bg-indigo-950/40 border border-indigo-400/20 text-xs space-y-1">
+            <div class="font-bold text-amber-300 flex items-center justify-between">
+              <span id="passiveTitle">🌱 初心者潛能：無限可能</span>
+              <button onclick="switchMainTab('sanctum')" class="text-[11px] underline opacity-80 hover:opacity-100">前往轉職聖殿</button>
+            </div>
+            <p id="passiveDesc" class="opacity-85 leading-relaxed">
+              達到 Lv.10 即可開啟轉職試煉，從四大聖職中選擇最適合你節奏的天賦！
+            </p>
+          </div>
+        </div>
+
+        <!-- 冒險日誌 (即時回饋與隨機小劇情) -->
+        <div id="adventureLogCard" class="rounded-3xl p-4 sm:p-5 glass-card-twilight transition-all duration-500">
+          <div class="flex items-center justify-between mb-2.5">
+            <h2 class="text-sm font-black text-amber-300 flex items-center gap-1.5">
+              <span>📖</span>
+              <span>即時冒險日誌</span>
+            </h2>
+            <span class="text-[11px] opacity-65">記錄每一次成長</span>
+          </div>
+          <div id="adventureLogList" class="space-y-2 max-h-48 overflow-y-auto pr-1 text-xs">
+            <!-- 由 JS 動態渲染 -->
+          </div>
+        </div>
+      </aside>
+
+      <!-- 右側欄 (7欄)：今日闖關任務 / 遊戲與休整 / 轉職與輪迴聖殿 / 永久冒險編年史 -->
+      <section class="lg:col-span-7 space-y-4">
+        <!-- 四大核心分頁切換導覽 -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1.5 rounded-2xl bg-slate-950/70 border border-amber-500/20">
+          <button id="tabBtnTasks" onclick="switchMainTab('tasks')"
+            class="py-2.5 px-2.5 rounded-xl text-xs font-black transition flex items-center justify-center gap-1.5 bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 shadow-md">
+            <span>⚔️</span>
+            <span>今日闖關任務</span>
+          </button>
+          <button id="tabBtnGame" onclick="switchMainTab('game')"
+            class="py-2.5 px-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 text-slate-300 hover:bg-slate-800/70">
+            <span>🎮</span>
+            <span>遊戲與休整</span>
+            <span id="tabTicketPill" class="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-500/25 text-amber-300 border border-amber-400/40">1</span>
+          </button>
+          <button id="tabBtnSanctum" onclick="switchMainTab('sanctum')"
+            class="py-2.5 px-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 text-slate-300 hover:bg-slate-800/70">
+            <span>🏛️</span>
+            <span>轉職與輪迴聖殿</span>
+          </button>
+          <button id="tabBtnChronicle" onclick="switchMainTab('chronicle')"
+            class="py-2.5 px-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 text-slate-300 hover:bg-slate-800/70">
+            <span>📜</span>
+            <span>永久冒險編年史</span>
+            <span id="tabChroniclePill" class="px-1.5 py-0.2 rounded-full text-[10px] bg-purple-500/25 text-purple-300 border border-purple-400/40">1</span>
+          </button>
+        </div>
+
+        <!-- ==================== 分頁 1：今日闖關任務 ==================== -->
+        <div id="panelTasks" class="space-y-4 animate-pop-in">
+          <!-- 新增任務表單卡片 -->
+          <div id="addTaskCard" class="rounded-3xl p-4 sm:p-5 glass-card-twilight transition-all duration-500">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <h2 class="text-base font-black text-amber-300 flex items-center gap-2">
+                <span>🗡️</span>
+                <span>發布今日闖關任務</span>
+              </h2>
+              <button onclick="resetDailyRoutineTasks()"
+                class="px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-500/15 text-sky-300 border border-sky-400/30 hover:bg-sky-500/25 transition">
+                🔄 重置每日例行任務
+              </button>
+            </div>
+
+            <form onsubmit="handleAddTask(event)" class="space-y-2.5">
+              <div class="flex flex-col sm:flex-row gap-2.5">
+                <input id="taskTitleInput" type="text" required maxlength="60"
+                  placeholder="輸入一件你想完成的事（例如：整理桌面、寫完一段程式碼、閱讀10頁）..."
+                  class="flex-1 px-4 py-3 rounded-xl bg-slate-950/75 border border-slate-700/80 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-amber-400" />
+                <select id="taskDifficultySelect"
+                  class="px-3.5 py-3 rounded-xl bg-slate-950/75 border border-slate-700/80 text-xs sm:text-sm font-bold text-amber-300 focus:outline-none focus:border-amber-400">
+                  <option value="easy">🟢 暖身小事 (+20 EXP)</option>
+                  <option value="normal" selected>🔵 日常任務 (+50 EXP)</option>
+                  <option value="hard">🟣 困難挑戰 (+120 EXP)</option>
+                  <option value="epic">🟡 史詩首領 (+300 EXP)</option>
+                </select>
+              </div>
+
+              <!-- 下一步接續備忘 (避免遊戲後分心) -->
+              <div>
+                <input id="taskNextStepInput" type="text" maxlength="80"
+                  placeholder="💡 下一步接續備忘（選填，例如：打開第 3 章 PDF 直接看第 2 段，玩完遊戲無痛接軌！）"
+                  class="w-full px-4 py-2.5 rounded-xl bg-slate-950/60 border border-indigo-500/30 text-xs text-indigo-100 placeholder-slate-400 focus:outline-none focus:border-amber-400" />
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                <label class="inline-flex items-center gap-2 cursor-pointer text-xs opacity-90 select-none">
+                  <input id="taskRoutineCheckbox" type="checkbox" class="w-4 h-4 rounded accent-amber-400" />
+                  <span>設為「每日例行任務」（可一鍵重複重置）</span>
+                </label>
+
+                <button type="submit"
+                  class="w-full sm:w-auto px-5 py-2.5 rounded-xl font-black text-xs sm:text-sm bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 shadow-lg shadow-amber-500/20 hover:brightness-110 active:scale-95 transition">
+                  ＋ 接下委託
+                </button>
+              </div>
+            </form>
+
+            <!-- 快速暖身任務模板 -->
+            <div class="mt-3.5 pt-3 border-t border-slate-700/40">
+              <div class="text-[11px] opacity-70 mb-2">⚡ 一鍵加入暖身與闖關任務：</div>
+              <div class="flex flex-wrap gap-1.5">
+                <button onclick="quickAddTask('💧 喝一大杯水並伸展肩頸 3 分鐘', 'easy', true, '站起來走到飲水機裝水並轉動肩膀')"
+                  class="px-2.5 py-1.5 rounded-lg text-xs bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/25 transition">
+                  + 喝水伸展暖身 (暖身小事)
+                </button>
+                <button onclick="quickAddTask('🎯 專注推進核心待辦 25 分鐘', 'normal', true, '關閉多餘分頁，只保留手邊這一份檔案')"
+                  class="px-2.5 py-1.5 rounded-lg text-xs bg-sky-500/15 text-sky-300 border border-sky-400/30 hover:bg-sky-500/25 transition">
+                  + 專注推進 25 分鐘 (日常任務)
+                </button>
+                <button onclick="quickAddTask('🔥 攻克今日最容易拖延的一件事', 'hard', false, '先花 2 分鐘列出第一個最簡單的動作')"
+                  class="px-2.5 py-1.5 rounded-lg text-xs bg-purple-500/15 text-purple-300 border border-purple-400/30 hover:bg-purple-500/25 transition">
+                  + 攻克最難待辦 (困難挑戰)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 今日任務清單卡片 -->
+          <div id="taskListCard" class="rounded-3xl p-4 sm:p-5 glass-card-twilight transition-all duration-500 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-base font-black text-amber-300 flex items-center gap-2">
+                <span>📋</span>
+                <span>待辦闖關委託清單</span>
+              </h2>
+              <span id="taskProgressCounter" class="text-xs font-bold opacity-80">已完成 0 / 3 件</span>
+            </div>
+
+            <div id="taskListContainer" class="space-y-2.5">
+              <!-- 由 JS 動態渲染任務項目 -->
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== 分頁 2：遊戲與休整 ==================== -->
+        <div id="panelGame" class="hidden space-y-4 animate-pop-in">
+          <div id="gameCampCard" class="rounded-3xl p-5 glass-card-twilight transition-all duration-500 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/40 pb-3">
+              <div>
+                <h2 class="text-lg font-black text-amber-300 flex items-center gap-2">
+                  <span>🏕️</span>
+                  <span>冒險者休整營地</span>
+                </h2>
+                <p class="text-xs opacity-80 mt-0.5">
+                  用完成任務贏來的通行證犒賞自己，玩完回來還會獲得「精神飽滿 Buff」！
+                </p>
+              </div>
+              <div class="px-3.5 py-2 rounded-2xl bg-emerald-500/15 border border-emerald-400/35 text-xs font-black text-emerald-300">
+                持有通行證：<span id="campTicketCount">1</span> 張 🎟️
+              </div>
+            </div>
+
+            <!-- 兩大遊戲獎勵選擇 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <!-- 選項 A：去玩自己的遊戲 -->
+              <div class="rounded-2xl p-4 bg-gradient-to-br from-indigo-950/70 to-slate-900/80 border border-indigo-400/30 flex flex-col justify-between gap-3">
+                <div class="space-y-2">
+                  <div class="w-11 h-11 rounded-xl bg-indigo-500/25 border border-indigo-400/40 flex items-center justify-center text-2xl">
+                    🕹️
+                  </div>
+                  <h3 class="text-base font-black text-indigo-200">我去玩了一場遊戲！</h3>
+                  <p class="text-xs text-slate-300 leading-relaxed">
+                    消耗 <span class="text-amber-300 font-bold">1 張通行證</span>，去打一局手遊、PC 遊戲或 Switch。系統會把遊戲紀錄寫入編年史，並賦予 <span class="text-emerald-300 font-bold">「✨ 精神飽滿 Buff (下個任務 EXP +20%)」</span>！
+                  </p>
+                  <input id="playedGameNameInput" type="text" maxlength="40"
+                    placeholder="🎮 輸入遊戲名稱（例如：英雄聯盟、薩爾達、崩鐵...）"
+                    class="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-indigo-400/30 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-amber-400" />
+                </div>
+                <button onclick="useTicketForRealGame()"
+                  class="w-full py-3 px-4 rounded-xl font-black text-xs sm:text-sm bg-gradient-to-r from-indigo-500 to-purple-500 text-white shadow-lg shadow-indigo-500/25 hover:brightness-110 active:scale-95 transition">
+                  🎟️ 消耗 1 張通行證・記錄並開玩！
+                </button>
+              </div>
+
+              <!-- 選項 B：內建 30 秒魔物討伐小遊戲 -->
+              <div class="rounded-2xl p-4 bg-gradient-to-br from-amber-950/60 to-slate-900/80 border border-amber-400/35 flex flex-col justify-between gap-3">
+                <div class="space-y-2">
+                  <div class="w-11 h-11 rounded-xl bg-amber-500/25 border border-amber-400/40 flex items-center justify-center text-2xl">
+                    🐉
+                  </div>
+                  <h3 class="text-base font-black text-amber-200">30 秒魔物討伐戰</h3>
+                  <p class="text-xs text-slate-300 leading-relaxed">
+                    暫時不開其他遊戲也沒關係！消耗 <span class="text-amber-300 font-bold">1 張通行證</span> 體驗內建 30 秒點擊連擊小遊戲，擊敗拖延魔龍可贏取額外金幣與 <span class="text-emerald-300 font-bold">「✨ 精神飽滿 Buff」</span>！
+                  </p>
+                </div>
+                <button onclick="startMiniGame()"
+                  class="w-full py-3 px-4 rounded-xl font-black text-xs sm:text-sm bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow-lg shadow-amber-500/25 hover:brightness-110 active:scale-95 transition">
+                  ⚔️ 消耗 1 張通行證・開始討伐戰！
+                </button>
+              </div>
+            </div>
+
+            <!-- 聖光金幣補給小舖 -->
+            <div class="pt-3 border-t border-slate-700/40 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-black text-amber-300">🏪 聖光金幣補給小舖</h3>
+                <span class="text-xs font-bold text-yellow-300">目前持有：<span id="shopGoldCount">30</span> 🪙</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <button onclick="buyShopItem('buff', 100)"
+                  class="p-3 rounded-2xl bg-slate-950/65 border border-slate-700/70 hover:border-emerald-400/50 text-left transition space-y-1">
+                  <div class="text-xs font-black text-emerald-300">🧪 專注靈藥 (100 🪙)</div>
+                  <div class="text-[11px] opacity-80">立即獲得「精神飽滿 Buff」(下個任務 EXP +20%)</div>
+                </button>
+                <button onclick="buyShopItem('exp', 180)"
+                  class="p-3 rounded-2xl bg-slate-950/65 border border-slate-700/70 hover:border-amber-400/50 text-left transition space-y-1">
+                  <div class="text-xs font-black text-amber-300">📜 智慧古卷 (180 🪙)</div>
+                  <div class="text-[11px] opacity-80">立即灌注 +80 基礎靈魂經驗值</div>
+                </button>
+                <button onclick="buyShopItem('ticket', 250)"
+                  class="p-3 rounded-2xl bg-slate-950/65 border border-slate-700/70 hover:border-sky-400/50 text-left transition space-y-1">
+                  <div class="text-xs font-black text-sky-300">🎟️ 休整優待券 (250 🪙)</div>
+                  <div class="text-[11px] opacity-80">兌換 +1 張遊戲通行證</div>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== 分頁 3：轉職與輪迴聖殿 ==================== -->
+        <div id="panelSanctum" class="hidden space-y-4 animate-pop-in">
+          <div id="sanctumCard" class="rounded-3xl p-5 glass-card-twilight transition-all duration-500 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/40 pb-3">
+              <div>
+                <h2 class="text-lg font-black text-amber-300 flex items-center gap-2">
+                  <span>🏛️</span>
+                  <span>轉職與輪迴聖殿</span>
+                </h2>
+                <p class="text-xs opacity-80 mt-0.5">
+                  Lv.10 四大職業覺醒 → Lv.99 輪迴收集三聖羽 → 聖光飛昇「六翼熾天使」。
+                </p>
+              </div>
+              <div class="flex gap-1.5 bg-slate-950/70 p-1 rounded-xl border border-slate-700/60">
+                <button id="sanctumSubJobs" onclick="switchSanctumSubTab('jobs')"
+                  class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950">
+                  職業覺醒
+                </button>
+                <button id="sanctumSubRebirth" onclick="switchSanctumSubTab('rebirth')"
+                  class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-slate-800">
+                  輪迴與飛昇
+                </button>
+                <button id="sanctumSubChapters" onclick="switchSanctumSubTab('chapters')"
+                  class="px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-slate-800">
+                  試煉章節
+                </button>
+              </div>
+            </div>
+
+            <div id="sanctumContentBody" class="space-y-3">
+              <!-- 由 JS 動態渲染職業殿堂 / 輪迴祭壇 / 試煉章節 -->
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== 分頁 4：永久冒險編年史 ==================== -->
+        <div id="panelChronicle" class="hidden space-y-4 animate-pop-in">
+          <div id="chronicleCard" class="rounded-3xl p-5 glass-card-twilight transition-all duration-500 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/40 pb-3">
+              <div>
+                <h2 class="text-lg font-black text-amber-300 flex items-center gap-2">
+                  <span>📜</span>
+                  <span>永久冒險編年史</span>
+                </h2>
+                <p class="text-xs opacity-80 mt-0.5">
+                  所有完成的任務、遊玩休整與輪迴里程碑皆永久留存，轉生重置等級也不會清空！
+                </p>
+              </div>
+              <div class="flex flex-wrap gap-1 bg-slate-950/70 p-1 rounded-xl border border-slate-700/60">
+                <button id="chronicleFilterAll" onclick="setChronicleFilter('all')"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500 text-slate-950">
+                  全部
+                </button>
+                <button id="chronicleFilterTask" onclick="setChronicleFilter('task')"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:bg-slate-800">
+                  任務紀錄
+                </button>
+                <button id="chronicleFilterGame" onclick="setChronicleFilter('game')"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:bg-slate-800">
+                  遊戲休整
+                </button>
+                <button id="chronicleFilterMilestone" onclick="setChronicleFilter('milestone')"
+                  class="px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:bg-slate-800">
+                  轉職輪迴
+                </button>
+              </div>
+            </div>
+
+            <!-- 生涯累計數據看板 (永不重置) -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div class="p-3 rounded-2xl bg-sky-950/40 border border-sky-400/25 text-center">
+                <div class="text-[11px] opacity-75">生涯總完成任務</div>
+                <div id="lifeStatTasks" class="text-lg font-black text-sky-300 mt-0.5">0 件</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-amber-950/40 border border-amber-400/25 text-center">
+                <div class="text-[11px] opacity-75">生涯累計總經驗</div>
+                <div id="lifeStatExp" class="text-lg font-black text-amber-300 mt-0.5">0 EXP</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-purple-950/40 border border-purple-400/25 text-center">
+                <div class="text-[11px] opacity-75">總休息遊戲次數</div>
+                <div id="lifeStatGames" class="text-lg font-black text-purple-300 mt-0.5">0 場</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-emerald-950/40 border border-emerald-400/25 text-center">
+                <div class="text-[11px] opacity-75">累計輪迴轉生</div>
+                <div id="lifeStatRebirths" class="text-lg font-black text-emerald-300 mt-0.5">0 世</div>
+              </div>
+            </div>
+
+            <!-- 永久時間軸列表 -->
+            <div id="chronicleTimelineList" class="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
+              <!-- 由 JS 動態渲染 -->
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- ==================== 彈窗 1：Lv.10 四大職業覺醒 ==================== -->
+  <div id="jobModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="w-full max-w-2xl rounded-3xl bg-slate-900 border border-amber-400/40 shadow-2xl p-5 sm:p-6 text-slate-100 animate-pop-in my-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-400/20 text-amber-300">Lv.10 靈魂覺醒</span>
+          <h2 class="text-lg sm:text-xl font-black text-amber-300 mt-1">🌟 選擇你的天命職業</h2>
+        </div>
+        <button onclick="closeModal('jobModal')" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300">✕</button>
+      </div>
+      <div id="jobModalGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- 由 JS 動態填入 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 2：Lv.99 輪迴之門與六翼熾天使飛昇 ==================== -->
+  <div id="rebirthModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="w-full max-w-2xl rounded-3xl bg-slate-900 border border-purple-400/45 shadow-2xl p-5 sm:p-6 text-slate-100 animate-pop-in my-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-purple-500/20 text-purple-300">Lv.99 巔峰境界</span>
+          <h2 class="text-lg sm:text-xl font-black text-amber-300 mt-1">🌀 輪迴之門與聖光飛昇</h2>
+        </div>
+        <button onclick="closeModal('rebirthModal')" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300">✕</button>
+      </div>
+      <div id="rebirthModalBody" class="space-y-4">
+        <!-- 由 JS 動態填入 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 3：30 秒魔物討伐戰小遊戲 ==================== -->
+  <div id="miniGameModal" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-amber-400/45 shadow-2xl p-5 text-slate-100 text-center space-y-4 animate-pop-in">
+      <div class="flex items-center justify-between">
+        <span class="px-3 py-1 rounded-full text-xs font-black bg-rose-500/20 text-rose-300 border border-rose-400/30">
+          ⏱️ 剩餘時間：<span id="mgTimerText">30</span> 秒
+        </span>
+        <span class="px-3 py-1 rounded-full text-xs font-black bg-amber-500/20 text-amber-300 border border-amber-400/30">
+          💥 總傷害：<span id="mgScoreText">0</span>
+        </span>
+      </div>
+
+      <div>
+        <h3 class="text-base font-black text-amber-300">🐉 拖延暗影巨龍</h3>
+        <p class="text-xs text-slate-400">快速點擊或輕觸巨龍發動聖光斬擊！</p>
+      </div>
+
+      <!-- 巨龍血條 -->
+      <div class="space-y-1">
+        <div class="flex justify-between text-[11px] font-bold">
+          <span>魔龍生命值</span>
+          <span id="mgHpText">1000 / 1000</span>
+        </div>
+        <div class="w-full h-3 rounded-full bg-slate-950 overflow-hidden p-0.5 border border-slate-700">
+          <div id="mgHpBar" class="h-full rounded-full bg-gradient-to-r from-rose-500 to-amber-400 transition-all duration-100" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <!-- 可點擊巨龍舞台 -->
+      <div class="relative py-4 flex items-center justify-center">
+        <button id="mgDragonBtn" onclick="hitMiniGameMonster()"
+          class="w-36 h-36 rounded-full bg-gradient-to-b from-purple-900/70 to-slate-950 border-2 border-amber-400/50 shadow-xl shadow-purple-500/20 flex flex-col items-center justify-center active:scale-90 transition select-none cursor-pointer">
+          <span class="text-6xl">🐉</span>
+          <span class="text-[11px] font-black text-amber-300 mt-1">點我斬擊！</span>
+        </button>
+        <div id="mgFloatingHit" class="pointer-events-none absolute top-2 right-8 text-sm font-black text-yellow-300 opacity-0 transition-opacity">
+          -35 暴擊！
+        </div>
+      </div>
+
+      <button onclick="endMiniGame(true)" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">
+        提前結束結算
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 4：通用訊息與確認框 (取代 alert/confirm) ==================== -->
+  <div id="dialogModal" class="hidden fixed inset-0 z-[60] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-3xl bg-slate-900 border border-amber-400/40 shadow-2xl p-5 sm:p-6 text-slate-100 space-y-4 animate-pop-in">
+      <div class="flex items-center gap-2.5">
+        <span id="dialogIcon" class="text-2xl">✨</span>
+        <h3 id="dialogTitle" class="text-base sm:text-lg font-black text-amber-300">提示訊息</h3>
+      </div>
+      <p id="dialogMessage" class="text-xs sm:text-sm text-slate-200 leading-relaxed whitespace-pre-line"></p>
+      <div id="dialogButtons" class="flex justify-end gap-2 pt-1">
+        <!-- 由 JS 動態填入按鈕 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗 5：Firebase 雲端即時自動同步設定 ==================== -->
+  <div id="cloudModal" class="hidden fixed inset-0 z-[55] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="w-full max-w-2xl rounded-3xl bg-slate-900 border border-sky-400/40 shadow-2xl p-5 sm:p-6 text-slate-100 animate-pop-in my-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-sky-500/20 text-sky-300">跨電腦・跨手機即時同步</span>
+          <h2 class="text-lg sm:text-xl font-black text-amber-300 mt-1">☁️ Firebase 雲端永久存檔設定</h2>
+        </div>
+        <button onclick="closeModal('cloudModal')" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-300">
+          ✕
+        </button>
+      </div>
+
+      <!-- 目前連線狀態列 -->
+      <div id="cloudModalStatusBox" class="p-3 rounded-2xl bg-slate-950/80 border border-slate-700/80 mb-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2">
+          <span id="cloudModalStatusIcon" class="text-base">🟡</span>
+          <div>
+            <div id="cloudModalStatusTitle" class="font-black text-amber-200">目前為單機模式</div>
+            <div id="cloudModalStatusSub" class="text-[11px] text-slate-400">完成下方 4 步驟即可在公司電腦、家裡電腦與手機之間一秒自動同步。</div>
+          </div>
+        </div>
+        <button id="btnCopySyncBundle" onclick="copyCloudSyncBundle()" class="hidden px-3 py-1.5 rounded-xl bg-indigo-500/20 text-indigo-200 border border-indigo-400/40 font-bold hover:bg-indigo-500/30 transition">
+          📋 複製整組連線碼給其他裝置
+        </button>
+      </div>
+
+      <!-- 白話 4 步驟設定引導 -->
+      <div class="space-y-3.5 text-xs">
+        <div class="p-3 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-1">
+          <div class="font-black text-sky-300">步驟 1：免費建立雲端空間</div>
+          <p class="text-slate-300 leading-relaxed">
+            前往 <a href="https://console.firebase.google.com/" target="_blank" rel="noopener noreferrer" class="underline text-amber-300 font-bold">Firebase 官方控制台</a> 免費新增一個專案 → 點選左側「Firestore Database」→ 按「建立資料庫」並選擇<strong>「以測試模式啟動」</strong>。
+          </p>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-1">
+          <div class="font-black text-sky-300">步驟 2：取得網頁連線設定文字</div>
+          <p class="text-slate-300 leading-relaxed">
+            點擊專案左上角齒輪「⚙️ → 專案設定」，往下滑新增一個「網頁應用程式 (`&lt;/&gt;`)」，直接全選並複製畫面上出現的那段設定文字。
+          </p>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-black text-sky-300">步驟 3：智慧貼上框（整段直接貼上即可，免逐格複製！）</span>
+            <span id="parsedConfigIndicator" class="text-[11px] font-bold text-slate-400">尚未貼上設定</span>
+          </div>
+          <textarea id="firebaseRawConfigInput" rows="4" oninput="handleSmartConfigInput()"
+            placeholder="把整段 const firebaseConfig = { apiKey: &quot;...&quot;, projectId: &quot;...&quot;, ... }; 直接貼在這裡，系統會自動幫你解析所有欄位！（也可直接貼上另一台裝置複製的「整組連線碼」）"
+            class="w-full p-3 rounded-xl bg-slate-900 border border-slate-700 text-xs font-mono text-amber-100 placeholder-slate-500 focus:outline-none focus:border-sky-400"></textarea>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-slate-950/60 border border-slate-800 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-black text-sky-300">步驟 4：輸入你的「冒險者專屬通行碼」</span>
+            <button type="button" onclick="generateRandomPasscode()" class="text-[11px] text-amber-300 underline">🎲 隨機產生</button>
+          </div>
+          <input id="adventurerPasscodeInput" type="text" maxlength="40"
+            placeholder="例如：Mars-2026（在另一台電腦或手機輸入相同通行碼即可同步）"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white placeholder-slate-500 focus:outline-none focus:border-sky-400" />
+        </div>
+      </div>
+
+      <div class="mt-5 flex flex-wrap items-center justify-between gap-2">
+        <button id="btnDisconnectCloud" onclick="disconnectCloudSync()" class="hidden px-4 py-2.5 rounded-xl font-bold text-xs bg-rose-950/70 text-rose-300 border border-rose-500/40 hover:bg-rose-900/70 transition">
+          🔌 斷開雲端連線
+        </button>
+        <div class="flex items-center gap-2 ml-auto">
+          <button onclick="closeModal('cloudModal')" class="px-4 py-2.5 rounded-xl font-bold text-xs bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+            取消
+          </button>
+          <button onclick="connectCloudFromModal()"
+            class="px-5 py-2.5 rounded-xl font-black text-xs sm:text-sm bg-gradient-to-r from-sky-400 to-amber-400 text-slate-950 shadow-lg hover:brightness-110 transition">
+            ☁️ 連線並啟用自動同步
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 浮動 Toast 提示容器 -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[70] flex flex-col gap-2 max-w-xs sm:max-w-sm pointer-events-none"></div>
+
+  <!-- Firebase v11.6.1 SDK 模組橋接器 -->
+  <script type="module">
+    import { initializeApp, deleteApp, getApps } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    let fbApp = null;
+    let fbDb = null;
+    let fbAuth = null;
+    let unsubscribeSnapshot = null;
+    let isApplyingRemoteUpdate = false;
+
+    window.FirebaseBridge = {
+      isConnected: false,
+      isSyncing: false,
+      _currentDocRef: null,
+
+      async connect(config, passcode, options = { initialMerge: true }) {
+        try {
+          if (!config || !config.apiKey || !config.projectId) {
+            throw new Error("缺少必要的 apiKey 或 projectId");
+          }
+          if (!passcode || !passcode.trim()) {
+            throw new Error("請輸入冒險者專屬通行碼");
+          }
+
+          if (unsubscribeSnapshot) {
+            unsubscribeSnapshot();
+            unsubscribeSnapshot = null;
+          }
+
+          const existing = getApps().find(a => a.name === 'angelTrialCloud');
+          if (existing) {
+            await deleteApp(existing);
+          }
+
+          fbApp = initializeApp(config, 'angelTrialCloud');
+          fbAuth = getAuth(fbApp);
+          fbDb = getFirestore(fbApp);
+
+          // 優先驗證身分 (支援環境內建 Token 或匿名登入)
+          try {
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+              await signInWithCustomToken(fbAuth, __initial_auth_token);
+            } else {
+              await signInAnonymously(fbAuth);
+            }
+          } catch (authErr) {
+            console.warn("Firebase Auth 略過或降級為測試模式:", authErr.message);
+          }
+
+          const appId = typeof __app_id !== 'undefined' ? __app_id : 'angel-trial-rpg';
+          const safePasscode = passcode.trim().replace(/[^a-zA-Z0-9_\-\u4e00-\u9fa5]/g, '_');
+          const docRef = doc(fbDb, 'artifacts', appId, 'public', 'data', 'angel_trial_saves', safePasscode);
+
+          if (options.initialMerge) {
+            const snap = await getDoc(docRef);
+            if (snap.exists() && snap.data() && snap.data().payload) {
+              const remoteData = JSON.parse(snap.data().payload);
+              window.handleInitialCloudConflict(remoteData, async (useCloud) => {
+                if (useCloud) {
+                  window.applyRemoteState(remoteData);
+                } else {
+                  await window.FirebaseBridge.pushState(window.getCurrentStateForCloud(), docRef);
+                }
+                window.FirebaseBridge.startListening(docRef);
+              });
+              return true;
+            } else {
+              await this.pushState(window.getCurrentStateForCloud(), docRef);
+            }
+          }
+
+          this.startListening(docRef);
+          return true;
+        } catch (err) {
+          console.error("Firebase 連線失敗:", err);
+          this.isConnected = false;
+          if (typeof window.updateCloudStatusUI === 'function') {
+            window.updateCloudStatusUI('offline', err.message);
+          }
+          throw err;
+        }
+      },
+
+      startListening(docRef) {
+        if (unsubscribeSnapshot) unsubscribeSnapshot();
+        this.isConnected = true;
+        this._currentDocRef = docRef;
+        if (typeof window.updateCloudStatusUI === 'function') {
+          window.updateCloudStatusUI('connected');
+        }
+
+        unsubscribeSnapshot = onSnapshot(
+          docRef,
+          (snapshot) => {
+            if (!snapshot.exists()) return;
+            const data = snapshot.data();
+            if (!data || !data.payload) return;
+            if (data.clientSessionId === window.CLIENT_SESSION_ID) {
+              if (typeof window.updateCloudStatusUI === 'function') {
+                window.updateCloudStatusUI('connected');
+              }
+              return;
+            }
+            try {
+              const remoteState = JSON.parse(data.payload);
+              isApplyingRemoteUpdate = true;
+              window.applyRemoteState(remoteState);
+              window.showToast('☁️ 已從雲端即時同步最新進度！', 'sky');
+            } finally {
+              isApplyingRemoteUpdate = false;
+            }
+          },
+          (error) => {
+            console.error("onSnapshot 監聽錯誤:", error);
+            this.isConnected = false;
+            if (typeof window.updateCloudStatusUI === 'function') {
+              window.updateCloudStatusUI('offline', '雲端連線中斷，目前暫存於記憶體中');
+            }
+          }
+        );
+      },
+
+      async pushState(stateObj, explicitRef = null) {
+        const targetRef = explicitRef || this._currentDocRef;
+        if (!targetRef || isApplyingRemoteUpdate) return;
+        try {
+          this.isSyncing = true;
+          if (typeof window.updateCloudStatusUI === 'function') {
+            window.updateCloudStatusUI('syncing');
+          }
+          const cleanCopy = { ...stateObj };
+          delete cleanCopy.cloudConfig;
+          await setDoc(targetRef, {
+            payload: JSON.stringify(cleanCopy),
+            updatedAt: Date.now(),
+            clientSessionId: window.CLIENT_SESSION_ID,
+            summaryLevel: cleanCopy.level,
+            summaryRebirth: cleanCopy.rebirthCount
+          });
+          this.isSyncing = false;
+          if (typeof window.updateCloudStatusUI === 'function') {
+            window.updateCloudStatusUI('connected');
+          }
+        } catch (err) {
+          this.isSyncing = false;
+          console.error("雲端寫入失敗:", err);
+          if (typeof window.updateCloudStatusUI === 'function') {
+            window.updateCloudStatusUI('offline', '雲端寫入暫時受阻，稍後將自動重試');
+          }
+        }
+      },
+
+      disconnect() {
+        if (unsubscribeSnapshot) {
+          unsubscribeSnapshot();
+          unsubscribeSnapshot = null;
+        }
+        this.isConnected = false;
+        this._currentDocRef = null;
+        if (typeof window.updateCloudStatusUI === 'function') {
+          window.updateCloudStatusUI('offline');
+        }
+      }
+    };
+  </script>
+
+  <script>
+    /* ==========================================================================
+       1. 音效合成器 (Web Audio API - 無需外部音檔，純淨奇幻音效)
+       ========================================================================== */
+    const SoundFX = {
+      enabled: true,
+      ctx: null,
+
+      getContext() {
+        if (!this.enabled) return null;
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      },
+
+      playTone(freq, type = 'sine', duration = 0.2, gainVal = 0.12, delay = 0) {
+        try {
+          const ctx = this.getContext();
+          if (!ctx) return;
+          const now = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(gainVal, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        } catch (e) {
+          // 忽略瀏覽器音效自動播放限制
+        }
+      },
+
+      playClick() {
+        this.playTone(520, 'triangle', 0.08, 0.08, 0);
+      },
+
+      playHit() {
+        this.playTone(180, 'sawtooth', 0.12, 0.14, 0);
+        this.playTone(110, 'square', 0.15, 0.1, 0.04);
+      },
+
+      playQuestComplete() {
+        this.playTone(523.25, 'triangle', 0.18, 0.14, 0);
+        this.playTone(659.25, 'triangle', 0.18, 0.14, 0.09);
+        this.playTone(783.99, 'triangle', 0.28, 0.16, 0.18);
+      },
+
+      playTicketUse() {
+        this.playTone(440, 'sine', 0.15, 0.12, 0);
+        this.playTone(659.25, 'sine', 0.22, 0.14, 0.1);
+      },
+
+      playLevelUp() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, i) => this.playTone(n, 'triangle', 0.25, 0.16, i * 0.08));
+      },
+
+      playAngelAscend() {
+        const chord = [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.51];
+        chord.forEach((n, i) => this.playTone(n, 'sine', 0.65, 0.14, i * 0.1));
+      }
+    };
+
+    /* ==========================================================================
+       2. 遊戲靜態資料庫 (職業、難度、輪迴路線、劇情圖鑑)
+       ========================================================================== */
+    const DIFFICULTY_CONFIG = {
+      easy:   { label: '暖身小事', icon: '🟢', exp: 20,  gold: 15, badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30' },
+      normal: { label: '日常任務', icon: '🔵', exp: 50,  gold: 35, badgeClass: 'bg-sky-500/20 text-sky-300 border-sky-400/30' },
+      hard:   { label: '困難挑戰', icon: '🟣', exp: 120, gold: 80, badgeClass: 'bg-purple-500/20 text-purple-300 border-purple-400/30' },
+      epic:   { label: '史詩首領', icon: '🟡', exp: 300, gold: 200, badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-400/30' }
+    };
+
+    const JOBS_DB = {
+      novice: {
+        icon: '🌱',
+        name: '初心者',
+        passiveName: '初心者潛能：無限可能',
+        passiveDesc: '達到 Lv.10 即可開啟轉職試煉，從四大聖職中選擇最適合你節奏的天賦！'
+      },
+      paladin: {
+        icon: '🛡️',
+        name: '聖殿騎士',
+        passiveName: '聖盾守護：全任務 EXP +15%',
+        passiveDesc: '穩紮穩打的守護者，所有現實任務獲得的經驗值永久提升 15%。'
+      },
+      archmage: {
+        icon: '🔮',
+        name: '元素魔導士',
+        passiveName: '奧術專精：困難與史詩任務 EXP +30%',
+        passiveDesc: '擅長攻克高難度挑戰，完成「困難挑戰」與「史詩首領」時經驗值大幅提升 30%。'
+      },
+      ranger: {
+        icon: '🏹',
+        name: '疾風遊俠',
+        passiveName: '連擊節奏：Combo 連勝經驗額外加成',
+        passiveDesc: '越做越順手的節奏大師，隨著連續完成任務的 Combo 數提升額外經驗倍率。'
+      },
+      alchemist: {
+        icon: '⚗️',
+        name: '鍊金術師',
+        passiveName: '等價交換：金幣雙倍＋每 2 件任務額外 +1 通行證',
+        passiveDesc: '善於將努力轉化為豐厚獎勵，任務金幣翻倍，且每完成 2 件任務額外獲贈 1 張遊戲通行證。'
+      }
+    };
+
+    const REBIRTH_PATHS = [
+      {
+        id: 'valor',
+        name: '勇氣之道（赤紅聖羽）',
+        featherIcon: '🔥',
+        icon: '⚔️',
+        subtitle: '以無畏之劍斬斷拖延的迷霧',
+        bonusText: '永久經驗倍率 +25%・獲得赤紅聖羽 🔥',
+        lore: '在輪迴的試煉中，你發現真正的強大不是從不猶豫，而是在每次想分心時，依然願意重新握緊木劍，邁出下一步。'
+      },
+      {
+        id: 'wisdom',
+        name: '智慧之道（湛藍聖羽）',
+        featherIcon: '📘',
+        icon: '📜',
+        subtitle: '以洞察之眼拆解龐雜的難題',
+        bonusText: '永久經驗倍率 +25%・獲得湛藍聖羽 📘',
+        lore: '你學會了將龐大的山嶽拆解成一顆顆小石子。每完成一件事就犒賞自己一局遊戲，這份張弛有度的節奏正是最高深的智慧。'
+      },
+      {
+        id: 'compassion',
+        name: '慈悲之道（翡翠聖羽）',
+        featherIcon: '💖',
+        icon: '🕊️',
+        subtitle: '以溫柔之心接納不完美的自己',
+        bonusText: '永久經驗倍率 +25%・獲得翡翠聖羽 💖',
+        lore: '你不再苛責偶爾分心的自己，而是像照顧一位珍貴的旅伴那樣，給自己喘息與玩樂的空間。當內心不再抗拒，靈魂便長出了光翼。'
+      }
+    ];
+
+    const MAIN_STORY_CHAPTERS = [
+      {
+        reqLv: 0,
+        title: '序章：凡塵啟程與雙向契約',
+        text: '你立下了「做一件事、玩一場遊戲」的冒險契約。不再強迫自己無止盡地苦撐，而是把每一次短暫的遊戲休整，都化為繼續前進的燃料。'
+      },
+      {
+        reqLv: 10,
+        title: '第一章：聖殿覺醒與天命職業',
+        text: '歷經十級的磨練，你的靈魂之火正式點燃！無論選擇守護、奧術、疾風或鍊金之道，你都找到了最適合自己的前進節奏。'
+      },
+      {
+        reqLv: 30,
+        title: '第二章：迷霧試煉與專注之盾',
+        text: '面對龐雜的待辦迷霧，你學會了將巨獸般的難題拆解成一回合就能擊破的小目標，讓每次從遊戲切回任務都變得輕而易舉。'
+      },
+      {
+        reqLv: 60,
+        title: '第三章：星辰共鳴與光翼初現',
+        text: '日復一日的累積化作了實質的力量。你的背後隱約浮現出聖潔的光芒，連最容易拖延的挑戰也無法阻擋你的腳步。'
+      },
+      {
+        reqLv: 99,
+        title: '終章：輪迴之門與六翼熾天使',
+        text: '登頂 Lv.99 並非終點，而是更高次元的起點。集齊勇氣、智慧與慈悲三根聖羽，你將展開六片熾天使光翼，成為永恆的自律與快樂守護者！'
+      }
+    ];
+
+    const RANDOM_FLAVOR_EVENTS = [
+      '微風拂過冒險者披風，遠方傳來清脆的聖殿鐘聲。',
+      '你的武器閃過一道溫暖的星輝，靈魂經驗穩步凝聚中！',
+      '精靈在耳邊低語：「張弛有度的旅人，才能走得最遠。」',
+      '行囊裡的遊戲通行證散發出誘人的光芒，隨時準備犒賞你的努力！',
+      '天際的雲層透出一縷金光，彷彿在為你剛才的專注喝采。'
+    ];
+
+    /* ==========================================================================
+       3. 應用程式狀態管理 (記憶體狀態 + Firebase Firestore 雲端即時雙向同步)
+       ========================================================================== */
+    window.CLIENT_SESSION_ID = 'sess_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now();
+
+    function formatFullTimestamp(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      const hh = String(dateObj.getHours()).padStart(2, '0');
+      const mm = String(dateObj.getMinutes()).padStart(2, '0');
+      return `${y}/${m}/${d} ${hh}:${mm}`;
+    }
+
+    const defaultState = {
+      level: 0,
+      exp: 0,
+      job: 'novice',
+      rebirthCount: 0,
+      rebirthPathsUnlocked: [],
+      isAngel: false,
+      theme: 'twilight',
+      gold: 30,
+      gameTickets: 1,
+      combo: 0,
+      tasksDoneTotal: 0,
+      gamesPlayedTotal: 0,
+      lifetimeTasksDone: 0,
+      lifetimeExpEarned: 0,
+      lifetimeGamesPlayed: 0,
+      hasRestBuff: false,
+      soundEnabled: true,
+      cloudConfig: null,
+      cloudPasscode: '',
+      tasks: [
+        { id: 't1', title: '💧 喝一杯水並深呼吸，開啟今天的節奏', difficulty: 'easy', routine: true, nextStepNote: '站起來裝水並伸展肩頸 1 分鐘', completed: false },
+        { id: 't2', title: '🎯 專注推進一件核心待辦 20 分鐘', difficulty: 'normal', routine: true, nextStepNote: '先打開檔案寫出第一段草稿', completed: false },
+        { id: 't3', title: '🔥 解決一件一直放在心上的困難挑戰', difficulty: 'hard', routine: false, nextStepNote: '拆成 3 個小步驟，先做第 1 步', completed: false }
+      ],
+      chronicle: [
+        {
+          id: 'c_init',
+          timestamp: formatFullTimestamp(),
+          category: 'milestone',
+          title: '🌱 踏上天使試煉之旅',
+          detail: '立下「做一件事 ↔ 玩一場遊戲」的冒險契約，從 Lv.0 初心者出發！',
+          snapshot: 'Lv.0 初心者・第0世'
+        }
+      ],
+      logs: [
+        { time: '啟程時刻', text: '歡迎來到《天使試煉：任務輪迴錄》！完成 1 件任務即可獲得 1 張遊戲通行證。' }
+      ]
+    };
+
+    let state = JSON.parse(JSON.stringify(defaultState));
+    let sandboxRestorePoint = null;
+    let currentMainTab = 'tasks';
+    let currentSanctumSubTab = 'jobs';
+    let currentChronicleFilter = 'all';
+
+    function saveState(skipCloud = false) {
+      if (!skipCloud && window.FirebaseBridge && window.FirebaseBridge.isConnected) {
+        window.FirebaseBridge.pushState(state);
+      }
+    }
+
+    window.getCurrentStateForCloud = () => state;
+
+    window.applyRemoteState = (remoteData) => {
+      const preservedConfig = state.cloudConfig;
+      const preservedPasscode = state.cloudPasscode;
+      state = {
+        ...JSON.parse(JSON.stringify(defaultState)),
+        ...remoteData,
+        cloudConfig: preservedConfig,
+        cloudPasscode: preservedPasscode
+      };
+      if (!Array.isArray(state.tasks)) state.tasks = [];
+      if (!Array.isArray(state.chronicle)) state.chronicle = [];
+      if (!Array.isArray(state.logs)) state.logs = [];
+      if (!Array.isArray(state.rebirthPathsUnlocked)) state.rebirthPathsUnlocked = [];
+      renderAll();
+    };
+
+    /* ==========================================================================
+       4. 數值計算與核心規則引擎
+       ========================================================================== */
+    function getExpRequiredForNextLevel(level) {
+      if (level >= 99) return 9999;
+      return Math.round(50 + level * 15 + Math.pow(level, 1.35) * 4);
+    }
+
+    function getTotalExpMultiplier(difficulty = 'normal') {
+      let mult = 1.0;
+      // 輪迴永久經驗加成 (每次輪迴 +25%)
+      mult += (state.rebirthCount || 0) * 0.25;
+      // 飛昇熾天使額外 +25%
+      if (state.isAngel) mult += 0.25;
+      // 職業被動
+      if (state.job === 'paladin') {
+        mult += 0.15;
+      } else if (state.job === 'archmage' && (difficulty === 'hard' || difficulty === 'epic')) {
+        mult += 0.30;
+      } else if (state.job === 'ranger') {
+        mult += Math.min(0.50, (state.combo || 0) * 0.05);
+      }
+      // 遊戲休整「精神飽滿 Buff」(+20%)
+      if (state.hasRestBuff) {
+        mult += 0.20;
+      }
+      return mult;
+    }
+
+    function addLog(text) {
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      state.logs.unshift({ time: timeStr, text });
+      if (state.logs.length > 40) state.logs.length = 40;
+    }
+
+    function addChronicleEntry(category, title, detail = '') {
+      const jobObj = JOBS_DB[state.job] || JOBS_DB.novice;
+      const formLabel = state.isAngel ? '六翼熾天使' : jobObj.name;
+      state.chronicle.unshift({
+        id: 'chr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        timestamp: formatFullTimestamp(),
+        category,
+        title,
+        detail,
+        snapshot: `Lv.${state.level} ${formLabel}・第${state.rebirthCount}世`
+      });
+      if (state.chronicle.length > 300) {
+        state.chronicle.length = 300;
+      }
+    }
+
+    function gainExp(rawAmount, sourceLabel = '完成任務', difficulty = 'normal') {
+      const mult = getTotalExpMultiplier(difficulty);
+      const finalExp = Math.max(1, Math.round(rawAmount * mult));
+      state.lifetimeExpEarned = (state.lifetimeExpEarned || 0) + finalExp;
+
+      if (state.level >= 99) {
+        const bonusGold = Math.round(finalExp * 0.5);
+        state.gold += bonusGold;
+        addLog(`【滿級溢流】${sourceLabel}獲得的 ${finalExp} EXP 轉化為 ${bonusGold} 枚聖光金幣！`);
+        saveState();
+        renderAll();
+        return finalExp;
+      }
+
+      state.exp += finalExp;
+      let leveledUp = false;
+      let hitLv10 = false;
+      let hitLv99 = false;
+
+      while (state.level < 99) {
+        const req = getExpRequiredForNextLevel(state.level);
+        if (state.exp >= req) {
+          state.exp -= req;
+          state.level += 1;
+          leveledUp = true;
+          if (state.level === 10 && state.job === 'novice') hitLv10 = true;
+          if (state.level === 99) {
+            state.exp = 0;
+            hitLv99 = true;
+            break;
+          }
+        } else {
+          break;
+        }
+      }
+
+      if (leveledUp) {
+        SoundFX.playLevelUp();
+        showToast(`🎉 升級啦！目前達到 Lv.${state.level}！`, 'amber');
+        addLog(`✨ 【等級提升】你的靈魂等級晉升至 Lv.${state.level}！`);
+      }
+
+      saveState();
+      renderAll();
+
+      if (hitLv10) {
+        setTimeout(() => openJobModal(), 400);
+      } else if (hitLv99) {
+        setTimeout(() => openRebirthModal(), 400);
+      }
+
+      return finalExp;
+    }
+
+    /* ==========================================================================
+       5. 任務管理與「做一件事 ↔ 玩一場遊戲」互動
+       ========================================================================== */
+    function handleAddTask(e) {
+      e.preventDefault();
+      const input = document.getElementById('taskTitleInput');
+      const diffSelect = document.getElementById('taskDifficultySelect');
+      const nextStepInput = document.getElementById('taskNextStepInput');
+      const routineCb = document.getElementById('taskRoutineCheckbox');
+
+      const title = input.value.trim();
+      if (!title) return;
+
+      state.tasks.unshift({
+        id: 'task_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        title,
+        difficulty: diffSelect.value,
+        nextStepNote: nextStepInput ? nextStepInput.value.trim() : '',
+        routine: routineCb.checked,
+        completed: false
+      });
+
+      input.value = '';
+      if (nextStepInput) nextStepInput.value = '';
+      routineCb.checked = false;
+      saveState();
+      renderAll();
+      showToast('📜 已接下新的現實任務委託！', 'sky');
+    }
+
+    function quickAddTask(title, difficulty, routine, nextStepNote = '') {
+      state.tasks.unshift({
+        id: 'task_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        title,
+        difficulty,
+        nextStepNote,
+        routine,
+        completed: false
+      });
+      saveState();
+      renderAll();
+      showToast(`已加入任務：${title}`, 'sky');
+    }
+
+    function completeTask(taskId) {
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task || task.completed) return;
+
+      task.completed = true;
+      const diffInfo = DIFFICULTY_CONFIG[task.difficulty] || DIFFICULTY_CONFIG.normal;
+
+      const goldMult = state.job === 'alchemist' ? 2 : 1;
+      const earnedGold = diffInfo.gold * goldMult;
+      state.gold += earnedGold;
+
+      state.combo += 1;
+      state.tasksDoneTotal += 1;
+      state.lifetimeTasksDone = (state.lifetimeTasksDone || 0) + 1;
+
+      let earnedTickets = 1;
+      if (state.job === 'alchemist' && state.tasksDoneTotal % 2 === 0) {
+        earnedTickets += 1;
+      }
+      state.gameTickets += earnedTickets;
+
+      const hadBuff = state.hasRestBuff;
+      const actualExp = gainExp(diffInfo.exp, `完成「${task.title}」`, task.difficulty);
+      if (hadBuff) {
+        state.hasRestBuff = false;
+      }
+
+      addChronicleEntry(
+        'task',
+        `完成任務：${task.title}`,
+        `${diffInfo.icon} ${diffInfo.label}・獲得 +${actualExp} EXP、+${earnedGold} 金幣、+${earnedTickets} 張通行證${task.nextStepNote ? '｜備忘：' + task.nextStepNote : ''}`
+      );
+
+      SoundFX.playQuestComplete();
+
+      const flavor = RANDOM_FLAVOR_EVENTS[Math.floor(Math.random() * RANDOM_FLAVOR_EVENTS.length)];
+      addLog(`⚔️ 完成「${task.title}」(+${actualExp} EXP, +${earnedGold} 金幣, +${earnedTickets} 🎟️通行證)。${flavor}`);
+      showToast(`✅ 任務完成！+${actualExp} EXP、+${earnedTickets} 張遊戲通行證！`, 'emerald');
+
+      saveState();
+      renderAll();
+    }
+
+    function deleteTask(taskId) {
+      state.tasks = state.tasks.filter(t => t.id !== taskId);
+      saveState();
+      renderAll();
+    }
+
+    function resetDailyRoutineTasks() {
+      let resetCount = 0;
+      state.tasks.forEach(t => {
+        if (t.routine && t.completed) {
+          t.completed = false;
+          resetCount += 1;
+        }
+      });
+      if (resetCount === 0) {
+        showToast('目前沒有已完成的每日例行任務需要重置喔！', 'amber');
+        return;
+      }
+      saveState();
+      renderAll();
+      showToast(`🔄 已重置 ${resetCount} 項每日例行任務，迎接新的一天！`, 'sky');
+    }
+
+    /* ==========================================================================
+       6. 遊戲通行證使用、休整獎勵、30秒魔物討伐小遊戲 & 補給小舖
+       ========================================================================== */
+    function useTicketForRealGame() {
+      if (state.gameTickets <= 0) {
+        openDialog('🎟️ 通行證不足', '目前沒有可用的遊戲通行證喔！先去完成 1 件現實任務，就能立刻贏得 1 張通行證！', '🎟️');
+        return;
+      }
+
+      const gameInput = document.getElementById('playedGameNameInput');
+      const gameName = gameInput && gameInput.value.trim() ? gameInput.value.trim() : '喜愛的遊戲';
+
+      state.gameTickets -= 1;
+      state.gamesPlayedTotal += 1;
+      state.lifetimeGamesPlayed = (state.lifetimeGamesPlayed || 0) + 1;
+      state.hasRestBuff = true;
+
+      if (gameInput) gameInput.value = '';
+
+      const nextTask = state.tasks.find(t => !t.completed);
+      const nextHint = nextTask
+        ? `\n\n📌 玩完回來後要接續的任務：【${nextTask.title}】${nextTask.nextStepNote ? `\n💡 接續備忘：${nextTask.nextStepNote}` : ''}`
+        : '\n\n📌 目前清單都清空囉！玩完回來可以新增下一件想推進的小事。';
+
+      addChronicleEntry(
+        'game',
+        `遊戲休整：遊玩「${gameName}」`,
+        `消耗 1 張遊戲通行證，獲得「✨ 精神飽滿 Buff (下個任務 EXP +20%)」`
+      );
+
+      SoundFX.playTicketUse();
+      addLog(`🎮 消耗 1 張遊戲通行證，遊玩「${gameName}」！獲得「✨ 精神飽滿 Buff (下個任務 EXP +20%)」。`);
+      saveState();
+      renderAll();
+
+      openDialog(
+        `🎮 盡情享受「${gameName}」吧！`,
+        `你已消耗 1 張遊戲通行證！現在可以安心享受一場遊戲囉。\n\n✨ 系統已為你掛上「精神飽滿 Buff」：回來完成下一件任務時將獲得 +20% 經驗值獎勵！${nextHint}`,
+        '🕹️'
+      );
+    }
+
+    let mgState = {
+      active: false,
+      timeLeft: 30,
+      hp: 1000,
+      maxHp: 1000,
+      score: 0,
+      crits: 0,
+      intervalId: null
+    };
+
+    function startMiniGame() {
+      if (state.gameTickets <= 0) {
+        openDialog('🎟️ 通行證不足', '目前沒有可用的遊戲通行證喔！完成 1 件任務即可獲得 1 張通行證。', '🎟️');
+        return;
+      }
+
+      state.gameTickets -= 1;
+      state.gamesPlayedTotal += 1;
+      saveState();
+      renderAll();
+
+      mgState = {
+        active: true,
+        timeLeft: 30,
+        hp: 1000,
+        maxHp: 1000,
+        score: 0,
+        crits: 0,
+        intervalId: null
+      };
+
+      updateMiniGameUI();
+      document.getElementById('miniGameModal').classList.remove('hidden');
+
+      mgState.intervalId = setInterval(() => {
+        if (!mgState.active) return;
+        mgState.timeLeft -= 1;
+        updateMiniGameUI();
+        if (mgState.timeLeft <= 0) {
+          endMiniGame(false);
+        }
+      }, 1000);
+    }
+
+    function hitMiniGameMonster() {
+      if (!mgState.active) return;
+      const isCrit = Math.random() < 0.28;
+      const dmg = isCrit ? 65 : 30;
+      mgState.hp = Math.max(0, mgState.hp - dmg);
+      mgState.score += dmg;
+      if (isCrit) mgState.crits += 1;
+
+      SoundFX.playHit();
+
+      const btn = document.getElementById('mgDragonBtn');
+      btn.classList.remove('animate-shake');
+      void btn.offsetWidth;
+      btn.classList.add('animate-shake');
+
+      const hitTag = document.getElementById('mgFloatingHit');
+      hitTag.textContent = isCrit ? `💥 -${dmg} 聖光暴擊！` : `⚔️ -${dmg}`;
+      hitTag.classList.remove('opacity-0');
+      setTimeout(() => hitTag.classList.add('opacity-0'), 280);
+
+      updateMiniGameUI();
+
+      if (mgState.hp <= 0) {
+        endMiniGame(false);
+      }
+    }
+
+    function updateMiniGameUI() {
+      document.getElementById('mgTimerText').textContent = mgState.timeLeft;
+      document.getElementById('mgScoreText').textContent = mgState.score;
+      document.getElementById('mgHpText').textContent = `${mgState.hp} / ${mgState.maxHp}`;
+      const pct = Math.max(0, Math.min(100, (mgState.hp / mgState.maxHp) * 100));
+      document.getElementById('mgHpBar').style.width = `${pct}%`;
+    }
+
+    function endMiniGame(manual) {
+      if (!mgState.active) return;
+      mgState.active = false;
+      clearInterval(mgState.intervalId);
+      document.getElementById('miniGameModal').classList.add('hidden');
+
+      state.lifetimeGamesPlayed = (state.lifetimeGamesPlayed || 0) + 1;
+      const defeated = mgState.hp <= 0;
+      const goldReward = defeated ? (45 + mgState.crits * 5) : (20 + mgState.crits * 3);
+      state.gold += goldReward;
+      state.hasRestBuff = true;
+
+      addChronicleEntry(
+        'game',
+        `魔物討伐戰${defeated ? '大勝利' : '結算'}`,
+        `造成 ${mgState.score} 傷害（${mgState.crits} 次暴擊），獲得 +${goldReward} 金幣與「✨ 精神飽滿 Buff」`
+      );
+
+      SoundFX.playQuestComplete();
+      const resultTitle = defeated ? '🏆 魔物討伐大勝利！' : '⚔️ 討伐戰結算完成！';
+      addLog(`🐉 結束 30 秒魔物討伐戰（暴擊 ${mgState.crits} 次），獲得 +${goldReward} 金幣與「✨ 精神飽滿 Buff」！`);
+
+      saveState();
+      renderAll();
+
+      openDialog(
+        resultTitle,
+        `你在戰鬥中造成了 ${mgState.score} 點總傷害（觸發 ${mgState.crits} 次聖光暴擊）！\n\n🎁 戰利品：+${goldReward} 金幣\n✨ 休整獎勵：已獲得「精神飽滿 Buff」，下一個現實任務經驗值 +20%！`,
+        '🏆'
+      );
+    }
+
+    function buyShopItem(itemType, cost) {
+      if (state.gold < cost) {
+        openDialog('🪙 聖光金幣不足', `購買此補給品需要 ${cost} 枚聖光金幣，你目前持有 ${state.gold} 枚。完成任務即可獲得金幣！`, '🪙');
+        return;
+      }
+      state.gold -= cost;
+      SoundFX.playClick();
+
+      if (itemType === 'buff') {
+        state.hasRestBuff = true;
+        showToast('🧪 已飲用專注靈藥！下個任務 EXP +20%！', 'emerald');
+        addLog('🧪 在補給小舖購買了「專注靈藥」，獲得精神飽滿 Buff！');
+      } else if (itemType === 'exp') {
+        showToast('📜 研讀智慧古卷！靈魂經驗大幅提升！', 'amber');
+        addLog('📜 在補給小舖研讀了「智慧古卷」，注入 +80 基礎經驗！');
+        gainExp(80, '研讀智慧古卷', 'normal');
+      } else if (itemType === 'ticket') {
+        state.gameTickets += 1;
+        showToast('🎟️ 成功兌換 +1 張遊戲通行證！', 'sky');
+        addLog('🎟️ 在補給小舖兌換了 1 張遊戲通行證！');
+      }
+      saveState();
+      renderAll();
+    }
+
+    /* ==========================================================================
+       7. 轉職、輪迴與六翼熾天使飛昇儀式
+       ========================================================================== */
+    function openJobModal() {
+      const grid = document.getElementById('jobModalGrid');
+      const jobKeys = ['paladin', 'archmage', 'ranger', 'alchemist'];
+      grid.innerHTML = jobKeys.map(k => {
+        const j = JOBS_DB[k];
+        return `
+          <div class="p-4 rounded-2xl bg-slate-950/75 border border-amber-400/30 flex flex-col justify-between gap-3">
+            <div>
+              <div class="text-2xl mb-1">${j.icon}</div>
+              <h3 class="text-base font-black text-amber-200">${j.name}</h3>
+              <div class="text-xs font-bold text-emerald-300 mt-0.5">${j.passiveName}</div>
+              <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">${j.passiveDesc}</p>
+            </div>
+            <button onclick="selectJob('${k}')"
+              class="w-full py-2.5 rounded-xl font-black text-xs bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 hover:brightness-110 transition">
+              覺醒成為「${j.name}」
+            </button>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('jobModal').classList.remove('hidden');
+    }
+
+    function selectJob(jobId) {
+      if (state.level < 10) return;
+      state.job = jobId;
+      const j = JOBS_DB[jobId];
+      addChronicleEntry('milestone', `🌟 職業覺醒：${j.name}`, `在 Lv.${state.level} 完成試煉，獲得天賦「${j.passiveName}」`);
+      SoundFX.playLevelUp();
+      addLog(`🌟 【轉職成功】你覺醒成為了「${j.icon} ${j.name}」！獲得天賦：${j.passiveName}。`);
+      saveState();
+      renderAll();
+      closeModal('jobModal');
+      showToast(`🌟 轉職成功！你現在是「${j.name}」了！`, 'amber');
+    }
+
+    function openRebirthModal() {
+      const body = document.getElementById('rebirthModalBody');
+      const readyForAngel = state.level >= 99 && state.rebirthCount >= 3 && !state.isAngel;
+
+      let angelSection = '';
+      if (readyForAngel) {
+        angelSection = `
+          <div class="p-4 rounded-2xl bg-gradient-to-r from-amber-500/25 via-yellow-400/25 to-amber-500/25 border-2 border-yellow-300 text-center space-y-2.5">
+            <div class="text-3xl">👼✨</div>
+            <h3 class="text-base sm:text-lg font-black text-yellow-200">三聖羽共鳴完畢・六翼熾天使飛昇儀式已開啟！</h3>
+            <p class="text-xs text-amber-100 leading-relaxed">
+              你已收集齊全勇氣、智慧與慈悲三根聖羽，並再次登頂 Lv.99！立即舉行飛昇儀式，展開六片神聖光翼並解鎖「聖光天界」主題！
+            </p>
+            <button onclick="executeAngelAscension()"
+              class="px-6 py-3 rounded-2xl font-black text-sm bg-gradient-to-r from-yellow-300 via-amber-400 to-yellow-300 text-slate-950 shadow-xl hover:brightness-110 transition">
+              👑 舉行聖光飛昇・成為「六翼熾天使」
+            </button>
+          </div>
+        `;
+      }
+
+      const pathsHtml = REBIRTH_PATHS.map(p => {
+        const unlocked = state.rebirthPathsUnlocked.includes(p.id);
+        return `
+          <div class="p-4 rounded-2xl bg-slate-950/75 border ${unlocked ? 'border-emerald-400/40' : 'border-purple-400/35'} flex flex-col justify-between gap-2.5">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xl">${p.featherIcon} ${p.icon}</span>
+                <span class="text-[11px] font-bold ${unlocked ? 'text-emerald-300' : 'text-purple-300'}">${p.bonusText}</span>
+              </div>
+              <h4 class="text-sm font-black text-amber-200 mt-1">${p.name}</h4>
+              <p class="text-xs text-slate-300 mt-1 leading-relaxed">${p.lore}</p>
+            </div>
+            <button onclick="executeReincarnation('${p.id}')" ${state.level < 99 ? 'disabled' : ''}
+              class="w-full py-2.5 rounded-xl font-black text-xs transition ${
+                state.level < 99
+                  ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                  : 'bg-gradient-to-r from-purple-500 to-amber-500 text-white hover:brightness-110'
+              }">
+              ${state.level < 99 ? '需達到 Lv.99' : `選擇「${p.name}」進行輪迴`}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      body.innerHTML = `
+        ${angelSection}
+        <p class="text-xs text-slate-300 leading-relaxed">
+          踏入輪迴之門後，角色等級將重置為 <strong>Lv.1</strong> 重新修煉，但<strong>永久經驗倍率 +25%</strong>、角色背後將長出聖潔光翼，且<strong>所有永久冒險編年史與任務清單完整保留</strong>！
+        </p>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">${pathsHtml}</div>
+      `;
+      document.getElementById('rebirthModal').classList.remove('hidden');
+    }
+
+    function executeReincarnation(pathId) {
+      if (state.level < 99) return;
+      const pathObj = REBIRTH_PATHS.find(p => p.id === pathId);
+
+      state.rebirthCount += 1;
+      if (!state.rebirthPathsUnlocked.includes(pathId)) {
+        state.rebirthPathsUnlocked.push(pathId);
+      }
+      state.level = 1;
+      state.exp = 0;
+      state.gameTickets += 2;
+
+      addChronicleEntry(
+        'milestone',
+        `🌀 第 ${state.rebirthCount} 次輪迴轉生：${pathObj.name}`,
+        `等級重置為 Lv.1，永久經驗倍率提升至 +${state.rebirthCount * 25}%，並保留所有編年史紀錄！`
+      );
+
+      SoundFX.playAngelAscend();
+      addLog(`🕊️ 【第 ${state.rebirthCount} 次輪迴】你選擇了「${pathObj.name}」，獲得聖羽與永久經驗 +25%！`);
+      saveState();
+      renderAll();
+      closeModal('rebirthModal');
+
+      openDialog(
+        `🕊️ 第 ${state.rebirthCount} 次輪迴完成！`,
+        `你已領悟「${pathObj.name}」！\n\n${pathObj.featherIcon} 獲得第 ${state.rebirthCount} 根聖羽（角色光翼已進化！）\n⚡ 永久經驗倍率提升為 +${state.rebirthCount * 25}%\n📜 永久冒險編年史與任務清單完整保留！\n🎟️ 額外獲贈 2 張遊戲通行證作為新旅程的祝福！`,
+        '✨'
+      );
+    }
+
+    function executeAngelAscension() {
+      state.isAngel = true;
+      state.theme = 'celestial';
+      state.gameTickets += 5;
+
+      addChronicleEntry(
+        'milestone',
+        '👼 聖光飛昇：成為「六翼熾天使」',
+        '集齊赤紅、湛藍、翡翠三根聖羽並登頂 Lv.99，正式蛻變為永恆的六翼熾天使！'
+      );
+
+      SoundFX.playAngelAscend();
+      addLog('👼 【聖光飛昇】恭喜！你已蛻變為永恆的「六翼熾天使」，開啟天界光輝模式！');
+      saveState();
+      renderAll();
+      closeModal('rebirthModal');
+
+      openDialog(
+        '👼 聖光飛昇・六翼熾天使誕生！',
+        '萬道金光穿透雲層，你的背後展開了神聖的六片熾天使光翼！\n\n你用「做一件事、玩一場遊戲」的智慧證明了自律與快樂可以完美共存。系統已為你切換至專屬的「聖光天界」主題，未來你依然可以繼續使用這份節奏守護每一天！',
+        '👑'
+      );
+    }
+
+    /* ==========================================================================
+       8. UI 渲染引擎 (角色 SVG、任務清單、聖殿、編年史、日誌與主題)
+       ========================================================================== */
+    function renderAll() {
+      applyThemeStyles();
+      renderRhythmBanner();
+      renderCharacterPanel();
+      renderTasks();
+      renderSanctum();
+      renderChronicle();
+      renderLogs();
+      updateCloudStatusUI(window.FirebaseBridge && window.FirebaseBridge.isConnected ? 'connected' : 'offline');
+    }
+
+    function applyThemeStyles() {
+      const isCelestial = state.theme === 'celestial';
+      document.body.classList.toggle('theme-celestial', isCelestial);
+      document.body.classList.toggle('theme-twilight', !isCelestial);
+
+      const header = document.getElementById('appHeader');
+      if (isCelestial) {
+        header.className = 'sticky top-0 z-30 border-b border-amber-300/60 bg-white/85 backdrop-blur-md transition-colors duration-500 text-slate-800';
+        document.getElementById('headerSubtitle').className = 'text-[11px] sm:text-xs text-amber-800/80';
+      } else {
+        header.className = 'sticky top-0 z-30 border-b border-amber-500/20 bg-slate-950/80 backdrop-blur-md transition-colors duration-500 text-slate-100';
+        document.getElementById('headerSubtitle').className = 'text-[11px] sm:text-xs text-slate-400';
+      }
+
+      const glassIds = ['rhythmBanner', 'characterCard', 'adventureLogCard', 'addTaskCard', 'taskListCard', 'gameCampCard', 'sanctumCard', 'chronicleCard'];
+      glassIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.toggle('glass-card-celestial', isCelestial);
+        el.classList.toggle('glass-card-twilight', !isCelestial);
+      });
+
+      const themeBtn = document.getElementById('btnToggleTheme');
+      if (state.isAngel || state.theme === 'celestial') {
+        themeBtn.classList.remove('hidden');
+        document.getElementById('themeLabel').textContent = isCelestial ? '星夜主題' : '聖光主題';
+      } else {
+        themeBtn.classList.add('hidden');
+      }
+
+      document.getElementById('soundIcon').textContent = state.soundEnabled ? '🔊' : '🔇';
+      document.getElementById('soundLabel').textContent = state.soundEnabled ? '音效開' : '靜音';
+
+      const backupTag = document.getElementById('sandboxBackupTag');
+      if (backupTag) {
+        backupTag.textContent = sandboxRestorePoint ? `Lv.${sandboxRestorePoint.level} 可還原` : '尚無備份';
+      }
+    }
+
+    function renderRhythmBanner() {
+      document.getElementById('statTickets').textContent = `${state.gameTickets} 張`;
+      document.getElementById('statGold').textContent = state.gold;
+      document.getElementById('statCombo').textContent = `${state.combo} 連勝`;
+      document.getElementById('tabTicketPill').textContent = state.gameTickets;
+      document.getElementById('campTicketCount').textContent = state.gameTickets;
+      document.getElementById('shopGoldCount').textContent = state.gold;
+
+      const buffBadge = document.getElementById('buffStatusBadge');
+      if (state.hasRestBuff) {
+        buffBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-500/25 text-emerald-300 border border-emerald-400/50 animate-pulse';
+        buffBadge.textContent = '✨ 精神飽滿 Buff 啟動中（下個任務 EXP +20%）';
+      } else if (state.gameTickets > 0) {
+        buffBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-500/25 text-indigo-200 border border-indigo-400/40';
+        buffBadge.textContent = `🎟️ 持有 ${state.gameTickets} 張通行證，隨時可去玩一場遊戲！`;
+      } else {
+        buffBadge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-800/80 text-slate-300 border border-slate-700';
+        buffBadge.textContent = '💡 完成 1 件任務即可贏得 1 張遊戲通行證';
+      }
+
+      const nextTask = state.tasks.find(t => !t.completed);
+      const guideEl = document.getElementById('nextActionGuideText');
+      if (nextTask) {
+        const noteText = nextTask.nextStepNote ? `（💡 接續備忘：${escapeHtml(nextTask.nextStepNote)}）` : '';
+        guideEl.innerHTML = `🎯 <strong>當前鎖定任務</strong>：${escapeHtml(nextTask.title)} <span class="text-amber-300 text-xs">${noteText}</span>`;
+      } else {
+        guideEl.innerHTML = `🎉 <strong>今日委託已全數清空！</strong> 你可以新增下一件小任務，或去休整營地享受一場遊戲！`;
+      }
+    }
+
+    function buildCharacterSvg() {
+      const isAngel = state.isAngel;
+      const wingsCount = isAngel ? 6 : (state.rebirthCount >= 2 ? 4 : (state.rebirthCount >= 1 ? 2 : 0));
+
+      const jobColors = {
+        novice:    { cloak: '#64748b', accent: '#38bdf8', weapon: 'wood' },
+        paladin:   { cloak: '#eab308', accent: '#fef08a', weapon: 'sword' },
+        archmage:  { cloak: '#8b5cf6', accent: '#c084fc', weapon: 'staff' },
+        ranger:    { cloak: '#10b981', accent: '#6ee7b7', weapon: 'bow' },
+        alchemist: { cloak: '#f97316', accent: '#fdba74', weapon: 'flask' }
+      };
+      const palette = isAngel
+        ? { cloak: '#fef9c3', accent: '#fbbf24', weapon: 'seraph' }
+        : (jobColors[state.job] || jobColors.novice);
+
+      let wingsSvg = '';
+      if (wingsCount >= 2) {
+        wingsSvg += `
+          <g class="animate-wing">
+            <path d="M95 105 Q35 60 22 95 Q48 112 88 122 Z" fill="url(#wingGrad)" opacity="0.92"/>
+            <path d="M105 105 Q165 60 178 95 Q152 112 112 122 Z" fill="url(#wingGrad)" opacity="0.92"/>
+          </g>
+        `;
+      }
+      if (wingsCount >= 4) {
+        wingsSvg += `
+          <g class="animate-wing">
+            <path d="M92 118 Q28 105 26 138 Q56 142 90 132 Z" fill="url(#wingGrad)" opacity="0.82"/>
+            <path d="M108 118 Q172 105 174 138 Q144 142 110 132 Z" fill="url(#wingGrad)" opacity="0.82"/>
+          </g>
+        `;
+      }
+      if (wingsCount >= 6) {
+        wingsSvg += `
+          <g class="animate-wing">
+            <path d="M96 92 Q52 25 32 52 Q58 76 92 102 Z" fill="url(#seraphWingGrad)" opacity="0.95"/>
+            <path d="M104 92 Q148 25 168 52 Q142 76 108 102 Z" fill="url(#seraphWingGrad)" opacity="0.95"/>
+          </g>
+        `;
+      }
+
+      const haloSvg = isAngel
+        ? `<ellipse cx="100" cy="42" rx="26" ry="7" fill="none" stroke="#fde047" stroke-width="3.5" opacity="0.95"/>`
+        : (state.level >= 10 ? `<circle cx="100" cy="95" r="56" fill="none" stroke="${palette.accent}" stroke-width="1.5" stroke-dasharray="6 5" opacity="0.55"/>` : '');
+
+      let weaponSvg = '';
+      if (palette.weapon === 'wood') {
+        weaponSvg = `<line x1="138" y1="88" x2="148" y2="142" stroke="#b45309" stroke-width="5" stroke-linecap="round"/><line x1="133" y1="126" x2="152" y2="122" stroke="#92400e" stroke-width="4" stroke-linecap="round"/>`;
+      } else if (palette.weapon === 'sword') {
+        weaponSvg = `<polygon points="145,70 150,126 140,126" fill="#fef08a"/><rect x="134" y="125" width="22" height="5" rx="2" fill="#f59e0b"/><rect x="142" y="130" width="6" height="14" fill="#78350f"/>`;
+      } else if (palette.weapon === 'staff') {
+        weaponSvg = `<line x1="145" y1="74" x2="145" y2="154" stroke="#a855f7" stroke-width="4.5" stroke-linecap="round"/><circle cx="145" cy="70" r="9" fill="#e879f9"/>`;
+      } else if (palette.weapon === 'bow') {
+        weaponSvg = `<path d="M138 74 Q165 112 138 150" fill="none" stroke="#34d399" stroke-width="4.5" stroke-linecap="round"/><line x1="138" y1="74" x2="138" y2="150" stroke="#ecfdf5" stroke-width="1.5"/>`;
+      } else if (palette.weapon === 'flask') {
+        weaponSvg = `<circle cx="145" cy="126" r="11" fill="#fb923c" stroke="#fed7aa" stroke-width="2"/><rect x="141" y="110" width="8" height="7" fill="#fde68a"/>`;
+      } else {
+        weaponSvg = `<polygon points="146,62 151,126 141,126" fill="#ffffff"/><circle cx="146" cy="62" r="7" fill="#fde047" opacity="0.85"/>`;
+      }
+
+      return `
+        <svg viewBox="0 0 200 190" class="w-full h-full drop-shadow-[0_8px_18px_rgba(251,191,36,0.28)]">
+          <defs>
+            <linearGradient id="wingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#ffffff"/>
+              <stop offset="100%" stop-color="#bae6fd"/>
+            </linearGradient>
+            <linearGradient id="seraphWingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fef08a"/>
+              <stop offset="50%" stop-color="#ffffff"/>
+              <stop offset="100%" stop-color="#f59e0b"/>
+            </linearGradient>
+          </defs>
+          ${haloSvg}
+          ${wingsSvg}
+          <!-- 披風與身軀 -->
+          <path d="M74 102 L126 102 L136 158 L64 158 Z" fill="${palette.cloak}" rx="12"/>
+          <path d="M84 104 L116 104 L120 156 L80 156 Z" fill="#1e293b" opacity="0.35"/>
+          <!-- 頭部 -->
+          <circle cx="100" cy="78" r="22" fill="#fde68a"/>
+          <!-- 髮冠與眼睛 -->
+          <path d="M78 74 Q100 50 122 74 Q112 64 100 66 Q88 64 78 74 Z" fill="${isAngel ? '#f59e0b' : '#334155'}"/>
+          <circle cx="92" cy="80" r="2.6" fill="#0f172a"/>
+          <circle cx="108" cy="80" r="2.6" fill="#0f172a"/>
+          <path d="M96 87 Q100 91 104 87" fill="none" stroke="#92400e" stroke-width="2" stroke-linecap="round"/>
+          <!-- 職業聖徽 -->
+          <circle cx="100" cy="122" r="7" fill="${palette.accent}"/>
+          ${weaponSvg}
+        </svg>
+      `;
+    }
+
+    function renderCharacterPanel() {
+      const jobObj = JOBS_DB[state.job] || JOBS_DB.novice;
+      const stageTag = document.getElementById('stageTag');
+      if (state.isAngel) {
+        stageTag.textContent = '最終階段・六翼熾天使';
+        stageTag.className = 'px-3 py-1 rounded-full text-xs font-black bg-yellow-400/25 text-yellow-300 border border-yellow-300/50';
+      } else if (state.rebirthCount > 0) {
+        stageTag.textContent = `第三階段・輪迴聖羽 (${state.rebirthCount}世)`;
+        stageTag.className = 'px-3 py-1 rounded-full text-xs font-black bg-purple-500/25 text-purple-300 border border-purple-400/40';
+      } else if (state.level >= 10) {
+        stageTag.textContent = '第二階段・天命覺醒';
+        stageTag.className = 'px-3 py-1 rounded-full text-xs font-black bg-sky-500/25 text-sky-300 border border-sky-400/40';
+      } else {
+        stageTag.textContent = '第一階段・凡塵啟程';
+        stageTag.className = 'px-3 py-1 rounded-full text-xs font-black bg-amber-500/20 text-amber-300 border border-amber-400/30';
+      }
+
+      // 三大聖羽點亮狀態
+      const featherKeys = ['valor', 'wisdom', 'compassion'];
+      featherKeys.forEach((fKey, idx) => {
+        const fEl = document.getElementById(`feather${idx + 1}`);
+        const unlocked = state.rebirthPathsUnlocked.includes(fKey) || state.rebirthCount >= (idx + 1) || state.isAngel;
+        if (unlocked) {
+          fEl.classList.remove('opacity-30');
+          fEl.classList.add('opacity-100', 'drop-shadow-[0_0_6px_rgba(251,191,36,0.9)]');
+        } else {
+          fEl.classList.add('opacity-30');
+          fEl.classList.remove('opacity-100', 'drop-shadow-[0_0_6px_rgba(251,191,36,0.9)]');
+        }
+      });
+
+      document.getElementById('characterSvgStage').innerHTML = buildCharacterSvg();
+
+      document.getElementById('jobBadge').textContent = state.isAngel
+        ? `👼 六翼熾天使 (${jobObj.name})`
+        : `${jobObj.icon} ${jobObj.name}`;
+      document.getElementById('rebirthBadge').textContent = `第 ${state.rebirthCount} 世輪迴`;
+      document.getElementById('levelDisplay').textContent = `Lv.${state.level}`;
+
+      const mult = getTotalExpMultiplier('normal');
+      document.getElementById('expMultBadge').textContent = `(經驗倍率 ${mult.toFixed(2)}x)`;
+
+      const reqExp = getExpRequiredForNextLevel(state.level);
+      const pct = state.level >= 99 ? 100 : Math.min(100, Math.round((state.exp / reqExp) * 100));
+      document.getElementById('expText').textContent = state.level >= 99
+        ? 'MAX (已達 Lv.99，可前往聖殿開啟輪迴！)'
+        : `${state.exp} / ${reqExp} EXP (${pct}%)`;
+      document.getElementById('expProgressBar').style.width = `${pct}%`;
+
+      document.getElementById('passiveTitle').textContent = `${jobObj.icon} ${jobObj.passiveName}`;
+      document.getElementById('passiveDesc').textContent = jobObj.passiveDesc;
+    }
+
+    function renderTasks() {
+      const container = document.getElementById('taskListContainer');
+      const doneCount = state.tasks.filter(t => t.completed).length;
+      document.getElementById('taskProgressCounter').textContent = `已完成 ${doneCount} / ${state.tasks.length} 件`;
+
+      if (state.tasks.length === 0) {
+        container.innerHTML = `<div class="text-center py-8 text-xs opacity-65">目前還沒有任務，在上方新增一件小事開始你的節奏吧！</div>`;
+        return;
+      }
+
+      const sorted = [...state.tasks].sort((a, b) => Number(a.completed) - Number(b.completed));
+
+      container.innerHTML = sorted.map(t => {
+        const diff = DIFFICULTY_CONFIG[t.difficulty] || DIFFICULTY_CONFIG.normal;
+        const previewExp = Math.max(1, Math.round(diff.exp * getTotalExpMultiplier(t.difficulty)));
+        return `
+          <div class="p-3.5 rounded-2xl border transition flex items-start justify-between gap-3 ${
+            t.completed
+              ? 'bg-slate-950/35 border-slate-800/60 opacity-65'
+              : 'bg-slate-950/70 border-slate-700/75 hover:border-amber-400/40'
+          }">
+            <div class="flex items-start gap-3 min-w-0 flex-1">
+              <button onclick="completeTask('${t.id}')" ${t.completed ? 'disabled' : ''}
+                title="${t.completed ? '已完成' : '點擊完成任務並領取通行證'}"
+                class="mt-0.5 w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 transition ${
+                  t.completed
+                    ? 'bg-emerald-500 border-emerald-400 text-slate-950 font-black'
+                    : 'border-amber-400/70 hover:bg-amber-400/20 text-transparent hover:text-amber-300'
+                }">
+                ✓
+              </button>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs sm:text-sm font-bold break-words ${t.completed ? 'line-through opacity-75' : ''}">
+                  ${escapeHtml(t.title)}
+                </div>
+                ${t.nextStepNote && !t.completed ? `
+                  <div class="mt-1 px-2.5 py-1 rounded-lg bg-indigo-500/15 border border-indigo-400/25 text-[11px] text-indigo-200 flex items-center gap-1.5">
+                    <span>💡</span>
+                    <span class="truncate">接續備忘：${escapeHtml(t.nextStepNote)}</span>
+                  </div>
+                ` : ''}
+                <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${diff.badgeClass}">
+                    ${diff.icon} ${diff.label}
+                  </span>
+                  <span class="text-[11px] font-bold text-amber-300">+${previewExp} EXP</span>
+                  <span class="text-[11px] text-yellow-400">+${diff.gold * (state.job === 'alchemist' ? 2 : 1)} 🪙</span>
+                  <span class="text-[11px] text-emerald-300">+1 🎟️</span>
+                  ${t.routine ? '<span class="px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 text-[10px]">🔄 每日例行</span>' : ''}
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${!t.completed ? `
+                <button onclick="completeTask('${t.id}')"
+                  class="px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 hover:bg-emerald-500/30 transition">
+                  完成
+                </button>
+              ` : ''}
+              <button onclick="deleteTask('${t.id}')" title="刪除任務"
+                class="p-1.5 rounded-xl text-xs text-slate-400 hover:text-rose-400 hover:bg-rose-950/40 transition">
+                ✕
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderSanctum() {
+      const container = document.getElementById('sanctumContentBody');
+      if (!container) return;
+
+      if (currentSanctumSubTab === 'jobs') {
+        const jobKeys = ['paladin', 'archmage', 'ranger', 'alchemist'];
+        const cards = jobKeys.map(k => {
+          const j = JOBS_DB[k];
+          const isCurrent = state.job === k;
+          const canSelect = state.level >= 10;
+          return `
+            <div class="p-4 rounded-2xl border ${isCurrent ? 'border-amber-400 bg-amber-500/15' : 'border-slate-700/70 bg-slate-950/60'} flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-center justify-between">
+                  <span class="text-2xl">${j.icon}</span>
+                  ${isCurrent ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-slate-950">目前職業</span>' : ''}
+                </div>
+                <h3 class="text-sm sm:text-base font-black text-amber-200 mt-1">${j.name}</h3>
+                <div class="text-xs font-bold text-emerald-300 mt-0.5">${j.passiveName}</div>
+                <p class="text-xs opacity-85 mt-1.5 leading-relaxed">${j.passiveDesc}</p>
+              </div>
+              <button onclick="selectJob('${k}')" ${!canSelect ? 'disabled' : ''}
+                class="w-full py-2 rounded-xl font-black text-xs transition ${
+                  !canSelect
+                    ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                    : 'bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 hover:brightness-110'
+                }">
+                ${!canSelect ? `達到 Lv.10 開放轉職 (目前 Lv.${state.level})` : (isCurrent ? '已覺醒此職業' : `轉職為「${j.name}」`)}
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        container.innerHTML = `
+          <div class="p-3 rounded-2xl bg-indigo-950/40 border border-indigo-400/25 text-xs opacity-90">
+            🌱 <strong>Lv.0 初心者</strong> 達到 <strong>Lv.10</strong> 後即可在此自由選擇或切換四大天命職業，打造最適合你日常節奏的被動加成！
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${cards}</div>
+        `;
+      } else if (currentSanctumSubTab === 'rebirth') {
+        const canRebirth = state.level >= 99 && !state.isAngel;
+        const readyForAngel = state.level >= 99 && state.rebirthCount >= 3 && !state.isAngel;
+
+        const pathsHtml = REBIRTH_PATHS.map(p => {
+          const unlocked = state.rebirthPathsUnlocked.includes(p.id);
+          return `
+            <div class="p-4 rounded-2xl border ${unlocked ? 'border-emerald-400/45 bg-emerald-950/25' : 'border-purple-400/30 bg-slate-950/60'} flex flex-col justify-between gap-2.5">
+              <div>
+                <div class="flex items-center justify-between">
+                  <span class="text-2xl">${p.featherIcon} ${p.icon}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${unlocked ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}">
+                    ${unlocked ? '已收集聖羽' : '未收集'}
+                  </span>
+                </div>
+                <h3 class="text-sm font-black text-amber-300 mt-1">${p.name}</h3>
+                <p class="text-xs opacity-85 mt-1 leading-relaxed">${p.lore}</p>
+              </div>
+              <button onclick="executeReincarnation('${p.id}')" ${!canRebirth ? 'disabled' : ''}
+                class="w-full py-2 rounded-xl font-black text-xs transition ${
+                  !canRebirth
+                    ? 'bg-slate-800 text-slate-500 cursor-not-allowed'
+                    : 'bg-gradient-to-r from-purple-500 to-amber-500 text-white hover:brightness-110'
+                }">
+                ${!canRebirth ? `需達到 Lv.99 開啟 (目前 Lv.${state.level})` : `踏入「${p.name}」輪迴`}
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        container.innerHTML = `
+          <div class="p-4 rounded-2xl bg-gradient-to-r from-purple-950/60 to-amber-950/40 border border-amber-400/35 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="text-xs space-y-1">
+              <div class="font-black text-amber-300 text-sm">👼 最終目標：六翼熾天使飛昇儀式</div>
+              <p class="opacity-90">在 Lv.99 完成 3 次輪迴集齊「🔥 赤紅、📘 湛藍、💖 翡翠」三根聖羽，並再次達到 Lv.99 即可飛昇！</p>
+            </div>
+            <button onclick="openRebirthModal()" ${!readyForAngel && !state.isAngel ? 'disabled' : ''}
+              class="px-4 py-2.5 rounded-xl font-black text-xs shrink-0 transition ${
+                state.isAngel
+                  ? 'bg-yellow-400 text-slate-950'
+                  : (readyForAngel ? 'bg-gradient-to-r from-yellow-300 to-amber-500 text-slate-950 animate-pulse' : 'bg-slate-800 text-slate-500 cursor-not-allowed')
+              }">
+              ${state.isAngel ? '✨ 已飛昇六翼熾天使' : (readyForAngel ? '👼 立即舉行飛昇儀式' : `聖羽進度 ${Math.min(3, state.rebirthCount)} / 3`)}
+            </button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">${pathsHtml}</div>
+        `;
+      } else {
+        container.innerHTML = MAIN_STORY_CHAPTERS.map(ch => {
+          const unlocked = state.level >= ch.reqLv || state.rebirthCount > 0 || state.isAngel;
+          return `
+            <div class="p-4 rounded-2xl border ${unlocked ? 'bg-slate-950/60 border-amber-400/30' : 'bg-slate-950/30 border-slate-800/70 opacity-65'}">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-black ${unlocked ? 'text-amber-300' : 'text-slate-400'}">
+                  ${unlocked ? '📖 ' + ch.title : `🔒 未解鎖章節 (需達到 Lv.${ch.reqLv})`}
+                </span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${unlocked ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}">
+                  Lv.${ch.reqLv}
+                </span>
+              </div>
+              <p class="text-xs leading-relaxed ${unlocked ? 'opacity-90' : 'opacity-50'}">
+                ${unlocked ? ch.text : '繼續保持「做一件事、玩一場遊戲」的節奏，提升等級即可揭開這段故事的篇章...'}
+              </p>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderChronicle() {
+      const entries = state.chronicle || [];
+      document.getElementById('tabChroniclePill').textContent = entries.length;
+      document.getElementById('lifeStatTasks').textContent = `${state.lifetimeTasksDone || 0} 件`;
+      document.getElementById('lifeStatExp').textContent = `${state.lifetimeExpEarned || 0} EXP`;
+      document.getElementById('lifeStatGames').textContent = `${state.lifetimeGamesPlayed || 0} 場`;
+      document.getElementById('lifeStatRebirths').textContent = `${state.rebirthCount} 世`;
+
+      const filtered = currentChronicleFilter === 'all'
+        ? entries
+        : entries.filter(item => item.category === currentChronicleFilter);
+
+      const listEl = document.getElementById('chronicleTimelineList');
+      if (!listEl) return;
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-8 text-xs opacity-65">此分類目前尚無紀錄，完成任務或遊戲後會自動永久寫入編年史！</div>`;
+        return;
+      }
+
+      const catStyles = {
+        task:      { badge: '⚔️ 任務完成', cls: 'bg-sky-500/20 text-sky-300 border-sky-400/30' },
+        game:      { badge: '🎮 遊戲休整', cls: 'bg-purple-500/20 text-purple-300 border-purple-400/30' },
+        milestone: { badge: '🌟 靈魂里程碑', cls: 'bg-amber-500/20 text-amber-300 border-amber-400/30' }
+      };
+
+      listEl.innerHTML = filtered.map(item => {
+        const st = catStyles[item.category] || catStyles.task;
+        return `
+          <div class="p-3.5 rounded-2xl bg-slate-950/60 border border-slate-700/60 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${st.cls}">${st.badge}</span>
+                <span class="text-[11px] font-mono opacity-70">${escapeHtml(item.timestamp)}</span>
+              </div>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800/90 text-amber-200/90">
+                ${escapeHtml(item.snapshot || '')}
+              </span>
+            </div>
+            <div class="text-xs sm:text-sm font-black text-amber-100">${escapeHtml(item.title)}</div>
+            ${item.detail ? `<div class="text-xs opacity-80 leading-relaxed">${escapeHtml(item.detail)}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderLogs() {
+      const list = document.getElementById('adventureLogList');
+      if (!list) return;
+      list.innerHTML = (state.logs || []).map(l => `
+        <div class="p-2 rounded-xl bg-slate-950/45 border border-slate-800/70 flex items-start gap-2">
+          <span class="text-[10px] font-mono text-amber-400/90 shrink-0 mt-0.5">[${escapeHtml(l.time)}]</span>
+          <span class="opacity-90 leading-relaxed">${escapeHtml(l.text)}</span>
+        </div>
+      `).join('');
+    }
+
+    /* ==========================================================================
+       9. 分頁切換、時光沙漏試玩、匯出匯入與自訂彈窗工具
+       ========================================================================== */
+    function switchMainTab(tab) {
+      currentMainTab = tab;
+      ['tasks', 'game', 'sanctum', 'chronicle'].forEach(t => {
+        const panel = document.getElementById(`panel${t.charAt(0).toUpperCase() + t.slice(1)}`);
+        const btn = document.getElementById(`tabBtn${t.charAt(0).toUpperCase() + t.slice(1)}`);
+        if (!panel || !btn) return;
+        if (t === tab) {
+          panel.classList.remove('hidden');
+          btn.className = 'py-2.5 px-2.5 rounded-xl text-xs font-black transition flex items-center justify-center gap-1.5 bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 shadow-md';
+        } else {
+          panel.classList.add('hidden');
+          btn.className = 'py-2.5 px-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 text-slate-300 hover:bg-slate-800/70';
+        }
+      });
+    }
+
+    function switchSanctumSubTab(sub) {
+      currentSanctumSubTab = sub;
+      ['jobs', 'rebirth', 'chapters'].forEach(s => {
+        const btn = document.getElementById(`sanctumSub${s.charAt(0).toUpperCase() + s.slice(1)}`);
+        if (!btn) return;
+        btn.className = s === sub
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-slate-950'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:bg-slate-800';
+      });
+      renderSanctum();
+    }
+
+    function setChronicleFilter(filter) {
+      currentChronicleFilter = filter;
+      ['all', 'task', 'game', 'milestone'].forEach(f => {
+        const btn = document.getElementById(`chronicleFilter${f.charAt(0).toUpperCase() + f.slice(1)}`);
+        if (!btn) return;
+        btn.className = f === filter
+          ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500 text-slate-950'
+          : 'px-2.5 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:bg-slate-800';
+      });
+      renderChronicle();
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      SoundFX.enabled = state.soundEnabled;
+      if (state.soundEnabled) SoundFX.playClick();
+      saveState();
+      applyThemeStyles();
+    }
+
+    function toggleTheme() {
+      state.theme = state.theme === 'celestial' ? 'twilight' : 'celestial';
+      saveState();
+      applyThemeStyles();
+    }
+
+    function toggleSandboxMenu(e) {
+      e.stopPropagation();
+      document.getElementById('sandboxMenu').classList.toggle('hidden');
+    }
+
+    document.addEventListener('click', (e) => {
+      const menu = document.getElementById('sandboxMenu');
+      const toggle = document.getElementById('btnSandboxToggle');
+      if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target) && !toggle.contains(e.target)) {
+        menu.classList.add('hidden');
+      }
+    });
+
+    function createSandboxBackup() {
+      document.getElementById('sandboxMenu').classList.add('hidden');
+      sandboxRestorePoint = JSON.parse(JSON.stringify(state));
+      applyThemeStyles();
+      showToast(`🛡️ 已建立「Lv.${state.level} 真實進度還原點」！現在可以放心體驗高階形態了。`, 'emerald');
+    }
+
+    function restoreSandboxBackup() {
+      document.getElementById('sandboxMenu').classList.add('hidden');
+      if (!sandboxRestorePoint) {
+        openDialog('尚無還原點備份', '請先點擊時光沙漏中的「🛡️ 建立真實進度還原點」，再進行試玩體驗喔！', '⏳');
+        return;
+      }
+      const preservedCloud = { cloudConfig: state.cloudConfig, cloudPasscode: state.cloudPasscode };
+      state = { ...JSON.parse(JSON.stringify(sandboxRestorePoint)), ...preservedCloud };
+      saveState();
+      renderAll();
+      showToast(`♻️ 已成功恢復至還原點（Lv.${state.level}）！`, 'sky');
+    }
+
+    function sandboxAddLevels(amount) {
+      document.getElementById('sandboxMenu').classList.add('hidden');
+      const wasBelow10 = state.level < 10;
+      state.level = Math.min(99, state.level + amount);
+      state.exp = 0;
+      SoundFX.playLevelUp();
+      saveState();
+      renderAll();
+      showToast(`⏳ 時光加速！等級提升至 Lv.${state.level}`, 'amber');
+      if (wasBelow10 && state.level >= 10 && state.job === 'novice') {
+        setTimeout(() => openJobModal(), 300);
+      } else if (state.level >= 99) {
+        setTimeout(() => openRebirthModal(), 300);
+      }
+    }
+
+    function sandboxReach99() {
+      document.getElementById('sandboxMenu').classList.add('hidden');
+      state.level = 99;
+      state.exp = 0;
+      if (state.job === 'novice') state.job = 'paladin';
+      SoundFX.playLevelUp();
+      saveState();
+      renderAll();
+      setTimeout(() => openRebirthModal(), 250);
+    }
+
+    function sandboxAngelForm() {
+      document.getElementById('sandboxMenu').classList.add('hidden');
+      state.level = 99;
+      state.exp = 0;
+      if (state.job === 'novice') state.job = 'paladin';
+      state.rebirthCount = Math.max(3, state.rebirthCount);
+      state.rebirthPathsUnlocked = ['valor', 'wisdom', 'compassion'];
+      state.isAngel = true;
+      state.theme = 'celestial';
+      SoundFX.playAngelAscend();
+      saveState();
+      renderAll();
+      showToast('👼 已切換至「六翼熾天使」完全體形態！', 'amber');
+    }
+
+    function sandboxAddTickets(count) {
+      document.getElementById('sandboxMenu').classList.add('hidden');
+      state.gameTickets += count;
+      saveState();
+      renderAll();
+      showToast(`🎟️ 已補充 +${count} 張遊戲通行證！`, 'emerald');
+    }
+
+    function confirmResetProgress() {
+      document.getElementById('sandboxMenu').classList.add('hidden');
+      openConfirmDialog(
+        '🗑️ 重置所有存檔進度？',
+        '這將會把角色等級重置回 Lv.0 初心者，確定要重新開始嗎？（雲端連線設定會保留）',
+        () => {
+          const preservedCloud = { cloudConfig: state.cloudConfig, cloudPasscode: state.cloudPasscode };
+          state = { ...JSON.parse(JSON.stringify(defaultState)), ...preservedCloud };
+          saveState();
+          renderAll();
+          showToast('已重置為 Lv.0 初心者初始狀態！', 'amber');
+        }
+      );
+    }
+
+    function exportSaveFile() {
+      const exportObj = { ...state };
+      delete exportObj.cloudConfig;
+      const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `angel_trial_lv${state.level}_${Date.now()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('💾 已下載 JSON 存檔備份！', 'emerald');
+    }
+
+    function triggerImportSave() {
+      document.getElementById('importFileInput').click();
+    }
+
+    function handleImportFile(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const imported = JSON.parse(e.target.result);
+          window.applyRemoteState(imported);
+          saveState();
+          showToast(`📂 成功匯入存檔（Lv.${state.level}）！`, 'emerald');
+        } catch (err) {
+          openDialog('匯入失敗', '選擇的檔案格式不正確，請確認是本遊戲匯出的 .json 存檔喔！', '⚠️');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    function openDialog(title, message, icon = '✨') {
+      document.getElementById('dialogIcon').textContent = icon;
+      document.getElementById('dialogTitle').textContent = title;
+      document.getElementById('dialogMessage').textContent = message;
+      const btns = document.getElementById('dialogButtons');
+      btns.innerHTML = `
+        <button onclick="closeModal('dialogModal')"
+          class="px-5 py-2 rounded-xl font-black text-xs bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 hover:brightness-110 transition">
+          我知道了
+        </button>
+      `;
+      document.getElementById('dialogModal').classList.remove('hidden');
+    }
+
+    function openConfirmDialog(title, message, onConfirm) {
+      document.getElementById('dialogIcon').textContent = '⚠️';
+      document.getElementById('dialogTitle').textContent = title;
+      document.getElementById('dialogMessage').textContent = message;
+      const btns = document.getElementById('dialogButtons');
+      btns.innerHTML = '';
+
+      const cancelBtn = document.createElement('button');
+      cancelBtn.className = 'px-4 py-2 rounded-xl font-bold text-xs bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+      cancelBtn.textContent = '取消';
+      cancelBtn.onclick = () => closeModal('dialogModal');
+
+      const confirmBtn = document.createElement('button');
+      confirmBtn.className = 'px-5 py-2 rounded-xl font-black text-xs bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 hover:brightness-110 transition';
+      confirmBtn.textContent = '確認執行';
+      confirmBtn.onclick = () => {
+        closeModal('dialogModal');
+        onConfirm();
+      };
+
+      btns.appendChild(cancelBtn);
+      btns.appendChild(confirmBtn);
+      document.getElementById('dialogModal').classList.remove('hidden');
+    }
+
+    function showToast(text, color = 'amber') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const colorMap = {
+        amber: 'border-amber-400/50 bg-slate-900/95 text-amber-200',
+        emerald: 'border-emerald-400/50 bg-slate-900/95 text-emerald-200',
+        sky: 'border-sky-400/50 bg-slate-900/95 text-sky-200',
+        rose: 'border-rose-400/50 bg-slate-900/95 text-rose-200'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-3 rounded-2xl border shadow-2xl text-xs font-bold backdrop-blur-md animate-pop-in ${colorMap[color] || colorMap.amber}`;
+      el.textContent = text;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.3s ease';
+        setTimeout(() => el.remove(), 320);
+      }, 3200);
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    /* ==========================================================================
+       10. Firebase 雲端同步設定、智慧正則解析與跨裝置同步控制
+       ========================================================================== */
+    function parseFirebaseConfigText(rawText) {
+      if (!rawText || !rawText.trim()) return null;
+      const trimmed = rawText.trim();
+
+      try {
+        const bundle = JSON.parse(trimmed);
+        if (bundle && bundle.firebaseConfig && bundle.firebaseConfig.apiKey) {
+          return {
+            config: bundle.firebaseConfig,
+            passcode: bundle.passcode || ''
+          };
+        }
+        if (bundle && bundle.apiKey && bundle.projectId) {
+          return { config: bundle, passcode: '' };
+        }
+      } catch (e) {
+        // 非純 JSON，繼續解析 JS 物件片段
+      }
+
+      const keys = ['apiKey', 'authDomain', 'projectId', 'storageBucket', 'messagingSenderId', 'appId', 'measurementId'];
+      const extracted = {};
+      keys.forEach(k => {
+        const regex = new RegExp(`["']?${k}["']?\\s*:\\s*["'\`]([^"'\`\\s,}]+)["'\`]`);
+        const match = trimmed.match(regex);
+        if (match && match[1]) {
+          extracted[k] = match[1].trim();
+        }
+      });
+
+      if (extracted.apiKey && extracted.projectId) {
+        return { config: extracted, passcode: '' };
+      }
+      return null;
+    }
+
+    function handleSmartConfigInput() {
+      const raw = document.getElementById('firebaseRawConfigInput').value;
+      const indicator = document.getElementById('parsedConfigIndicator');
+      const passInput = document.getElementById('adventurerPasscodeInput');
+      const parsed = parseFirebaseConfigText(raw);
+
+      if (parsed && parsed.config) {
+        indicator.textContent = `✅ 已自動識別專案：${parsed.config.projectId}`;
+        indicator.className = 'text-[11px] font-bold text-emerald-300';
+        if (parsed.passcode && !passInput.value.trim()) {
+          passInput.value = parsed.passcode;
+        }
+      } else {
+        indicator.textContent = raw.trim() ? '⚠️ 尚未偵測到完整的 apiKey 與 projectId' : '尚未貼上設定';
+        indicator.className = 'text-[11px] font-bold text-amber-400';
+      }
+    }
+
+    function generateRandomPasscode() {
+      const words = ['Angel', 'Seraph', 'Star', 'Dawn', 'Light', 'Wing'];
+      const w = words[Math.floor(Math.random() * words.length)];
+      const num = Math.floor(1000 + Math.random() * 9000);
+      document.getElementById('adventurerPasscodeInput').value = `${w}-${num}`;
+    }
+
+    function openCloudModal() {
+      const rawInput = document.getElementById('firebaseRawConfigInput');
+      const passInput = document.getElementById('adventurerPasscodeInput');
+      if (state.cloudConfig) {
+        rawInput.value = JSON.stringify(state.cloudConfig, null, 2);
+        handleSmartConfigInput();
+      }
+      if (state.cloudPasscode) {
+        passInput.value = state.cloudPasscode;
+      }
+      document.getElementById('cloudModal').classList.remove('hidden');
+    }
+
+    async function connectCloudFromModal() {
+      const raw = document.getElementById('firebaseRawConfigInput').value;
+      const parsed = parseFirebaseConfigText(raw);
+      const passcode = document.getElementById('adventurerPasscodeInput').value.trim();
+
+      if (!parsed || !parsed.config) {
+        openDialog('設定文字不完整', '請貼上包含 apiKey 與 projectId 的 Firebase 網頁設定碼喔！', '⚠️');
+        return;
+      }
+      if (!passcode) {
+        openDialog('請輸入通行碼', '請在步驟 4 輸入一個自訂的「冒險者專屬通行碼」（例如 Mars-2026），方便其他裝置辨識你的存檔！', '🔑');
+        return;
+      }
+
+      try {
+        updateCloudStatusUI('syncing');
+        await window.FirebaseBridge.connect(parsed.config, passcode, { initialMerge: true });
+        state.cloudConfig = parsed.config;
+        state.cloudPasscode = passcode;
+        saveState(true);
+        closeModal('cloudModal');
+        showToast(`☁️ 已連線至雲端！通行碼：${passcode}`, 'emerald');
+      } catch (err) {
+        openDialog('雲端連線失敗', `請檢查 Firebase 設定是否正確，以及 Firestore 是否已開啟測試模式。\n錯誤訊息：${err.message}`, '⚠️');
+      }
+    }
+
+    window.handleInitialCloudConflict = (remoteData, decisionCallback) => {
+      closeModal('cloudModal');
+      const passInput = document.getElementById('adventurerPasscodeInput');
+      const activePass = (passInput && passInput.value.trim()) || state.cloudPasscode;
+      openConfirmDialog(
+        '☁️ 發現雲端已有冒險存檔！',
+        `通行碼「${activePass}」在雲端已有紀錄（Lv.${remoteData.level}・輪迴 ${remoteData.rebirthCount || 0} 次）。\n\n點擊「載入雲端進度」將同步雲端最新進度；點擊「保留本機並覆蓋雲端」則會用目前畫面進度更新雲端。`,
+        () => decisionCallback(true)
+      );
+      const btnContainer = document.getElementById('dialogButtons');
+      if (btnContainer && btnContainer.firstChild) {
+        btnContainer.firstChild.textContent = '保留本機並覆蓋雲端';
+        btnContainer.firstChild.onclick = () => {
+          closeModal('dialogModal');
+          decisionCallback(false);
+        };
+        btnContainer.lastChild.textContent = '載入雲端進度';
+      }
+    };
+
+    function disconnectCloudSync() {
+      if (window.FirebaseBridge) window.FirebaseBridge.disconnect();
+      state.cloudConfig = null;
+      state.cloudPasscode = '';
+      updateCloudStatusUI('offline');
+      closeModal('cloudModal');
+      showToast('已斷開雲端連線，切換為本機單機模式。', 'amber');
+    }
+
+    function copyCloudSyncBundle() {
+      if (!state.cloudConfig || !state.cloudPasscode) return;
+      const bundle = JSON.stringify({
+        firebaseConfig: state.cloudConfig,
+        passcode: state.cloudPasscode
+      });
+      const tempInput = document.createElement('textarea');
+      tempInput.value = bundle;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast('📋 已複製整組連線碼！到手機或家裡電腦的「步驟 3」直接貼上即可同步！', 'emerald');
+      } catch (e) {
+        showToast('複製失敗，請手動複製設定文字。', 'rose');
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    window.updateCloudStatusUI = (status, detailMsg = '') => {
+      const badge = document.getElementById('cloudStatusBadge');
+      const dot = document.getElementById('cloudStatusDot');
+      const text = document.getElementById('cloudStatusText');
+
+      const mIcon = document.getElementById('cloudModalStatusIcon');
+      const mTitle = document.getElementById('cloudModalStatusTitle');
+      const mSub = document.getElementById('cloudModalStatusSub');
+      const copyBtn = document.getElementById('btnCopySyncBundle');
+      const discBtn = document.getElementById('btnDisconnectCloud');
+
+      if (!badge) return;
+
+      if (status === 'connected') {
+        badge.className = 'px-2.5 py-2 rounded-xl text-xs font-bold border border-emerald-400/50 bg-emerald-950/60 text-emerald-200 hover:brightness-110 transition flex items-center gap-1.5';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+        text.textContent = '🟢 雲端即時同步中';
+        if (mIcon) mIcon.textContent = '🟢';
+        if (mTitle) mTitle.textContent = `雲端即時同步中（通行碼：${state.cloudPasscode}）`;
+        if (mSub) mSub.textContent = '所有任務與等級變動都會在一秒內自動同步至其他裝置！';
+        if (copyBtn) copyBtn.classList.remove('hidden');
+        if (discBtn) discBtn.classList.remove('hidden');
+      } else if (status === 'syncing') {
+        badge.className = 'px-2.5 py-2 rounded-xl text-xs font-bold border border-sky-400/50 bg-sky-950/60 text-sky-200 transition flex items-center gap-1.5';
+        dot.className = 'w-2 h-2 rounded-full bg-sky-400 animate-ping';
+        text.textContent = '🔄 雲端同步中...';
+      } else {
+        badge.className = 'px-2.5 py-2 rounded-xl text-xs font-bold border border-amber-400/40 bg-amber-950/50 text-amber-200 hover:brightness-110 transition flex items-center gap-1.5';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        text.textContent = '🟡 單機模式';
+        if (mIcon) mIcon.textContent = '🟡';
+        if (mTitle) mTitle.textContent = '目前為單機模式';
+        if (mSub) mSub.textContent = detailMsg || '完成下方 4 步驟即可在公司電腦、家裡電腦與手機之間一秒自動同步。';
+        if (copyBtn) copyBtn.classList.add('hidden');
+        if (discBtn) discBtn.classList.add('hidden');
+      }
+    };
+
+    /* ==========================================================================
+       11. 星塵背景動畫與啟動初始化
+       ========================================================================== */
+    function initStarfield() {
+      const canvas = document.getElementById('starfieldCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      let stars = [];
+
+      function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        stars = Array.from({ length: 55 }, () => ({
+          x: Math.random() * canvas.width,
+          y: Math.random() * canvas.height,
+          r: Math.random() * 1.8 + 0.5,
+          a: Math.random(),
+          da: (Math.random() - 0.5) * 0.015
+        }));
+      }
+
+      function animate() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const isCelestial = state.theme === 'celestial';
+        stars.forEach(s => {
+          s.a += s.da;
+          if (s.a <= 0.1 || s.a >= 0.95) s.da *= -1;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fillStyle = isCelestial
+            ? `rgba(245, 158, 11, ${s.a * 0.45})`
+            : `rgba(253, 230, 138, ${s.a * 0.75})`;
+          ctx.fill();
+        });
+        requestAnimationFrame(animate);
+      }
+
+      resize();
+      window.addEventListener('resize', resize);
+      animate();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      SoundFX.enabled = state.soundEnabled;
+      initStarfield();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
