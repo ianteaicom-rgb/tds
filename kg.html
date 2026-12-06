@@ -12,15 +12,40 @@
     @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
     body {
       font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
-      background: linear-gradient(135deg, #f5f0ff 0%, #ede9fe 48%, #e9d5ff 100%);
+      background: linear-gradient(135deg, #f7f4ff 0%, #efeaff 50%, #eae0ff 100%);
       min-height: 100vh;
       color: #1e1b4b;
     }
     .glass-card {
-      background: rgba(255, 255, 255, 0.94);
+      background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(10px);
-      border: 1px solid rgba(167, 139, 250, 0.35);
-      box-shadow: 0 10px 28px -8px rgba(91, 33, 182, 0.12);
+      border: 1px solid rgba(167, 139, 250, 0.32);
+      box-shadow: 0 10px 28px -8px rgba(91, 33, 182, 0.10);
+    }
+    /* 仿截圖特別介紹白底極簡卡片 */
+    .showcase-card {
+      background: #ffffff;
+      border: 1px solid #e9e4f5;
+      border-radius: 1.25rem;
+      padding: 1.35rem 1.45rem;
+      min-height: 162px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      box-shadow: 0 4px 16px -4px rgba(109, 40, 217, 0.06);
+    }
+    .showcase-card:hover {
+      transform: translateY(-3px);
+      border-color: #c4b5fd;
+      box-shadow: 0 12px 24px -6px rgba(124, 58, 237, 0.14);
+    }
+    .showcase-num {
+      color: #8b2cf5;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
     }
     .header-gradient {
       background: linear-gradient(120deg, #4c1d95 0%, #6d28d9 52%, #9333ea 100%);
@@ -34,7 +59,7 @@
       box-shadow: 0 6px 16px -4px rgba(109, 40, 217, 0.45);
     }
     .tab-inactive {
-      background: rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.88);
       color: #4c1d95;
       border: 1px solid #ddd6fe;
     }
@@ -86,7 +111,7 @@
             </span>
           </div>
           <p class="text-xs text-purple-100/90 mt-0.5">
-            目標：進貨 1 ： 出貨 2（有效降低庫存成本）｜
+            <span id="headerRatioSummary">目標：進料 1 KG ： 銷售出貨 2 KG</span>｜
             <span>最後更新：<strong id="lastUpdatedLabel">--</strong></span>
           </p>
         </div>
@@ -95,6 +120,9 @@
       <div class="flex items-center gap-2 flex-wrap">
         <button onclick="manualRefresh()" class="btn-press px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
           🔄 同步最新
+        </button>
+        <button id="adminRatioBtn" onclick="openRatioModal()" class="hidden btn-press px-3 py-1.5 rounded-xl bg-fuchsia-400/30 hover:bg-fuchsia-400/45 border border-fuchsia-200/50 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
+          🎛️ 調整目標比例
         </button>
         <button id="adminSettingsBtn" onclick="openSettingsModal()" class="hidden btn-press px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs sm:text-sm font-bold flex items-center gap-1.5 transition">
           ⚙️ 設定／匯入
@@ -110,7 +138,7 @@
       <div class="max-w-6xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold">
         <div class="flex items-center gap-2">
           <span>👑 管理員模式已開啟</span>
-          <span class="hidden sm:inline text-amber-800 font-medium">｜輸入、修改、刪除會自動存入雲端，所有電腦與手機即時同步；機密項目與數量對外已自動隱藏。</span>
+          <span class="hidden sm:inline text-amber-800 font-medium">｜輸入、修改、調整比例皆即時存回雲端；機密項目與數量對外已自動隱藏。</span>
         </div>
         <button onclick="logoutAdmin()" class="px-2.5 py-1 rounded-lg bg-amber-900/10 hover:bg-amber-900/20 text-amber-950 text-xs font-bold transition">
           登出回檢視模式
@@ -129,17 +157,206 @@
     </div>
   </header>
 
-  <main class="max-w-6xl mx-auto px-4 mt-5 space-y-5">
-    <!-- 三大主分頁 -->
+  <main class="max-w-6xl mx-auto px-4 mt-5 space-y-6">
+    <!-- ==================== 🌟 全體特別介紹：重點數字卡片牆（仿截圖風格） ==================== -->
+    <section class="bg-white/80 backdrop-blur rounded-3xl p-5 sm:p-7 border border-purple-200/70 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-black bg-purple-100 text-purple-800">全員共識看板</span>
+            <h2 class="text-lg sm:text-xl font-black text-slate-800">降庫存每週戰績與目標特別介紹</h2>
+            <span id="showcaseStagePill" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-fuchsia-100 text-fuchsia-800 border border-fuchsia-200">第一階段：全力降庫存</span>
+          </div>
+          <p id="showcaseStageNote" class="text-xs sm:text-sm text-slate-500 mt-1">
+            目前設定「進料 1 KG ： 銷售出貨 2 KG」；未來庫存水位下降、倉庫空間變大時，將動態放寬進料與銷售比例。
+          </p>
+        </div>
+        <button id="showcaseEditRatioBtn" onclick="openRatioModal()" class="hidden btn-press px-3.5 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-black shadow transition">
+          🎛️ 切換階段／修改比例
+        </button>
+      </div>
+
+      <!-- 上排 4 張重點白卡 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- 卡 1：本週達成率 -->
+        <div class="showcase-card">
+          <div>
+            <div class="text-slate-700 text-sm font-medium">本週目標達成率</div>
+            <div class="mt-2.5 flex items-baseline gap-1.5">
+              <span id="scWeeklyPct" class="showcase-num text-4xl sm:text-5xl">0</span>
+              <span class="text-base font-bold text-slate-700">%</span>
+            </div>
+            <div id="scWeeklyDateRange" class="text-[11px] text-slate-400 font-medium mt-1.5">本週 --</div>
+          </div>
+          <div class="flex justify-end mt-2">
+            <!-- 目標靶心線條圖示 -->
+            <svg class="w-14 h-14" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="30" cy="34" r="19" fill="#FCE7F3"/>
+              <circle cx="30" cy="34" r="18" stroke="#1E1B4B" stroke-width="2.2"/>
+              <circle cx="30" cy="34" r="11" fill="#FFFFFF" stroke="#1E1B4B" stroke-width="2"/>
+              <circle cx="30" cy="34" r="4.5" fill="#9333EA"/>
+              <path d="M49 15L33 31" stroke="#1E1B4B" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M44 13L50 14L51 20L46 21L44 13Z" fill="#FDE047" stroke="#1E1B4B" stroke-width="1.8" stroke-linejoin="round"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- 卡 2：目前進料與銷售比例 -->
+        <div class="showcase-card">
+          <div>
+            <div class="text-slate-700 text-sm font-medium">目前設定進料：銷售比</div>
+            <div class="mt-2.5 flex items-baseline gap-1.5 flex-wrap">
+              <span id="scRatioMain" class="showcase-num text-4xl sm:text-5xl">1 : 2</span>
+              <span class="text-xs font-bold text-slate-600">KG</span>
+            </div>
+            <div id="scRatioDesc" class="text-[11px] text-slate-400 font-medium mt-1.5">每進 1 KG 需去化 2 KG</div>
+          </div>
+          <div class="flex justify-end mt-2">
+            <!-- 天平比例線條圖示 -->
+            <svg class="w-14 h-14" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M32 14V50" stroke="#1E1B4B" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M21 50H43" stroke="#1E1B4B" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M14 23L50 19" stroke="#1E1B4B" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M14 23L9 36H19L14 23Z" fill="#D9F99D" stroke="#1E1B4B" stroke-width="1.8" stroke-linejoin="round"/>
+              <path d="M50 19L44 33H56L50 19Z" fill="#DDD6FE" stroke="#1E1B4B" stroke-width="1.8" stroke-linejoin="round"/>
+              <circle cx="32" cy="21" r="3.5" fill="#FBBF24" stroke="#1E1B4B" stroke-width="1.8"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- 卡 3：本週出貨與排垃圾 -->
+        <div class="showcase-card">
+          <div>
+            <div class="text-slate-700 text-sm font-medium">本週去化總重量</div>
+            <div class="mt-2.5 flex items-baseline gap-1.5 flex-wrap">
+              <span id="scWeeklyOutKg" class="showcase-num text-3xl sm:text-4xl">0</span>
+              <span class="text-sm font-bold text-slate-700">KG</span>
+            </div>
+            <div id="scWeeklyInSub" class="text-[11px] text-slate-400 font-medium mt-1.5">本週進貨 0 KG</div>
+          </div>
+          <div class="flex justify-end mt-2">
+            <!-- 出貨貨車線條圖示 -->
+            <svg class="w-14 h-14" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="8" y="22" width="30" height="22" rx="3" fill="#FDE68A" stroke="#1E1B4B" stroke-width="2.2"/>
+              <path d="M38 28H49L55 36V44H38V28Z" fill="#FCA5A5" stroke="#1E1B4B" stroke-width="2.2" stroke-linejoin="round"/>
+              <circle cx="19" cy="46" r="5" fill="#FFFFFF" stroke="#1E1B4B" stroke-width="2.2"/>
+              <circle cx="46" cy="46" r="5" fill="#FFFFFF" stroke="#1E1B4B" stroke-width="2.2"/>
+              <path d="M14 29H28M14 35H24" stroke="#1E1B4B" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- 卡 4：本月目標達成率 -->
+        <div class="showcase-card">
+          <div>
+            <div class="text-slate-700 text-sm font-medium">本月目標達成率</div>
+            <div class="mt-2.5 flex items-baseline gap-1.5">
+              <span id="scMonthlyPct" class="showcase-num text-4xl sm:text-5xl">0</span>
+              <span class="text-base font-bold text-slate-700">%</span>
+            </div>
+            <div id="scMonthlySub" class="text-[11px] text-slate-400 font-medium mt-1.5">當月即時累計</div>
+          </div>
+          <div class="flex justify-end mt-2">
+            <!-- 趨勢循環水滴/進度線條圖示 -->
+            <svg class="w-14 h-14" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="32" cy="34" r="18" fill="#E0F2FE"/>
+              <path d="M16 42L26 32L34 38L47 22" stroke="#1E1B4B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M40 22H47V29" stroke="#1E1B4B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="26" cy="32" r="3" fill="#38BDF8" stroke="#1E1B4B" stroke-width="1.8"/>
+              <circle cx="34" cy="38" r="3" fill="#F472B6" stroke="#1E1B4B" stroke-width="1.8"/>
+              <circle cx="47" cy="22" r="3.5" fill="#A855F7" stroke="#1E1B4B" stroke-width="1.8"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- 下排 3 張置中重點白卡（完全比照截圖 4 + 3 排版） -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-4 lg:max-w-4xl lg:mx-auto">
+        <!-- 卡 5：累計淨釋出庫存 -->
+        <div class="showcase-card">
+          <div>
+            <div id="scNetTitle" class="text-slate-700 text-sm font-medium">累計淨降庫存量</div>
+            <div class="mt-2.5 flex items-baseline gap-1.5 flex-wrap">
+              <span id="scNetReducedKg" class="showcase-num text-3xl sm:text-4xl">0</span>
+              <span class="text-sm font-bold text-slate-700">KG</span>
+            </div>
+            <div class="text-[11px] text-slate-400 font-medium mt-1.5">釋出倉儲空間・降低壓貨成本</div>
+          </div>
+          <div class="flex justify-end mt-2">
+            <!-- 廠房倉儲線條圖示 -->
+            <svg class="w-14 h-14" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M10 30L32 16L54 30V50H10V30Z" fill="#FECDD3" stroke="#1E1B4B" stroke-width="2.2" stroke-linejoin="round"/>
+              <rect x="20" y="34" width="24" height="16" fill="#FFFFFF" stroke="#1E1B4B" stroke-width="2"/>
+              <path d="M20 40H44M20 45H44" stroke="#1E1B4B" stroke-width="1.8"/>
+              <path d="M26 24H38" stroke="#1E1B4B" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- 卡 6：歷週達標次數 -->
+        <div class="showcase-card">
+          <div>
+            <div class="text-slate-700 text-sm font-medium">歷週目標達標率</div>
+            <div class="mt-2.5 flex items-baseline gap-1.5">
+              <span id="scWeeksMetRatio" class="showcase-num text-4xl sm:text-5xl">0</span>
+              <span id="scWeeksMetUnit" class="text-sm font-bold text-slate-700">週達標</span>
+            </div>
+            <div id="scWeeksMetSub" class="text-[11px] text-slate-400 font-medium mt-1.5">共統計 0 週</div>
+          </div>
+          <div class="flex justify-end mt-2">
+            <!-- 金幣成長線條圖示 -->
+            <svg class="w-14 h-14" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <ellipse cx="22" cy="46" rx="8" ry="3.5" fill="#FACC15" stroke="#1E1B4B" stroke-width="1.8"/>
+              <ellipse cx="22" cy="41" rx="8" ry="3.5" fill="#FDE047" stroke="#1E1B4B" stroke-width="1.8"/>
+              <ellipse cx="40" cy="46" rx="8" ry="3.5" fill="#FACC15" stroke="#1E1B4B" stroke-width="1.8"/>
+              <ellipse cx="40" cy="41" rx="8" ry="3.5" fill="#FDE047" stroke="#1E1B4B" stroke-width="1.8"/>
+              <ellipse cx="40" cy="36" rx="8" ry="3.5" fill="#FDE047" stroke="#1E1B4B" stroke-width="1.8"/>
+              <path d="M16 32C24 30 33 24 41 14" stroke="#1E1B4B" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M35 14H41V20" stroke="#1E1B4B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- 卡 7：未來空間變大放寬預告 -->
+        <div class="showcase-card">
+          <div>
+            <div class="text-slate-700 text-sm font-medium">空間釋出・下階段比例</div>
+            <div class="mt-2.5 flex items-baseline gap-1.5 flex-wrap">
+              <span id="scNextRatio" class="showcase-num text-4xl sm:text-5xl">1 : 1.5</span>
+              <span class="text-xs font-bold text-slate-600">動態調整</span>
+            </div>
+            <div class="text-[11px] text-slate-400 font-medium mt-1.5">庫存降溫後自動放寬比例</div>
+          </div>
+          <div class="flex justify-end mt-2">
+            <!-- 全體協作與階段切換圖示 -->
+            <svg class="w-14 h-14" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="16" y="14" width="32" height="22" rx="3" fill="#FBCFE8" stroke="#1E1B4B" stroke-width="2.2"/>
+              <path d="M22 25L29 20L35 26L42 19" stroke="#1E1B4B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="20" cy="45" r="4" fill="#FFFFFF" stroke="#1E1B4B" stroke-width="2"/>
+              <circle cx="32" cy="45" r="4" fill="#DDD6FE" stroke="#1E1B4B" stroke-width="2"/>
+              <circle cx="44" cy="45" r="4" fill="#FFFFFF" stroke="#1E1B4B" stroke-width="2"/>
+              <path d="M14 54C14 51 17 49 20 49C23 49 26 51 26 54" stroke="#1E1B4B" stroke-width="2" stroke-linecap="round"/>
+              <path d="M26 54C26 51 29 49 32 49C35 49 38 51 38 54" stroke="#1E1B4B" stroke-width="2" stroke-linecap="round"/>
+              <path d="M38 54C38 51 41 49 44 49C47 49 50 51 50 54" stroke="#1E1B4B" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 四大主分頁（新增獨立每週達成率分頁，亦在看板區支援本週切換） -->
     <nav class="flex flex-wrap gap-2">
-      <button id="tabBtn-dashboard" onclick="switchTab('dashboard')" class="tab-active btn-press flex-1 sm:flex-none px-5 py-2.5 rounded-2xl text-sm font-black transition">
-        📊 降庫存看板與登記
+      <button id="tabBtn-dashboard" onclick="switchTab('dashboard')" class="tab-active btn-press flex-1 sm:flex-none px-4 sm:px-5 py-2.5 rounded-2xl text-sm font-black transition">
+        📊 戰情看板與登記
       </button>
-      <button id="tabBtn-ledger" onclick="switchTab('ledger')" class="tab-inactive btn-press flex-1 sm:flex-none px-5 py-2.5 rounded-2xl text-sm font-black transition">
+      <button id="tabBtn-weekly" onclick="switchTab('weekly')" class="tab-inactive btn-press flex-1 sm:flex-none px-4 sm:px-5 py-2.5 rounded-2xl text-sm font-black transition">
+        🗓️ 每週達成率總表 <span id="weeklyCountBadge" class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-purple-100 text-purple-800">0</span>
+      </button>
+      <button id="tabBtn-ledger" onclick="switchTab('ledger')" class="tab-inactive btn-press flex-1 sm:flex-none px-4 sm:px-5 py-2.5 rounded-2xl text-sm font-black transition">
         📋 流水帳明細 <span id="ledgerCountBadge" class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-purple-100 text-purple-800">0</span>
       </button>
-      <button id="tabBtn-monthly" onclick="switchTab('monthly')" class="tab-inactive btn-press flex-1 sm:flex-none px-5 py-2.5 rounded-2xl text-sm font-black transition">
-        📅 每月即時總表與結算 <span id="monthlyCountBadge" class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-purple-100 text-purple-800">0</span>
+      <button id="tabBtn-monthly" onclick="switchTab('monthly')" class="tab-inactive btn-press flex-1 sm:flex-none px-4 sm:px-5 py-2.5 rounded-2xl text-sm font-black transition">
+        📅 每月即時總表 <span id="monthlyCountBadge" class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-purple-100 text-purple-800">0</span>
       </button>
     </nav>
 
@@ -150,23 +367,23 @@
         <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
           <div>
             <div class="flex items-center gap-2 flex-wrap">
-              <h2 class="text-xl font-black text-purple-950">降庫存 1:2 戰情儀表板</h2>
-              <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800 border border-purple-200">
-                目標 進貨 1 ： 出貨 2
+              <h2 id="dashboardTitle" class="text-xl font-black text-purple-950">降庫存 1:2 戰情儀表板</h2>
+              <span id="dashboardRatioBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800 border border-purple-200">
+                目標 進料 1 ： 銷售 2
               </span>
             </div>
-            <p id="dashboardSubtitle" class="text-xs text-purple-700/80 mt-1">統計範圍：本月</p>
+            <p id="dashboardSubtitle" class="text-xs text-purple-700/80 mt-1">統計範圍：本週</p>
           </div>
-          <div class="inline-flex bg-purple-100/80 p-1 rounded-2xl border border-purple-200">
-            <button id="range-today" onclick="setRange('today', true)" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition">今日</button>
-            <button id="range-month" onclick="setRange('month', true)" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition">本月</button>
-            <button id="range-all" onclick="setRange('all', true)" class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition">全部累計</button>
+          <div class="inline-flex bg-purple-100/80 p-1 rounded-2xl border border-purple-200 flex-wrap">
+            <button id="range-today" onclick="setRange('today', true)" class="px-3 py-1.5 rounded-xl text-xs font-bold transition">今日</button>
+            <button id="range-week" onclick="setRange('week', true)" class="px-3 py-1.5 rounded-xl text-xs font-bold transition">本週</button>
+            <button id="range-month" onclick="setRange('month', true)" class="px-3 py-1.5 rounded-xl text-xs font-bold transition">本月</button>
+            <button id="range-all" onclick="setRange('all', true)" class="px-3 py-1.5 rounded-xl text-xs font-bold transition">全部累計</button>
           </div>
         </div>
 
         <!-- 四大指標卡 -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <!-- 1. 進貨數量 -->
           <div class="rounded-2xl p-4 bg-gradient-to-br from-emerald-50 to-green-50 border-2 border-emerald-200">
             <div class="flex items-center justify-between">
               <span class="text-sm font-bold text-emerald-900">📦 進貨數量</span>
@@ -176,10 +393,9 @@
               <span id="kpiInKg" class="text-3xl font-black text-emerald-700">0</span>
               <span class="text-sm font-bold text-emerald-700">KG</span>
             </div>
-            <p id="kpiInHint" class="text-xs text-emerald-800/80 mt-1.5">達 1:2 需出貨+排垃圾 0 KG</p>
+            <p id="kpiInHint" class="text-xs text-emerald-800/80 mt-1.5">達標需出貨+排垃圾 0 KG</p>
           </div>
 
-          <!-- 2. 出貨數量（含排除垃圾） -->
           <div class="rounded-2xl p-4 bg-gradient-to-br from-sky-50 to-blue-50 border-2 border-blue-200">
             <div class="flex items-center justify-between">
               <span class="text-sm font-bold text-blue-900">🚚 出貨數量（含排垃圾）</span>
@@ -192,7 +408,6 @@
             <p id="kpiOutBreakdown" class="text-xs text-blue-800/80 mt-1.5">出貨 0 + 排除垃圾 0 KG</p>
           </div>
 
-          <!-- 3. 進貨 - 出貨 = 結果 -->
           <div id="kpiNetCard" class="rounded-2xl p-4 bg-gradient-to-br from-emerald-50 to-teal-50 border-2 border-teal-200">
             <div class="flex items-center justify-between">
               <span class="text-sm font-bold text-teal-900">⚖️ 進貨 − 出貨 ＝ 結果</span>
@@ -205,7 +420,6 @@
             <p id="kpiNetFormula" class="text-xs text-teal-800/85 mt-1.5">0 − 0 ＝ 持平</p>
           </div>
 
-          <!-- 4. 目前進貨 : 出貨比 -->
           <div id="kpiRatioCard" class="rounded-2xl p-4 bg-gradient-to-br from-amber-50 to-yellow-50 border-2 border-amber-200">
             <div class="flex items-center justify-between">
               <span class="text-sm font-bold text-amber-900">🔥 目前進貨 : 出貨比</span>
@@ -218,27 +432,27 @@
           </div>
         </div>
 
-        <!-- 1:2 目標達成進度條 -->
+        <!-- 動態比例目標達成進度條 -->
         <div class="mt-5 p-4 rounded-2xl bg-purple-50/80 border border-purple-200/80">
           <div class="flex items-center justify-between gap-2 mb-2">
             <div class="flex items-center gap-2 flex-wrap">
-              <span class="text-sm font-black text-purple-950">進貨 1 ： 出貨 2 目標達成進度</span>
+              <span id="progressTitleLabel" class="text-sm font-black text-purple-950">進料 1 ： 銷售 2 目標達成進度</span>
               <span id="progressStatusPill" class="text-xs font-black px-2.5 py-0.5 rounded-full bg-purple-200 text-purple-900">衝刺中</span>
             </div>
             <span id="progressPctText" class="text-base font-black text-purple-700">0%</span>
           </div>
           <div class="relative w-full h-4 bg-purple-200/70 rounded-full overflow-hidden">
             <div id="progressBarFill" class="h-full rounded-full bg-gradient-to-r from-violet-600 via-purple-600 to-fuchsia-500 transition-all duration-500" style="width: 0%"></div>
-            <div class="absolute top-0 bottom-0 left-1/2 w-0.5 bg-white/90 shadow" title="1:1 打平線"></div>
+            <div class="absolute top-0 bottom-0 left-1/2 w-0.5 bg-white/90 shadow" title="50% 進度標線"></div>
           </div>
           <div class="flex justify-between text-[11px] font-bold text-purple-700/80 mt-1.5">
             <span>0% 起點</span>
-            <span>50%（1:1 庫存打平）</span>
-            <span>100%（1:2 達標降成本 🎯）</span>
+            <span>50% 半程</span>
+            <span id="progressGoalMark">100%（達標 1 : 2 🎯）</span>
           </div>
         </div>
 
-        <!-- 新增功能 3：本月倒數天數與每日平均目標衝刺條 -->
+        <!-- 本月倒數天數與每日目標衝刺條 -->
         <div id="monthCountdownBox" class="mt-4 p-4 rounded-2xl bg-gradient-to-r from-violet-900 via-purple-800 to-fuchsia-800 text-white shadow-md flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-3">
             <div class="w-11 h-11 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center text-2xl shrink-0">⏳</div>
@@ -252,40 +466,40 @@
           </div>
           <div class="flex items-center gap-2 shrink-0">
             <button id="jumpToMonthBtn" onclick="setRange('month', true)" class="hidden btn-press px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 border border-white/30 text-xs font-black transition">
-              👉 切看本月明細
+              👉 切看本月
             </button>
-            <button onclick="switchTab('monthly')" class="btn-press px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-purple-950 text-xs font-black shadow transition">
-              📅 看各月總表
+            <button onclick="switchTab('weekly')" class="btn-press px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-purple-950 text-xs font-black shadow transition">
+              🗓️ 看每週達成率
             </button>
           </div>
         </div>
       </div>
 
-      <!-- 新增功能 2：當下待加強弱點料別提醒區 -->
+      <!-- 當下待加強弱點料別提醒區 -->
       <div id="weaknessSection" class="glass-card rounded-3xl p-5 sm:p-6 border-2 border-rose-200/80">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div>
             <div class="flex items-center gap-2 flex-wrap">
               <h3 class="text-lg font-black text-purple-950">⚠️ 待加強弱點提醒（優先催出貨／緩進貨）</h3>
-              <span id="weaknessScopeBadge" class="text-xs font-black px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800">本月即時</span>
+              <span id="weaknessScopeBadge" class="text-xs font-black px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800">即時監控</span>
             </div>
-            <p id="weaknessSubtitle" class="text-xs text-purple-700/80 mt-0.5">自動抓出目前「進多出少」或「還沒達到 1:2」的料別，方便當下立刻調整排程。</p>
+            <p class="text-xs text-purple-700/80 mt-0.5">依目前設定的目標比例，自動抓出尚未達標或庫存淨增加的料別。</p>
           </div>
         </div>
         <div id="weaknessCardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
       </div>
 
-      <!-- 未登入管理員時的簡潔提示卡 -->
+      <!-- 未登入管理員時的提示卡 -->
       <div id="guestPromptCard" class="glass-card rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 border-2 border-purple-300/70 bg-gradient-to-r from-purple-50 via-white to-fuchsia-50">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center text-xl">✍️</div>
           <div>
-            <p class="font-black text-purple-950 text-sm sm:text-base">要新增或修改進貨／出貨紀錄嗎？</p>
-            <p class="text-xs text-purple-700/85">登入管理員後立即展開大按鈕輸入區，存檔自動同步全公司電腦與手機。</p>
+            <p class="font-black text-purple-950 text-sm sm:text-base">要輸入進貨／出貨，或調整目標比例嗎？</p>
+            <p class="text-xs text-purple-700/85">登入管理員後可立即記帳、修改紀錄，並隨庫存水位彈性調整進料與銷售比例。</p>
           </div>
         </div>
         <button onclick="openLoginModal()" class="btn-press px-4 py-2.5 rounded-2xl bg-gradient-to-r from-purple-700 to-violet-600 hover:from-purple-800 hover:to-violet-700 text-white text-sm font-black shadow-md transition">
-          🔓 管理員登入輸入資料
+          🔓 管理員登入
         </button>
       </div>
 
@@ -344,7 +558,6 @@
 
         <!-- 步驟 3：三大操作卡片 -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <!-- 進貨卡 -->
           <div class="rounded-2xl p-4 bg-emerald-50/90 border-2 border-emerald-200 flex flex-col justify-between gap-3">
             <div>
               <div class="flex items-center justify-between mb-2">
@@ -368,7 +581,6 @@
             </div>
           </div>
 
-          <!-- 出貨卡 -->
           <div class="rounded-2xl p-4 bg-sky-50/90 border-2 border-blue-200 flex flex-col justify-between gap-3">
             <div>
               <div class="flex items-center justify-between mb-2">
@@ -392,7 +604,6 @@
             </div>
           </div>
 
-          <!-- 排除垃圾卡 -->
           <div class="rounded-2xl p-4 bg-orange-50/90 border-2 border-orange-200 flex flex-col justify-between gap-3">
             <div>
               <div class="flex items-center justify-between mb-2">
@@ -425,7 +636,7 @@
             <h3 class="text-lg font-black text-purple-950">🏆 各料別降庫存戰績排行</h3>
             <p class="text-xs text-purple-700/80">依「出貨＋排除垃圾」總去化公斤數排序，一眼看清主力去化料別</p>
           </div>
-          <span id="rankingScopeBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-purple-100 text-purple-800">本月統計</span>
+          <span id="rankingScopeBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-purple-100 text-purple-800">本週統計</span>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
@@ -436,7 +647,7 @@
                 <th class="py-2.5 px-3 text-right">出貨 (KG)</th>
                 <th class="py-2.5 px-3 text-right">排除垃圾 (KG)</th>
                 <th class="py-2.5 px-3 text-right">進貨 − 出貨</th>
-                <th class="py-2.5 px-3 text-center rounded-tr-xl">去化狀態</th>
+                <th class="py-2.5 px-3 text-center rounded-tr-xl">達標狀態</th>
               </tr>
             </thead>
             <tbody id="rankingTableBody" class="divide-y divide-purple-100"></tbody>
@@ -445,7 +656,41 @@
       </div>
     </section>
 
-    <!-- ==================== 分頁 2：流水帳明細 ==================== -->
+    <!-- ==================== 分頁 2：每週達成率總表 ==================== -->
+    <section id="tab-weekly" class="hidden space-y-5">
+      <div class="glass-card rounded-3xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-lg font-black text-purple-950">🗓️ 每週降庫存達成率總表（週一～週日）</h2>
+            <p id="weeklySubtitle" class="text-xs text-purple-700/80 mt-0.5">系統自動依每週一至週日彙整進貨、出貨與達成率，全體一眼掌握每週進步幅度。</p>
+          </div>
+          <button onclick="exportWeeklyCSV()" class="btn-press px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-black shadow transition">
+            📥 匯出每週達成率 (.csv)
+          </button>
+        </div>
+
+        <div id="weeklySummaryStrip" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5"></div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="border-b-2 border-purple-200 text-purple-900 bg-purple-50/90 text-xs">
+                <th class="py-2.5 px-3 text-left rounded-tl-xl">週期（週一～週日）</th>
+                <th class="py-2.5 px-3 text-right">進貨 (KG)</th>
+                <th class="py-2.5 px-3 text-right">出貨含垃圾 (KG)</th>
+                <th class="py-2.5 px-3 text-right">進貨 − 出貨</th>
+                <th class="py-2.5 px-3 text-center">實際比例</th>
+                <th class="py-2.5 px-3 text-left min-w-[160px]">每週達成率</th>
+                <th class="py-2.5 px-3 text-center rounded-tr-xl">主力料別</th>
+              </tr>
+            </thead>
+            <tbody id="weeklyTableBody" class="divide-y divide-purple-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁 3：流水帳明細 ==================== -->
     <section id="tab-ledger" class="hidden space-y-4">
       <div class="glass-card rounded-3xl p-5 sm:p-6">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -476,7 +721,6 @@
           </div>
         </div>
 
-        <!-- 明細表格 -->
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
             <thead>
@@ -488,23 +732,21 @@
       </div>
     </section>
 
-    <!-- ==================== 分頁 3：每月即時總表與結算存檔 ==================== -->
+    <!-- ==================== 分頁 4：每月即時總表與結算存檔 ==================== -->
     <section id="tab-monthly" class="hidden space-y-5">
       <div class="glass-card rounded-3xl p-5 sm:p-6">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h2 class="text-lg font-black text-purple-950">📅 每月即時總表與結算存檔</h2>
-            <p class="text-xs text-purple-700/80 mt-0.5">不用等到月底！只要有記帳就會自動顯示各月即時累計、1:2 進度與弱點料別；月底再按結算封存即可。</p>
+            <p class="text-xs text-purple-700/80 mt-0.5">不用等到月底！只要有記帳就會自動顯示各月即時累計、達標進度與弱點料別；月底再按結算封存即可。</p>
           </div>
           <button onclick="exportSettlementCSV()" class="btn-press px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-black shadow transition">
             📥 匯出每月總表 (.csv)
           </button>
         </div>
 
-        <!-- 跨月總覽小卡片 -->
         <div id="monthlySummaryStrip" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5"></div>
 
-        <!-- 新增功能 1：自動即時顯示的各月總表（進行中 + 已結算整合） -->
         <div class="overflow-x-auto mb-6">
           <table class="w-full text-sm">
             <thead>
@@ -524,7 +766,6 @@
           </table>
         </div>
 
-        <!-- 管理員月底正式封存操作區 -->
         <div id="monthlyAdminBox" class="hidden p-4 rounded-2xl bg-gradient-to-br from-purple-50 to-fuchsia-50 border-2 border-purple-200">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div>
@@ -550,11 +791,80 @@
     </section>
   </main>
 
+  <!-- ==================== 彈窗：動態比例與階段設定 ==================== -->
+  <div id="ratioModal" class="hidden fixed inset-0 z-50 bg-purple-950/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-purple-200 max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-black text-purple-950">🎛️ 動態比例與階段調整</h3>
+          <p class="text-xs text-purple-700/80">當未來庫存降低或倉庫空間變大時，可隨時調整進料與銷售比例並即時同步給全體。</p>
+        </div>
+        <button onclick="closeModal('ratioModal')" class="text-purple-400 hover:text-purple-700 text-xl font-bold">✕</button>
+      </div>
+
+      <!-- 一鍵切換常用階段 -->
+      <div>
+        <span class="block text-xs font-black text-purple-900 mb-2">快速切換階段（點一下自動套用數字）：</span>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="applyRatioPreset(1, 2, '第一階段：全力降庫存', '1 : 1.5', '目前全力去化降成本，待庫存降低與空間釋出後將放寬比例')" class="btn-press text-left p-2.5 rounded-xl border-2 border-purple-200 hover:border-purple-500 bg-purple-50/70 transition">
+            <div class="text-xs font-black text-purple-950">🔥 全力降庫存</div>
+            <div class="text-[11px] font-bold text-purple-700 mt-0.5">進料 1 KG : 銷售 2 KG</div>
+          </button>
+          <button type="button" onclick="applyRatioPreset(1, 1.5, '第二階段：庫存減壓期', '1 : 1', '庫存已有顯著下降，調整為溫和去化比例')" class="btn-press text-left p-2.5 rounded-xl border-2 border-purple-200 hover:border-purple-500 bg-sky-50/70 transition">
+            <div class="text-xs font-black text-blue-950">⚖️ 庫存減壓期</div>
+            <div class="text-[11px] font-bold text-blue-700 mt-0.5">進料 1 KG : 銷售 1.5 KG</div>
+          </button>
+          <button type="button" onclick="applyRatioPreset(1, 1, '第三階段：穩定平衡期', '2 : 1', '庫存與空間已達健康水位，維持進出平衡運作')" class="btn-press text-left p-2.5 rounded-xl border-2 border-purple-200 hover:border-purple-500 bg-emerald-50/70 transition">
+            <div class="text-xs font-black text-emerald-950">🌿 穩定平衡期</div>
+            <div class="text-[11px] font-bold text-emerald-700 mt-0.5">進料 1 KG : 銷售 1 KG</div>
+          </button>
+          <button type="button" onclick="applyRatioPreset(2, 1, '第四階段：空間充裕備貨', '依旺季調整', '倉庫空間充裕，放寬進料以備貨接單')" class="btn-press text-left p-2.5 rounded-xl border-2 border-purple-200 hover:border-purple-500 bg-amber-50/70 transition">
+            <div class="text-xs font-black text-amber-950">📦 空間充裕備貨</div>
+            <div class="text-[11px] font-bold text-amber-700 mt-0.5">進料 2 KG : 銷售 1 KG</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 自訂精細數值 -->
+      <div class="p-4 rounded-2xl bg-purple-50/80 border border-purple-200 space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-black text-purple-900 mb-1">進料比例 (KG)</label>
+            <input type="number" id="cfgInRatio" min="0.1" step="0.1" class="w-full px-3 py-2 rounded-xl border border-purple-300 bg-white text-lg font-black text-emerald-700" />
+          </div>
+          <div>
+            <label class="block text-xs font-black text-purple-900 mb-1">銷售／出貨比例 (KG)</label>
+            <input type="number" id="cfgOutRatio" min="0.1" step="0.1" class="w-full px-3 py-2 rounded-xl border border-purple-300 bg-white text-lg font-black text-purple-700" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-purple-900 mb-1">目前階段名稱</label>
+            <input type="text" id="cfgStageName" placeholder="例如：第一階段：全力降庫存" class="w-full px-3 py-2 rounded-xl border border-purple-300 bg-white text-xs font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-purple-900 mb-1">下階段預告比例（顯示在卡片7）</label>
+            <input type="text" id="cfgNextStageRatio" placeholder="例如：1 : 1.5" class="w-full px-3 py-2 rounded-xl border border-purple-300 bg-white text-xs font-bold" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-purple-900 mb-1">對全體同仁的公告說明</label>
+          <input type="text" id="cfgStageNote" placeholder="例如：未來庫存水位下降、倉庫空間變大時，將動態放寬比例" class="w-full px-3 py-2 rounded-xl border border-purple-300 bg-white text-xs font-medium" />
+        </div>
+      </div>
+
+      <div class="flex gap-2">
+        <button onclick="closeModal('ratioModal')" class="flex-1 py-2.5 rounded-xl bg-purple-100 text-purple-900 font-bold text-sm">取消</button>
+        <button onclick="saveRatioConfig()" class="flex-1 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-black text-sm shadow">💾 儲存並全體同步</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== 彈窗：管理員登入 ==================== -->
   <div id="loginModal" class="hidden fixed inset-0 z-50 bg-purple-950/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-purple-200">
       <h3 class="text-lg font-black text-purple-950 mb-1">🔒 管理員登入</h3>
-      <p class="text-xs text-purple-700/80 mb-4">請輸入管理員密碼以解鎖輸入、修改與機密細項檢視（預設 8888）。</p>
+      <p class="text-xs text-purple-700/80 mb-4">請輸入管理員密碼以解鎖輸入、比例調整與機密細項檢視（預設 8888）。</p>
       <input type="password" id="loginPinInput" placeholder="請輸入密碼" onkeydown="if(event.key==='Enter') submitLogin()"
         class="w-full px-4 py-3 rounded-2xl border-2 border-purple-300 text-center text-xl font-black tracking-widest focus:outline-none focus:ring-2 focus:ring-purple-600 mb-4" />
       <div class="flex gap-2">
@@ -651,7 +961,14 @@
         <button onclick="closeModal('settingsModal')" class="text-purple-400 hover:text-purple-700 text-xl font-bold">✕</button>
       </div>
 
-      <!-- 雲端同步狀態 -->
+      <div class="p-4 rounded-2xl bg-fuchsia-50 border border-fuchsia-200">
+        <h4 class="font-black text-fuchsia-950 text-sm mb-1">🎛️ 進料與銷售目標比例</h4>
+        <p class="text-xs text-fuchsia-800 mb-2.5">未來庫存下降或空間變大時，可隨時調整進料與銷售比例並更新全體公告卡片。</p>
+        <button onclick="closeModal('settingsModal'); openRatioModal();" class="px-4 py-2 rounded-xl bg-fuchsia-700 hover:bg-fuchsia-800 text-white text-xs font-black shadow">
+          🎛️ 開啟比例與階段設定
+        </button>
+      </div>
+
       <div class="p-4 rounded-2xl bg-purple-50 border border-purple-200">
         <h4 class="font-black text-purple-950 text-sm mb-1">☁️ 雲端倉庫狀態</h4>
         <p id="settingsCloudDetail" class="text-xs text-purple-800 mb-2.5">已自動連線雲端倉庫，所有修改都會即時同步到公司筆電、家裡筆電與手機。</p>
@@ -665,7 +982,6 @@
         </div>
       </div>
 
-      <!-- 匯入 Excel (kg.xlsx) -->
       <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200">
         <h4 class="font-black text-emerald-950 text-sm mb-1">📊 直接匯入 Excel（kg.xlsx）</h4>
         <p class="text-xs text-emerald-800 mb-3">可直接選取您的 <code>kg.xlsx</code> 檔案，自動讀取「每日流水帳」與「人員名單」並同步寫入雲端。</p>
@@ -675,7 +991,6 @@
         </button>
       </div>
 
-      <!-- 修改管理員密碼 -->
       <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200">
         <h4 class="font-black text-amber-950 text-sm mb-2">🔑 修改管理員密碼</h4>
         <div class="flex gap-2">
@@ -684,7 +999,6 @@
         </div>
       </div>
 
-      <!-- 完整備份檔 (.json) -->
       <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
         <h4 class="font-black text-slate-900 text-sm mb-2">💾 完整備份與還原 (.json)</h4>
         <div class="flex flex-wrap gap-2">
@@ -724,7 +1038,7 @@ service cloud.firestore {
   <!-- 底部浮動提示 -->
   <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl bg-purple-950 text-white text-sm font-bold shadow-2xl toast-anim"></div>
 
-  <!-- 預設資料（從 kg.xlsx 完整匯入） -->
+  <!-- 預設資料 -->
   <script id="defaultLedgerSeed" type="application/json">
 {
   "materials": [
@@ -828,7 +1142,14 @@ service cloud.firestore {
   ],
   "settlements": [],
   "adminPin": "8888",
-  "updatedAt": "2026-11-29 14:15"
+  "updatedAt": "2026-12-06 19:57",
+  "ratioConfig": {
+    "inRatio": 1,
+    "outRatio": 2,
+    "stageName": "第一階段：全力降庫存",
+    "nextStageRatio": "1 : 1.5",
+    "stageNote": "未來庫存水位下降、倉庫空間變大時，將動態放寬進料與銷售比例"
+  }
 }
   </script>
 
@@ -847,16 +1168,47 @@ service cloud.firestore {
     const DOC_ID = "main";
     const LOCAL_CACHE_KEY = "ianteai_kg_ledger_cache_v1";
 
+    const DEFAULT_RATIO_CONFIG = {
+      inRatio: 1,
+      outRatio: 2,
+      stageName: "第一階段：全力降庫存",
+      nextStageRatio: "1 : 1.5",
+      stageNote: "未來庫存水位下降、倉庫空間變大時，將動態放寬進料與銷售比例"
+    };
+
     // ==================== 應用程式狀態 ====================
     let db = null;
     let cloudUnsubscribe = null;
     let cloudConnected = false;
     let isAdmin = false;
-    let activeTab = "month";
+    let activeTab = "dashboard";
     let activeRange = "month";
     let userPickedRange = false;
     let selectedMaterial = "";
     let state = loadInitialState();
+
+    function normalizeRatioConfig(cfg) {
+      const base = cfg || {};
+      const inR = parseFloat(base.inRatio);
+      const outR = parseFloat(base.outRatio);
+      return {
+        inRatio: inR > 0 ? inR : DEFAULT_RATIO_CONFIG.inRatio,
+        outRatio: outR > 0 ? outR : DEFAULT_RATIO_CONFIG.outRatio,
+        stageName: base.stageName || DEFAULT_RATIO_CONFIG.stageName,
+        nextStageRatio: base.nextStageRatio || DEFAULT_RATIO_CONFIG.nextStageRatio,
+        stageNote: base.stageNote || DEFAULT_RATIO_CONFIG.stageNote
+      };
+    }
+
+    function getTargetMultiplier() {
+      const cfg = normalizeRatioConfig(state.ratioConfig);
+      return cfg.outRatio / cfg.inRatio;
+    }
+
+    function getRatioShortText() {
+      const cfg = normalizeRatioConfig(state.ratioConfig);
+      return `${cfg.inRatio} : ${cfg.outRatio}`;
+    }
 
     function loadInitialState() {
       const seedEl = document.getElementById("defaultLedgerSeed");
@@ -866,10 +1218,12 @@ service cloud.firestore {
         if (cached) {
           const parsed = JSON.parse(cached);
           if (parsed && Array.isArray(parsed.records) && Array.isArray(parsed.materials)) {
+            parsed.ratioConfig = normalizeRatioConfig(parsed.ratioConfig);
             return parsed;
           }
         }
       } catch (e) {}
+      seed.ratioConfig = normalizeRatioConfig(seed.ratioConfig);
       return seed;
     }
 
@@ -895,10 +1249,31 @@ service cloud.firestore {
       return todayStr().slice(0, 7);
     }
 
+    // 計算某日期所屬的「週一～週日」區間
+    function getWeekBounds(dateStr) {
+      const parts = String(dateStr || todayStr()).split("-").map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return null;
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      const day = d.getDay(); // 0=Sun, 1=Mon, ...
+      const diffToMon = day === 0 ? -6 : 1 - day;
+      const mon = new Date(d);
+      mon.setDate(d.getDate() + diffToMon);
+      const sun = new Date(mon);
+      sun.setDate(mon.getDate() + 6);
+      const fmt = dt => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+      const fmtShort = dt => `${String(dt.getMonth() + 1).padStart(2, "0")}/${String(dt.getDate()).padStart(2, "0")}`;
+      return {
+        key: fmt(mon),
+        start: fmt(mon),
+        end: fmt(sun),
+        label: `${fmtShort(mon)} ~ ${fmtShort(sun)}`
+      };
+    }
+
     function getRemainingDaysInCurrentMonth() {
       const d = new Date();
       const lastDay = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-      return Math.max(1, lastDay - d.getDate() + 1); // 含今天剩幾天，月底當天為 1 天
+      return Math.max(1, lastDay - d.getDate() + 1);
     }
 
     function fmtNum(n) {
@@ -925,9 +1300,15 @@ service cloud.firestore {
 
     function pickSmartDefaultRange() {
       if (userPickedRange) return;
+      const wk = getWeekBounds(todayStr());
+      const hasWeek = wk && state.records.some(r => r.date >= wk.start && r.date <= wk.end);
+      if (hasWeek) {
+        activeRange = "week";
+        return;
+      }
       const m = currentMonthStr();
-      const hasCurrentMonth = state.records.some(r => (r.date || "").startsWith(m));
-      activeRange = hasCurrentMonth ? "month" : "all";
+      const hasMonth = state.records.some(r => (r.date || "").startsWith(m));
+      activeRange = hasMonth ? "month" : "all";
     }
 
     // ==================== 雲端即時同步 ====================
@@ -944,7 +1325,7 @@ service cloud.firestore {
         badge.className = "inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-100 border border-emerald-300/40";
         dot.className = "w-2 h-2 rounded-full bg-emerald-300";
         errBanner.classList.add("hidden");
-        if (detail) detail.textContent = "🟢 已連線雲端倉庫，所有修改自動即時同步。";
+        if (detail) detail.textContent = "🟢 已連線雲端倉庫，所有修改與比例設定自動即時同步。";
       } else if (mode === "syncing") {
         badge.className = "inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-400/20 text-amber-100 border border-amber-300/40";
         dot.className = "w-2 h-2 rounded-full bg-amber-300 animate-pulse";
@@ -987,6 +1368,7 @@ service cloud.firestore {
                 materials: remote.materials.length ? remote.materials : state.materials,
                 records: remote.records,
                 settlements: Array.isArray(remote.settlements) ? remote.settlements : [],
+                ratioConfig: normalizeRatioConfig(remote.ratioConfig || state.ratioConfig),
                 adminPin: remote.adminPin || "8888",
                 updatedAt: remote.updatedAt || formatNow()
               };
@@ -1053,18 +1435,62 @@ service cloud.firestore {
       persistState("已將目前帳本同步存入雲端");
     }
 
-    // ==================== 統計核心計算 ====================
+    // ==================== 動態比例設定彈窗 ====================
+    function openRatioModal() {
+      if (!isAdmin) {
+        openLoginModal();
+        return;
+      }
+      const cfg = normalizeRatioConfig(state.ratioConfig);
+      document.getElementById("cfgInRatio").value = cfg.inRatio;
+      document.getElementById("cfgOutRatio").value = cfg.outRatio;
+      document.getElementById("cfgStageName").value = cfg.stageName;
+      document.getElementById("cfgNextStageRatio").value = cfg.nextStageRatio;
+      document.getElementById("cfgStageNote").value = cfg.stageNote;
+      document.getElementById("ratioModal").classList.remove("hidden");
+    }
+
+    function applyRatioPreset(inR, outR, stageName, nextRatio, note) {
+      document.getElementById("cfgInRatio").value = inR;
+      document.getElementById("cfgOutRatio").value = outR;
+      document.getElementById("cfgStageName").value = stageName;
+      document.getElementById("cfgNextStageRatio").value = nextRatio;
+      document.getElementById("cfgStageNote").value = note;
+    }
+
+    function saveRatioConfig() {
+      const inR = parseFloat(document.getElementById("cfgInRatio").value);
+      const outR = parseFloat(document.getElementById("cfgOutRatio").value);
+      if (!inR || inR <= 0 || !outR || outR <= 0) {
+        showToast("⚠️ 進料比例與銷售比例必須都大於 0");
+        return;
+      }
+      state.ratioConfig = {
+        inRatio: Math.round(inR * 100) / 100,
+        outRatio: Math.round(outR * 100) / 100,
+        stageName: document.getElementById("cfgStageName").value.trim() || "自訂階段",
+        nextStageRatio: document.getElementById("cfgNextStageRatio").value.trim() || "依空間動態調整",
+        stageNote: document.getElementById("cfgStageNote").value.trim() || "依庫存水位與倉庫空間彈性調整比例"
+      };
+      closeModal("ratioModal");
+      persistState(`目標比例已更新為「進料 ${state.ratioConfig.inRatio} : 銷售 ${state.ratioConfig.outRatio}」`);
+    }
+
+    // ==================== 統計核心計算（全面支援動態比例） ====================
     function getFilteredRecords(range) {
       const t = todayStr();
       const m = currentMonthStr();
+      const wk = getWeekBounds(t);
       return state.records.filter(r => {
         if (range === "today") return r.date === t;
+        if (range === "week") return wk && r.date >= wk.start && r.date <= wk.end;
         if (range === "month") return (r.date || "").startsWith(m);
         return true;
       });
     }
 
     function computeStats(range) {
+      const mult = getTargetMultiplier();
       const recs = getFilteredRecords(range);
       let inKg = 0, outKg = 0, trashKg = 0;
       const byMat = {};
@@ -1102,19 +1528,19 @@ service cloud.firestore {
 
       const outTotalKg = outKg + trashKg;
       const netKg = inKg - outTotalKg;
-      const targetOut = Math.max(0, inKg * 2);
-      const ratio = inKg > 0 ? (outTotalKg / inKg) : (outTotalKg > 0 ? 2 : 0);
+      const targetOut = Math.max(0, inKg * mult);
+      const ratio = inKg > 0 ? (outTotalKg / inKg) : (outTotalKg > 0 ? mult : 0);
       const gapToTarget = Math.max(0, targetOut - outTotalKg);
-      const pct = targetOut > 0 ? Math.min(100, Math.max(0, (outTotalKg / targetOut) * 100)) : (outTotalKg > 0 ? 100 : 0);
+      const rawPct = targetOut > 0 ? Math.max(0, (outTotalKg / targetOut) * 100) : (outTotalKg > 0 ? 100 : 0);
+      const pct = Math.min(100, rawPct);
 
       const ranking = Object.values(byMat).sort((a, b) => (b.outKg + b.trashKg) - (a.outKg + a.trashKg));
 
-      // 抓出弱點料別（進貨 > 0 且未達 1:2，或庫存淨增加），依缺口由大到小排序
       const weaknesses = Object.values(byMat)
         .map(row => {
           const reduce = row.outKg + row.trashKg;
           const net = row.inKg - reduce;
-          const gap = row.inKg > 0 ? Math.max(0, row.inKg * 2 - reduce) : (net > 0 ? net : 0);
+          const gap = row.inKg > 0 ? Math.max(0, row.inKg * mult - reduce) : (net > 0 ? net : 0);
           return { ...row, reduce, net, gap };
         })
         .filter(w => w.gap > 0 || w.net > 0)
@@ -1123,32 +1549,137 @@ service cloud.firestore {
       return {
         count: recs.length,
         archivedMonthsCount,
-        inKg, outKg, trashKg, outTotalKg, netKg, targetOut, ratio, gapToTarget, pct,
+        inKg, outKg, trashKg, outTotalKg, netKg, targetOut, ratio, gapToTarget, pct, rawPct,
         ranking,
         weaknesses
       };
     }
 
+    // 計算「每週達成率」列表（自動依週一～週日分組）
+    function getWeeklyRows() {
+      const mult = getTargetMultiplier();
+      const map = {};
+      state.records.forEach(r => {
+        const wb = getWeekBounds(r.date);
+        if (!wb) return;
+        if (!map[wb.key]) {
+          map[wb.key] = {
+            ...wb,
+            count: 0,
+            inKg: 0,
+            outKg: 0,
+            trashKg: 0,
+            byMat: {}
+          };
+        }
+        const w = map[wb.key];
+        w.count++;
+        const signed = (Number(r.kg) || 0) * (Number(r.sign) === -1 ? -1 : 1);
+        const mat = r.material || "未分類";
+        if (r.type === "in") {
+          w.inKg += signed;
+        } else if (r.type === "out") {
+          w.outKg += signed;
+          w.byMat[mat] = (w.byMat[mat] || 0) + signed;
+        } else {
+          w.trashKg += signed;
+          w.byMat[mat] = (w.byMat[mat] || 0) + signed;
+        }
+      });
+
+      return Object.values(map)
+        .sort((a, b) => b.start.localeCompare(a.start))
+        .map(w => {
+          const outTotal = w.outKg + w.trashKg;
+          const net = w.inKg - outTotal;
+          const targetOut = Math.max(0, w.inKg * mult);
+          const gap = Math.max(0, targetOut - outTotal);
+          const rawPct = targetOut > 0 ? Math.max(0, (outTotal / targetOut) * 100) : (outTotal > 0 ? 100 : 0);
+          const metGoal = outTotal > 0 && (w.inKg <= 0 || outTotal >= targetOut);
+          const champion = Object.entries(w.byMat).filter(e => e[1] > 0).sort((a, b) => b[1] - a[1])[0]?.[0] || "—";
+          return { ...w, outTotal, net, targetOut, gap, rawPct, pctBar: Math.min(100, rawPct), metGoal, champion };
+        });
+    }
+
     // ==================== 畫面渲染 ====================
     function renderAll() {
+      const cfg = normalizeRatioConfig(state.ratioConfig);
       document.getElementById("lastUpdatedLabel").textContent = state.updatedAt || "--";
       document.getElementById("ledgerCountBadge").textContent = state.records.length;
+      document.getElementById("headerRatioSummary").textContent = `目標：進料 ${cfg.inRatio} KG ： 銷售出貨 ${cfg.outRatio} KG`;
 
       if (!selectedMaterial || !state.materials.includes(selectedMaterial)) {
         selectedMaterial = state.materials[0] || "";
       }
 
       renderAdminVisibility();
+      renderShowcaseCards();
       renderDashboard();
+      renderWeeklyTab();
       renderMaterialPills();
       renderLedgerFilters();
       renderLedger();
       renderMonthlyTab();
     }
 
+    function renderShowcaseCards() {
+      const cfg = normalizeRatioConfig(state.ratioConfig);
+      const curWk = getWeekBounds(todayStr());
+      const wkStats = computeStats("week");
+      const moStats = computeStats("month");
+      const allStats = computeStats("all");
+      const weeklyRows = getWeeklyRows();
+      const metWeeks = weeklyRows.filter(w => w.metGoal).length;
+
+      document.getElementById("showcaseStagePill").textContent = cfg.stageName;
+      document.getElementById("showcaseStageNote").textContent =
+        `目前設定「進料 ${cfg.inRatio} KG ： 銷售出貨 ${cfg.outRatio} KG」；${cfg.stageNote}`;
+
+      // 卡1：本週達成率
+      const wkPctDisplay = wkStats.count === 0 ? 0 : Math.round(wkStats.rawPct);
+      document.getElementById("scWeeklyPct").textContent = wkPctDisplay;
+      document.getElementById("scWeeklyDateRange").textContent = curWk
+        ? `本週 ${curWk.label}（${wkStats.count} 筆）`
+        : "本週統計";
+
+      // 卡2：目前比例
+      document.getElementById("scRatioMain").textContent = `${cfg.inRatio} : ${cfg.outRatio}`;
+      document.getElementById("scRatioDesc").textContent = `每進料 ${cfg.inRatio} KG 對應去化 ${cfg.outRatio} KG`;
+
+      // 卡3：本週去化重量
+      document.getElementById("scWeeklyOutKg").textContent = fmtNum(wkStats.outTotalKg);
+      document.getElementById("scWeeklyInSub").textContent = `本週進貨 ${fmtNum(wkStats.inKg)} KG`;
+
+      // 卡4：本月達成率
+      const moPctDisplay = moStats.count === 0 ? 0 : Math.round(moStats.rawPct);
+      document.getElementById("scMonthlyPct").textContent = moPctDisplay;
+      document.getElementById("scMonthlySub").textContent = `${currentMonthStr()} 即時累計（${moStats.count} 筆）`;
+
+      // 卡5：累計淨降庫存量
+      if (allStats.netKg <= 0) {
+        document.getElementById("scNetTitle").textContent = "累計淨降庫存量";
+        document.getElementById("scNetReducedKg").textContent = fmtNum(Math.abs(allStats.netKg));
+      } else {
+        document.getElementById("scNetTitle").textContent = "累計淨增庫存量";
+        document.getElementById("scNetReducedKg").textContent = "+" + fmtNum(allStats.netKg);
+      }
+
+      // 卡6：歷週達標
+      document.getElementById("scWeeksMetRatio").textContent = `${metWeeks} / ${weeklyRows.length}`;
+      document.getElementById("scWeeksMetUnit").textContent = "週達標";
+      document.getElementById("scWeeksMetSub").textContent = weeklyRows.length
+        ? `歷週整體達標率 ${Math.round((metWeeks / weeklyRows.length) * 100)}%`
+        : "尚無週次紀錄";
+
+      // 卡7：下階段預告
+      document.getElementById("scNextRatio").textContent = cfg.nextStageRatio;
+    }
+
     function renderAdminVisibility() {
       const toggleBtn = document.getElementById("adminToggleBtn");
       const settingsBtn = document.getElementById("adminSettingsBtn");
+      const ratioBtn = document.getElementById("adminRatioBtn");
+      const showcaseRatioBtn = document.getElementById("showcaseEditRatioBtn");
       const banner = document.getElementById("adminBanner");
       const guestCard = document.getElementById("guestPromptCard");
       const inputPanel = document.getElementById("adminInputPanel");
@@ -1159,6 +1690,8 @@ service cloud.firestore {
         toggleBtn.textContent = "🔓 已登入管理員";
         toggleBtn.className = "btn-press px-3.5 py-1.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-emerald-950 text-xs sm:text-sm font-black shadow flex items-center gap-1.5 transition";
         settingsBtn.classList.remove("hidden");
+        ratioBtn.classList.remove("hidden");
+        showcaseRatioBtn.classList.remove("hidden");
         banner.classList.remove("hidden");
         guestCard.classList.add("hidden");
         inputPanel.classList.remove("hidden");
@@ -1168,6 +1701,8 @@ service cloud.firestore {
         toggleBtn.textContent = "🔒 管理員登入";
         toggleBtn.className = "btn-press px-3.5 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-purple-950 text-xs sm:text-sm font-black shadow flex items-center gap-1.5 transition";
         settingsBtn.classList.add("hidden");
+        ratioBtn.classList.add("hidden");
+        showcaseRatioBtn.classList.add("hidden");
         banner.classList.add("hidden");
         guestCard.classList.remove("hidden");
         inputPanel.classList.add("hidden");
@@ -1183,27 +1718,40 @@ service cloud.firestore {
     }
 
     function renderDashboard() {
-      ["today", "month", "all"].forEach(r => {
+      const cfg = normalizeRatioConfig(state.ratioConfig);
+      const mult = getTargetMultiplier();
+      const ratioStr = `${cfg.inRatio} : ${cfg.outRatio}`;
+      const multFixed = mult.toFixed(2);
+
+      document.getElementById("dashboardTitle").textContent = `降庫存 ${ratioStr} 戰情儀表板`;
+      document.getElementById("dashboardRatioBadge").textContent = `目標 進料 ${cfg.inRatio} ： 銷售 ${cfg.outRatio}`;
+      document.getElementById("progressTitleLabel").textContent = `進料 ${cfg.inRatio} ： 銷售 ${cfg.outRatio} 目標達成進度`;
+      document.getElementById("progressGoalMark").textContent = `100%（達標 ${ratioStr} 🎯）`;
+
+      ["today", "week", "month", "all"].forEach(r => {
         const btn = document.getElementById("range-" + r);
         if (r === activeRange) {
-          btn.className = "px-3.5 py-1.5 rounded-xl text-xs font-black bg-purple-700 text-white shadow transition";
+          btn.className = "px-3 py-1.5 rounded-xl text-xs font-black bg-purple-700 text-white shadow transition";
         } else {
-          btn.className = "px-3.5 py-1.5 rounded-xl text-xs font-bold text-purple-800 hover:bg-purple-200/60 transition";
+          btn.className = "px-3 py-1.5 rounded-xl text-xs font-bold text-purple-800 hover:bg-purple-200/60 transition";
         }
       });
 
       const s = computeStats(activeRange);
+      const curWk = getWeekBounds(todayStr());
       const rangeLabels = {
         today: `統計今日（${todayStr()}）：共 ${s.count} 筆`,
+        week: `統計本週（${curWk ? curWk.label : ''}）：共 ${s.count} 筆`,
         month: `統計本月（${currentMonthStr()}）：共 ${s.count} 筆`,
         all: `統計全部累計：共 ${s.count} 筆明細` + (s.archivedMonthsCount ? `＋${s.archivedMonthsCount} 個已歸檔月結` : "")
       };
+      const scopeBadges = { today: "今日統計", week: "本週統計", month: "本月統計", all: "全部累計" };
       document.getElementById("dashboardSubtitle").textContent = rangeLabels[activeRange];
-      document.getElementById("rankingScopeBadge").textContent = activeRange === "today" ? "今日統計" : (activeRange === "month" ? "本月統計" : "全部累計");
+      document.getElementById("rankingScopeBadge").textContent = scopeBadges[activeRange];
 
       // KPI 1: 進貨
       document.getElementById("kpiInKg").textContent = fmtNum(s.inKg);
-      document.getElementById("kpiInHint").textContent = `達 1:2 需出貨+排垃圾 ${fmtNum(s.targetOut)} KG`;
+      document.getElementById("kpiInHint").textContent = `達 ${ratioStr} 需出貨+排垃圾 ${fmtNum(s.targetOut)} KG`;
 
       // KPI 2: 出貨含排垃圾
       document.getElementById("kpiOutTotalKg").textContent = fmtNum(s.outTotalKg);
@@ -1251,12 +1799,12 @@ service cloud.firestore {
       } else {
         ratioText.textContent = `1 : ${s.ratio.toFixed(2)}`;
         if (s.inKg > 0 && s.outTotalKg >= s.targetOut) {
-          ratioHint.textContent = "🎉 已達成 1 : 2.00 降成本目標！";
+          ratioHint.textContent = `🎉 已達成 1 : ${multFixed} 目標！`;
           ratioIcon.textContent = "🏆";
           ratioCard.className = "rounded-2xl p-4 bg-gradient-to-br from-violet-50 to-purple-100 border-2 border-purple-300";
           ratioText.className = "text-3xl font-black text-purple-800";
         } else {
-          ratioHint.textContent = s.inKg > 0 ? `距離 1 : 2.00 還差 ${fmtNum(s.gapToTarget)} KG` : "尚無進貨與出貨紀錄";
+          ratioHint.textContent = s.inKg > 0 ? `距 1 : ${multFixed} 還差 ${fmtNum(s.gapToTarget)} KG` : "尚無進貨與出貨紀錄";
           ratioIcon.textContent = "🔥";
           ratioCard.className = "rounded-2xl p-4 bg-gradient-to-br from-amber-50 to-yellow-50 border-2 border-amber-300";
           ratioText.className = "text-3xl font-black text-amber-700";
@@ -1264,25 +1812,22 @@ service cloud.firestore {
       }
 
       // 進度條
-      const pctFixed = s.pct.toFixed(1).replace(/\.0$/, "");
+      const pctFixed = s.rawPct.toFixed(1).replace(/\.0$/, "");
       document.getElementById("progressPctText").textContent = pctFixed + "%";
       document.getElementById("progressBarFill").style.width = s.pct + "%";
       const statusPill = document.getElementById("progressStatusPill");
-      if (s.pct >= 100 && s.outTotalKg > 0) {
+      if (s.rawPct >= 100 && s.outTotalKg > 0) {
         statusPill.textContent = "🎉 達標！";
         statusPill.className = "text-xs font-black px-2.5 py-0.5 rounded-full bg-emerald-600 text-white";
-      } else if (s.pct >= 50) {
-        statusPill.textContent = "🔥 庫存下降中，逼近 1:2";
+      } else if (s.rawPct >= 50) {
+        statusPill.textContent = `🔥 衝刺逼近 ${ratioStr}`;
         statusPill.className = "text-xs font-black px-2.5 py-0.5 rounded-full bg-purple-600 text-white";
       } else {
         statusPill.textContent = "💪 全員動起來衝刺去化";
         statusPill.className = "text-xs font-black px-2.5 py-0.5 rounded-full bg-amber-200 text-amber-950";
       }
 
-      // 渲染本月倒數與每日目標條（永遠追蹤當月進度）
       renderMonthCountdown();
-
-      // 渲染待加強弱點提醒區
       renderWeaknessSection(s);
 
       // 排行榜表格
@@ -1296,10 +1841,10 @@ service cloud.firestore {
         let badge = `<span class="text-xs text-slate-400">—</span>`;
         if (reduce > 0 && row.inKg === 0) {
           badge = `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">✅ 純降庫存</span>`;
-        } else if (row.inKg > 0 && reduce >= row.inKg * 2) {
-          badge = `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">🏆 達 1:2</span>`;
+        } else if (row.inKg > 0 && reduce >= row.inKg * mult) {
+          badge = `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">🏆 達 ${ratioStr}</span>`;
         } else if (row.inKg > 0) {
-          badge = `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">差 ${fmtNum(row.inKg * 2 - reduce)}</span>`;
+          badge = `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">差 ${fmtNum(row.inKg * mult - reduce)}</span>`;
         }
         const rankMark = idx < 3 && reduce > 0 ? medals[idx] : `<span class="text-xs text-purple-400 font-bold">#${idx + 1}</span>`;
         return `
@@ -1316,6 +1861,7 @@ service cloud.firestore {
     }
 
     function renderMonthCountdown() {
+      const ratioStr = getRatioShortText();
       const mStr = currentMonthStr();
       const [yy, mm] = mStr.split("-");
       const remainDays = getRemainingDaysInCurrentMonth();
@@ -1332,23 +1878,29 @@ service cloud.firestore {
         headEl.textContent = "本月尚未建立紀錄，隨時可開始衝刺！";
         subEl.textContent = `本月剩餘 ${remainDays} 天，開始登記出貨與排除垃圾即可即時計算每日達標門檻。`;
       } else if (ms.gapToTarget <= 0) {
-        headEl.textContent = `🎉 本月已達成 1:2 目標！（目前已去化 ${fmtNum(ms.outTotalKg)} KG）`;
-        subEl.textContent = `距離月底還有 ${remainDays} 天，接下來每一公斤出貨或排除垃圾都在幫公司多省成本！`;
+        headEl.textContent = `🎉 本月已達成 ${ratioStr} 目標！（目前已去化 ${fmtNum(ms.outTotalKg)} KG）`;
+        subEl.textContent = `距離月底還有 ${remainDays} 天，接下來每一公斤出貨或排除垃圾都在幫公司多釋出空間！`;
       } else {
         const dailyTarget = Math.ceil(ms.gapToTarget / remainDays);
-        headEl.textContent = `距離本月 1:2 還差 ${fmtNum(ms.gapToTarget)} KG → 平均每天需去化 ${fmtNum(dailyTarget)} KG`;
+        headEl.textContent = `距離本月 ${ratioStr} 還差 ${fmtNum(ms.gapToTarget)} KG → 平均每天需去化 ${fmtNum(dailyTarget)} KG`;
         subEl.textContent = `本月目前進貨 ${fmtNum(ms.inKg)} KG、已去化 ${fmtNum(ms.outTotalKg)} KG（比例 1 : ${ms.ratio.toFixed(2)}），剩餘 ${remainDays} 天全力衝刺！`;
       }
     }
 
     function renderWeaknessSection(stats) {
-      const scopeLabel = activeRange === "today" ? "今日待加強" : (activeRange === "month" ? `${currentMonthStr()} 本月待加強` : "全部累計待加強");
+      const ratioStr = getRatioShortText();
+      const scopeMap = {
+        today: "今日待加強",
+        week: "本週待加強",
+        month: `${currentMonthStr()} 本月待加強`,
+        all: "全部累計待加強"
+      };
       const badge = document.getElementById("weaknessScopeBadge");
       const grid = document.getElementById("weaknessCardsGrid");
       const sec = document.getElementById("weaknessSection");
       const remainDays = getRemainingDaysInCurrentMonth();
 
-      badge.textContent = scopeLabel;
+      badge.textContent = scopeMap[activeRange];
 
       if (!stats.weaknesses.length) {
         sec.className = "glass-card rounded-3xl p-5 sm:p-6 border-2 border-emerald-200/80";
@@ -1358,7 +1910,7 @@ service cloud.firestore {
             <span class="text-2xl">🎉</span>
             <div>
               <p class="font-black text-emerald-900 text-sm">太棒了！目前區間沒有落後的弱點料別</p>
-              <p class="text-xs text-emerald-800/85 mt-0.5">所有有進貨的料別都已達到 1:2 去化標準，或處於純降庫存狀態。</p>
+              <p class="text-xs text-emerald-800/85 mt-0.5">所有有進貨的料別都已達到目前 ${ratioStr} 去化標準，或處於純降庫存狀態。</p>
             </div>
           </div>
         `;
@@ -1379,7 +1931,7 @@ service cloud.firestore {
               <div class="flex items-center justify-between gap-2 mb-1.5">
                 <span class="font-black text-base text-purple-950">#${idx + 1} ${escapeHtml(w.material)}</span>
                 <span class="text-[11px] font-black px-2 py-0.5 rounded-full ${isNetUp ? 'bg-rose-200 text-rose-900' : 'bg-amber-200 text-amber-900'}">
-                  ${isNetUp ? '🚨 庫存淨增加' : '⚠️ 未達 1:2'}
+                  ${isNetUp ? '🚨 庫存淨增加' : `⚠️ 未達 ${ratioStr}`}
                 </span>
               </div>
               <div class="text-xs font-bold text-slate-700 space-y-1">
@@ -1389,7 +1941,7 @@ service cloud.firestore {
             </div>
             <div class="pt-2 border-t ${isNetUp ? 'border-rose-200/80' : 'border-amber-200/80'}">
               <p class="text-xs font-black ${isNetUp ? 'text-rose-800' : 'text-amber-900'}">
-                🎯 距 1:2 還需去化 ${fmtNum(w.gap)} KG
+                🎯 距 ${ratioStr} 還需去化 ${fmtNum(w.gap)} KG
                 <span class="block text-[11px] font-bold opacity-85 mt-0.5">${dailyNote || '建議優先排產出貨或先緩進貨'}</span>
               </p>
               ${isAdmin ? `
@@ -1411,11 +1963,82 @@ service cloud.firestore {
       selectedMaterial = matName;
       renderMaterialPills();
       const panel = document.getElementById("adminInputPanel");
-      if (panel) {
-        panel.scrollIntoView({ behavior: "smooth", block: "center" });
-      }
+      if (panel) panel.scrollIntoView({ behavior: "smooth", block: "center" });
       setTimeout(() => document.getElementById("inputKg").focus(), 350);
       showToast(`已幫你選好「${matName}」，輸入公斤數即可直接登記出貨！`);
+    }
+
+    // ==================== 分頁 2：每週達成率總表渲染 ====================
+    function renderWeeklyTab() {
+      const ratioStr = getRatioShortText();
+      const rows = getWeeklyRows();
+      const curWk = getWeekBounds(todayStr());
+      document.getElementById("weeklyCountBadge").textContent = rows.length;
+      document.getElementById("weeklySubtitle").textContent = `依目前目標比例「進料 ${ratioStr} 銷售」，自動彙整每週一至週日的達成率與去化戰績。`;
+
+      const metCount = rows.filter(r => r.metGoal).length;
+      const avgPct = rows.length ? Math.round(rows.reduce((a, b) => a + Math.min(100, b.rawPct), 0) / rows.length) : 0;
+      const curRow = curWk ? rows.find(r => r.key === curWk.key) : null;
+      const curPct = curRow ? Math.round(curRow.rawPct) : 0;
+
+      document.getElementById("weeklySummaryStrip").innerHTML = `
+        <div class="p-3 rounded-2xl bg-purple-50 border border-purple-200">
+          <div class="text-[11px] font-bold text-purple-700">本週達成率</div>
+          <div class="text-xl font-black text-purple-800 mt-0.5">${curPct}%</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200">
+          <div class="text-[11px] font-bold text-emerald-700">達標週數</div>
+          <div class="text-xl font-black text-emerald-700 mt-0.5">${metCount} / ${rows.length} 週</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-sky-50 border border-sky-200">
+          <div class="text-[11px] font-bold text-sky-700">歷週平均達成率</div>
+          <div class="text-xl font-black text-sky-700 mt-0.5">${avgPct}%</div>
+        </div>
+        <div class="p-3 rounded-2xl bg-fuchsia-50 border border-fuchsia-200">
+          <div class="text-[11px] font-bold text-fuchsia-700">目前套用標準</div>
+          <div class="text-xl font-black text-fuchsia-800 mt-0.5">進 ${ratioStr} 出</div>
+        </div>
+      `;
+
+      const tbody = document.getElementById("weeklyTableBody");
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-purple-500 font-bold">目前尚無任何週次的流水帳紀錄</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(w => {
+        const isCur = curWk && w.key === curWk.key;
+        const ratioTxt = w.inKg > 0 ? `1 : ${(w.outTotal / w.inKg).toFixed(2)}` : (w.outTotal > 0 ? "純降庫存" : "—");
+        const pctRound = Math.round(w.rawPct);
+        const barColor = w.metGoal ? "bg-emerald-500" : (pctRound >= 60 ? "bg-purple-600" : "bg-amber-500");
+        const pill = w.metGoal
+          ? `<span class="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">🏆 達標</span>`
+          : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">差 ${fmtNum(w.gap)} KG</span>`;
+
+        return `
+          <tr class="hover:bg-purple-50/70 transition ${isCur ? 'bg-purple-50/60' : ''}">
+            <td class="py-3 px-3 font-black text-purple-950 whitespace-nowrap">
+              ${escapeHtml(w.start)} ~ ${escapeHtml(w.end.slice(5))}
+              ${isCur ? '<span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded-full bg-purple-700 text-white">本週</span>' : ''}
+              <span class="block text-[11px] font-medium text-purple-500">${w.count} 筆明細</span>
+            </td>
+            <td class="py-3 px-3 text-right font-bold text-emerald-700 whitespace-nowrap">${fmtNum(w.inKg)}</td>
+            <td class="py-3 px-3 text-right font-bold text-blue-700 whitespace-nowrap">${fmtNum(w.outTotal)}</td>
+            <td class="py-3 px-3 text-right font-black whitespace-nowrap ${w.net <= 0 ? 'text-teal-700' : 'text-rose-600'}">${(w.net > 0 ? '+' : '') + fmtNum(w.net)}</td>
+            <td class="py-3 px-3 text-center font-black text-purple-900 whitespace-nowrap">${ratioTxt}</td>
+            <td class="py-3 px-3">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="text-xs font-black ${w.metGoal ? 'text-emerald-700' : 'text-purple-900'}">${pctRound}%</span>
+                ${pill}
+              </div>
+              <div class="w-full h-2.5 bg-purple-100 rounded-full overflow-hidden">
+                <div class="h-full rounded-full ${barColor}" style="width:${w.pctBar}%"></div>
+              </div>
+            </td>
+            <td class="py-3 px-3 text-center font-bold text-purple-900 whitespace-nowrap">${escapeHtml(w.champion)}</td>
+          </tr>
+        `;
+      }).join("");
     }
 
     function renderMaterialPills() {
@@ -1495,7 +2118,12 @@ service cloud.firestore {
       state.records.unshift(rec);
       state.records.sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || "").localeCompare(a.createdAt || ""));
 
-      if ((activeRange === "today" && dateVal !== todayStr()) || (activeRange === "month" && !dateVal.startsWith(currentMonthStr()))) {
+      const curWk = getWeekBounds(todayStr());
+      if (
+        (activeRange === "today" && dateVal !== todayStr()) ||
+        (activeRange === "week" && curWk && (dateVal < curWk.start || dateVal > curWk.end)) ||
+        (activeRange === "month" && !dateVal.startsWith(currentMonthStr()))
+      ) {
         activeRange = "all";
         userPickedRange = true;
       }
@@ -1699,6 +2327,7 @@ service cloud.firestore {
 
     // ==================== 每月即時總表與結算存檔 ====================
     function calcMonthSummary(monthStr) {
+      const mult = getTargetMultiplier();
       const rows = state.records.filter(r => (r.date || "").startsWith(monthStr));
       let inKg = 0, outKg = 0, trashKg = 0;
       const byMat = {};
@@ -1721,9 +2350,8 @@ service cloud.firestore {
       const matList = Object.values(byMat);
       const champion = [...matList].filter(x => x.reduce > 0).sort((a, b) => b.reduce - a.reduce)[0]?.material || "—";
 
-      // 找出該月最弱料別（進貨 > 0 且未達 1:2 缺口最大者）
       const weakList = matList
-        .map(x => ({ ...x, gap: Math.max(0, x.inKg * 2 - x.reduce), net: x.inKg - x.reduce }))
+        .map(x => ({ ...x, gap: Math.max(0, x.inKg * mult - x.reduce), net: x.inKg - x.reduce }))
         .filter(x => x.gap > 0 || x.net > 0)
         .sort((a, b) => b.gap - a.gap || b.net - a.net);
       const topWeakness = weakList.length ? `${weakList[0].material}（差 ${fmtNum(weakList[0].gap)} KG）` : "";
@@ -1741,6 +2369,7 @@ service cloud.firestore {
     }
 
     function getCombinedMonthlyRows() {
+      const mult = getTargetMultiplier();
       const monthSet = new Set();
       state.records.forEach(r => {
         const m = (r.date || "").slice(0, 7);
@@ -1760,7 +2389,7 @@ service cloud.firestore {
         let trashKg = live.trashKg;
         let champion = live.champion;
         let topWeakness = live.topWeakness;
-        let statusType = "live"; // live | settled_kept | settled_cleared
+        let statusType = "live";
         let statusText = "🟢 進行中";
 
         if (settled) {
@@ -1773,7 +2402,6 @@ service cloud.firestore {
             statusType = "settled_cleared";
             statusText = "📦 已結算(精簡)";
           } else {
-            // 保留明細時優先以即時明細重算，確保修改後總表跟著變最新
             if (live.count === 0) {
               inKg = Number(settled.inKg) || 0;
               outKg = Number(settled.outKg) || 0;
@@ -1788,8 +2416,8 @@ service cloud.firestore {
 
         const outTotal = outKg + trashKg;
         const net = inKg - outTotal;
-        const gap = Math.max(0, inKg * 2 - outTotal);
-        const metGoal = outTotal > 0 && (inKg <= 0 || outTotal >= inKg * 2);
+        const gap = Math.max(0, inKg * mult - outTotal);
+        const metGoal = outTotal > 0 && (inKg <= 0 || outTotal >= inKg * mult);
 
         return {
           month: m,
@@ -1802,6 +2430,7 @@ service cloud.firestore {
     }
 
     function renderMonthlyTab() {
+      const ratioStr = getRatioShortText();
       const input = document.getElementById("settleMonthInput");
       if (!input.value) input.value = currentMonthStr();
       renderSettlePreview();
@@ -1809,7 +2438,6 @@ service cloud.firestore {
       const rows = getCombinedMonthlyRows();
       document.getElementById("monthlyCountBadge").textContent = rows.length;
 
-      // 跨月總覽小卡
       const liveMonths = rows.filter(r => r.statusType === "live").length;
       const metMonths = rows.filter(r => r.metGoal).length;
       const totalNet = rows.reduce((acc, r) => acc + r.net, 0);
@@ -1819,7 +2447,7 @@ service cloud.firestore {
           <div class="text-xl font-black text-purple-950 mt-0.5">${rows.length} 個月</div>
         </div>
         <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200">
-          <div class="text-[11px] font-bold text-emerald-700">已達 1:2 月份</div>
+          <div class="text-[11px] font-bold text-emerald-700">已達 ${ratioStr} 月份</div>
           <div class="text-xl font-black text-emerald-700 mt-0.5">${metMonths} / ${rows.length} 個月</div>
         </div>
         <div class="p-3 rounded-2xl bg-sky-50 border border-sky-200">
@@ -1842,7 +2470,7 @@ service cloud.firestore {
       tbody.innerHTML = rows.map(s => {
         const ratioText = s.inKg > 0 ? `1 : ${(s.outTotal / s.inKg).toFixed(2)}` : (s.outTotal > 0 ? "純降庫存" : "—");
         const goalBadge = s.metGoal
-          ? `<span class="block text-[10px] font-black text-emerald-700 mt-0.5">🏆 已達 1:2</span>`
+          ? `<span class="block text-[10px] font-black text-emerald-700 mt-0.5">🏆 已達 ${ratioStr}</span>`
           : (s.gap > 0 ? `<span class="block text-[10px] font-bold text-rose-600 mt-0.5">差 ${fmtNum(s.gap)} KG</span>` : "");
 
         const statusClass = s.statusType === "live"
@@ -1928,7 +2556,7 @@ service cloud.firestore {
       persistState(`已完成 ${m} 月結算存檔`);
     }
 
-    // ==================== 匯入 Excel (kg.xlsx) 與匯出 CSV / JSON ====================
+    // ==================== 匯入 Excel 與匯出 CSV / JSON ====================
     function handleExcelImport(e) {
       const file = e.target.files[0];
       if (!file) return;
@@ -2032,6 +2660,17 @@ service cloud.firestore {
       exportRowsToCSV(getLedgerFilteredRows(), `降庫存流水帳_${todayStr()}.csv`, isAdmin);
     }
 
+    function exportWeeklyCSV() {
+      const rows = getWeeklyRows();
+      const headers = ["週期起", "週期迄", "筆數", "進貨(KG)", "出貨含垃圾(KG)", "進貨減出貨(KG)", "達成率(%)", "是否達標", "主力料別"];
+      const lines = [headers.join(",")];
+      rows.forEach(w => {
+        lines.push([w.start, w.end, w.count, w.inKg, w.outTotal, w.net, Math.round(w.rawPct) + "%", w.metGoal ? "達標" : "未達標", w.champion]
+          .map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
+      });
+      downloadBlob("\uFEFF" + lines.join("\r\n"), `降庫存每週達成率_${todayStr()}.csv`, "text/csv;charset=utf-8;");
+    }
+
     function exportSettlementCSV() {
       const rows = getCombinedMonthlyRows();
       const headers = ["月份", "狀態", "總進貨(KG)", "總出貨(KG)", "總排除垃圾(KG)", "出貨含垃圾合計(KG)", "進貨減出貨(KG)", "主力去化料別", "當月弱點料別"];
@@ -2061,6 +2700,7 @@ service cloud.firestore {
             materials: Array.isArray(obj.materials) && obj.materials.length ? obj.materials : state.materials,
             records: obj.records,
             settlements: Array.isArray(obj.settlements) ? obj.settlements : [],
+            ratioConfig: normalizeRatioConfig(obj.ratioConfig || state.ratioConfig),
             adminPin: obj.adminPin || state.adminPin || "8888",
             updatedAt: formatNow()
           };
@@ -2089,10 +2729,10 @@ service cloud.firestore {
     // ==================== 互動與權限 ====================
     function switchTab(tab) {
       activeTab = tab;
-      ["dashboard", "ledger", "monthly"].forEach(t => {
+      ["dashboard", "weekly", "ledger", "monthly"].forEach(t => {
         document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
         const btn = document.getElementById("tabBtn-" + t);
-        btn.className = (t === tab ? "tab-active" : "tab-inactive") + " btn-press flex-1 sm:flex-none px-5 py-2.5 rounded-2xl text-sm font-black transition";
+        btn.className = (t === tab ? "tab-active" : "tab-inactive") + " btn-press flex-1 sm:flex-none px-4 sm:px-5 py-2.5 rounded-2xl text-sm font-black transition";
       });
     }
 
@@ -2117,7 +2757,7 @@ service cloud.firestore {
         isAdmin = true;
         closeModal("loginModal");
         renderAll();
-        showToast("👑 歡迎回來！管理員輸入區已解鎖");
+        showToast("👑 歡迎回來！管理員功能與比例設定已解鎖");
       } else {
         showToast("❌ 密碼不正確，請再試一次");
       }
@@ -2160,7 +2800,7 @@ service cloud.firestore {
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
-        ["loginModal", "materialModal", "editModal", "settingsModal", "ruleHelpModal"].forEach(closeModal);
+        ["ratioModal", "loginModal", "materialModal", "editModal", "settingsModal", "ruleHelpModal"].forEach(closeModal);
       }
     });
 
