@@ -87,6 +87,26 @@
       from { opacity: 0; transform: translate(-50%, 16px); }
       to { opacity: 1; transform: translate(-50%, 0); }
     }
+        .cat-tab-active {
+      background: linear-gradient(120deg, #6d28d9, #9333ea);
+      color: #ffffff;
+      border-color: #6d28d9;
+      box-shadow: 0 4px 12px rgba(109, 40, 217, 0.30);
+    }
+    .cat-tab-inactive {
+      background: #ffffff;
+      color: #4c1d95;
+      border-color: #ddd6fe;
+    }
+    .cat-tab-inactive:hover {
+      background: #f5f3ff;
+      border-color: #a78bfa;
+    }
+    .drag-over-pill {
+      outline: 2px dashed #7c3aed !important;
+      outline-offset: 2px;
+      transform: scale(1.04);
+    }
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: #f3e8ff; }
     ::-webkit-scrollbar-thumb { background: #a78bfa; border-radius: 999px; }
@@ -504,28 +524,147 @@
 
       <!-- 管理員專屬：快速登記區 -->
       <div id="adminInputPanel" class="hidden glass-card rounded-3xl p-5 sm:p-6 border-2 border-purple-400/70">
+        <!-- 標題與「今日／本週／本月／全部累計」快速查詢切換列 -->
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div>
             <h3 class="text-lg font-black text-purple-950 flex items-center gap-2">
               ⚡ 快速登記區（輸入後自動即時存檔雲端）
             </h3>
-            <p class="text-xs text-purple-700/80 mt-0.5">步驟：1. 選料別 → 2. 填公斤數（KG）→ 3. 填客戶／業務負責人與大按鈕完成登記</p>
+            <p class="text-xs text-purple-700/80 mt-0.5">可直接切換區間快速查資料；步驟：1. 選五大分類與料別 → 2. 填公斤數 → 3. 點下方大按鈕登記</p>
           </div>
-          <div class="flex items-center gap-2">
-            <label class="text-xs font-bold text-purple-900">登記日期：</label>
-            <input type="date" id="inputDate" class="px-3 py-1.5 rounded-xl border border-purple-300 bg-white text-sm font-bold text-purple-950 focus:outline-none focus:ring-2 focus:ring-purple-500" />
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- 快速查詢區間按鈕（與上方戰情看板雙向同步） -->
+            <div class="inline-flex bg-purple-100/90 p-1 rounded-2xl border border-purple-200 flex-wrap">
+              <button type="button" id="quick-range-today" onclick="setRange('today', true)" class="px-3 py-1.5 rounded-xl text-xs font-bold transition">今日</button>
+              <button type="button" id="quick-range-week" onclick="setRange('week', true)" class="px-3 py-1.5 rounded-xl text-xs font-bold transition">本週</button>
+              <button type="button" id="quick-range-month" onclick="setRange('month', true)" class="px-3 py-1.5 rounded-xl text-xs font-bold transition">本月</button>
+              <button type="button" id="quick-range-all" onclick="setRange('all', true)" class="px-3 py-1.5 rounded-xl text-xs font-bold transition">全部累計</button>
+            </div>
+            <div class="flex items-center gap-1.5 bg-purple-50 px-2.5 py-1 rounded-xl border border-purple-200">
+              <label class="text-xs font-bold text-purple-900">登記日期：</label>
+              <input type="date" id="inputDate" class="px-2 py-1 rounded-lg border border-purple-300 bg-white text-xs sm:text-sm font-bold text-purple-950 focus:outline-none focus:ring-2 focus:ring-purple-500" />
+            </div>
           </div>
         </div>
 
-        <!-- 步驟 1：選擇料別 -->
-        <div class="mb-4">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-black text-purple-900">1. 選擇料別／項目（目前選中：<strong id="selectedMaterialLabel" class="text-purple-700">--</strong>）</span>
-            <button onclick="openMaterialModal()" class="text-xs font-bold text-purple-700 hover:text-purple-900 bg-purple-100 hover:bg-purple-200 px-2.5 py-1 rounded-lg transition">
-              ＋ 新增／移除料別
+        <!-- 🔍 快速查詢即時資料面板（就在快速登記區內，免上下捲動） -->
+        <div class="mb-5 p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-violet-50 via-purple-50/80 to-fuchsia-50/70 border border-purple-200/90">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs sm:text-sm font-black text-purple-950">🔍 快速查詢資料</span>
+              <span id="quickQueryRangeBadge" class="text-[11px] font-black px-2 py-0.5 rounded-full bg-purple-700 text-white">本週</span>
+              <div class="inline-flex bg-white p-0.5 rounded-xl border border-purple-200 text-[11px]">
+                <button type="button" id="qqScope-all" onclick="setQuickQueryScope('all')" class="px-2.5 py-1 rounded-lg font-black bg-purple-700 text-white transition">全部料別</button>
+                <button type="button" id="qqScope-cat" onclick="setQuickQueryScope('cat')" class="px-2.5 py-1 rounded-lg font-bold text-purple-800 hover:bg-purple-50 transition">目前分類</button>
+                <button type="button" id="qqScope-mat" onclick="setQuickQueryScope('mat')" class="px-2.5 py-1 rounded-lg font-bold text-purple-800 hover:bg-purple-50 transition">目前料別</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <input type="text" id="quickQuerySearch" oninput="renderQuickQueryPanel()" placeholder="快搜客戶／業務／備註..."
+                class="w-40 sm:w-48 px-2.5 py-1 rounded-xl border border-purple-200 bg-white text-xs font-medium text-purple-950 focus:outline-none focus:ring-2 focus:ring-purple-400" />
+              <button type="button" id="toggleQuickQueryListBtn" onclick="toggleQuickQueryList()" class="btn-press px-2.5 py-1 rounded-xl bg-white hover:bg-purple-100 border border-purple-300 text-xs font-black text-purple-900 transition">
+                📋 收合明細
+              </button>
+            </div>
+          </div>
+
+          <!-- 快速查詢 4 格精簡統計 -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-2.5 text-center">
+            <div class="p-2 rounded-xl bg-white/95 border border-emerald-200">
+              <div class="text-[10px] font-bold text-emerald-700">📦 查詢區間進貨</div>
+              <div id="qqInKg" class="text-base sm:text-lg font-black text-emerald-700">0 KG</div>
+            </div>
+            <div class="p-2 rounded-xl bg-white/95 border border-blue-200">
+              <div class="text-[10px] font-bold text-blue-700">🚚 出貨＋排垃圾</div>
+              <div id="qqOutKg" class="text-base sm:text-lg font-black text-blue-700">0 KG</div>
+            </div>
+            <div class="p-2 rounded-xl bg-white/95 border border-teal-200">
+              <div class="text-[10px] font-bold text-teal-800">⚖️ 進貨 − 出貨</div>
+              <div id="qqNetKg" class="text-base sm:text-lg font-black text-teal-700">0 KG</div>
+            </div>
+            <div class="p-2 rounded-xl bg-white/95 border border-amber-200">
+              <div class="text-[10px] font-bold text-amber-800">🔥 比例 / 筆數</div>
+              <div id="qqRatioCount" class="text-base sm:text-lg font-black text-amber-700">1 : 0.00 (0筆)</div>
+            </div>
+          </div>
+
+          <!-- 快速查詢即時明細列表（可收合、可直接修改刪除） -->
+          <div id="quickQueryListWrap" class="max-h-48 overflow-y-auto rounded-xl bg-white border border-purple-200/80">
+            <table class="w-full text-xs">
+              <thead class="sticky top-0 bg-purple-100/95 text-purple-950 z-10">
+                <tr>
+                  <th class="py-1.5 px-2.5 text-left">日期</th>
+                  <th class="py-1.5 px-2.5 text-left">料別</th>
+                  <th class="py-1.5 px-2.5 text-center">分類</th>
+                  <th class="py-1.5 px-2.5 text-right">重量 (KG)</th>
+                  <th class="py-1.5 px-2.5 text-left">🔒 客戶／業務</th>
+                  <th class="py-1.5 px-2.5 text-center">操作</th>
+                </tr>
+              </thead>
+              <tbody id="quickQueryTableBody" class="divide-y divide-purple-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 步驟 1：五大分類＋自訂排列選擇料別／項目 -->
+        <div class="mb-4 p-4 rounded-2xl bg-white border border-purple-200/90 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs sm:text-sm font-black text-purple-950">1. 選擇料別／項目</span>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800">
+                目前選中：<strong id="selectedMaterialLabel" class="text-purple-950">--</strong>
+              </span>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" id="toggleReorderBtn" onclick="toggleReorderMode()" class="btn-press text-xs font-black text-fuchsia-800 bg-fuchsia-100 hover:bg-fuchsia-200 border border-fuchsia-300 px-2.5 py-1 rounded-lg transition">
+                🔀 調整排列順序
+              </button>
+              <button type="button" onclick="openMaterialModal()" class="btn-press text-xs font-bold text-purple-700 hover:text-purple-900 bg-purple-100 hover:bg-purple-200 px-2.5 py-1 rounded-lg transition">
+                ⚙️ 完整分類管理
+              </button>
+            </div>
+          </div>
+
+          <!-- 五大分類切換列：橡膠、塑膠、化工、助劑、垃圾（＋全部） -->
+          <div id="materialCategoryTabs" class="flex flex-wrap gap-2 mb-3"></div>
+
+          <!-- 分類下方的排列方式選擇與自訂排列工具列 -->
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3 px-3 py-2 rounded-xl bg-purple-50/80 border border-purple-200/70">
+            <div class="flex items-center gap-1.5 flex-wrap text-xs">
+              <span class="font-black text-purple-900">排列方式：</span>
+              <button type="button" onclick="sortCurrentCategory('usage')" class="btn-press px-2.5 py-1 rounded-lg bg-white hover:bg-purple-100 border border-purple-200 font-bold text-purple-900 transition" title="依輸入次數由多到少排">
+                🔥 常用優先
+              </button>
+              <button type="button" onclick="sortCurrentCategory('volume')" class="btn-press px-2.5 py-1 rounded-lg bg-white hover:bg-purple-100 border border-purple-200 font-bold text-purple-900 transition" title="依總去化公斤數由高到低排">
+                ⚖️ 去化量優先
+              </button>
+              <button type="button" onclick="sortCurrentCategory('name')" class="btn-press px-2.5 py-1 rounded-lg bg-white hover:bg-purple-100 border border-purple-200 font-bold text-purple-900 transition" title="依字首名稱順序排">
+                🔤 依名稱排
+              </button>
+              <button type="button" onclick="toggleReorderMode(true)" class="btn-press px-2.5 py-1 rounded-lg bg-fuchsia-50 hover:bg-fuchsia-100 border border-fuchsia-200 font-bold text-fuchsia-900 transition" title="用拖曳或左右箭頭自由排列">
+                ✋ 手動自由排
+              </button>
+            </div>
+            <span id="reorderHintText" class="text-[11px] font-bold text-purple-600">
+              點上方分類切換；開啟「調整排列順序」可拖曳或按 ◀ ▶ 自由排
+            </span>
+          </div>
+
+          <!-- 料別按鈕清單（支援拖曳與 ◀ ▶ 排序、跨分類移動） -->
+          <div id="materialSelector" class="flex flex-wrap gap-2"></div>
+
+          <!-- 編輯排列模式展開時：原地快速新增項目到目前分類 -->
+          <div id="inlineAddMaterialBar" class="hidden mt-3 pt-3 border-t border-dashed border-purple-200 flex flex-wrap items-center gap-2">
+            <span class="text-xs font-black text-fuchsia-900">＋ 快速新增到「<span id="inlineAddCatLabel">橡膠</span>」：</span>
+            <input type="text" id="inlineNewMaterialInput" placeholder="輸入新料別或項目名稱..." onkeydown="if(event.key==='Enter') addInlineMaterial()"
+              class="flex-1 min-w-[160px] px-3 py-1.5 rounded-xl border border-fuchsia-300 bg-white text-xs font-bold text-purple-950 focus:outline-none focus:ring-2 focus:ring-fuchsia-500" />
+            <button type="button" onclick="addInlineMaterial()" class="btn-press px-3.5 py-1.5 rounded-xl bg-fuchsia-700 hover:bg-fuchsia-800 text-white text-xs font-black shadow-sm">
+              加入此分類
+            </button>
+            <button type="button" onclick="toggleReorderMode(false)" class="btn-press px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black shadow-sm">
+              ✅ 完成排列
             </button>
           </div>
-          <div id="materialSelector" class="flex flex-wrap gap-2"></div>
         </div>
 
         <!-- 步驟 2：輸入公斤數 -->
@@ -649,7 +788,10 @@
             <h3 class="text-lg font-black text-purple-950">🏆 各料別降庫存戰績排行</h3>
             <p class="text-xs text-purple-700/80">依「出貨＋排除垃圾」總去化公斤數排序，一眼看清主力去化料別</p>
           </div>
-          <span id="rankingScopeBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-purple-100 text-purple-800">本週統計</span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <div id="rankingCatFilterBar" class="flex flex-wrap gap-1"></div>
+            <span id="rankingScopeBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-purple-100 text-purple-800">本週統計</span>
+          </div>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
@@ -1090,18 +1232,28 @@
 
   <!-- ==================== 彈窗：管理料別 ==================== -->
   <div id="materialModal" class="hidden fixed inset-0 z-50 bg-purple-950/50 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-purple-200 max-h-[85vh] flex flex-col">
+    <div class="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-purple-200 max-h-[88vh] flex flex-col">
       <div class="flex items-center justify-between mb-3">
-        <h3 class="text-lg font-black text-purple-950">🏷️ 新增或移除料別</h3>
+        <div>
+          <h3 class="text-lg font-black text-purple-950">🏷️ 料別五大分類與順序管理</h3>
+          <p class="text-xs text-purple-700/80">可自由新增到「橡膠／塑膠／化工／助劑／垃圾」，並上下調整順序或切換分類。</p>
+        </div>
         <button onclick="closeModal('materialModal')" class="text-purple-400 hover:text-purple-700 text-xl font-bold">✕</button>
       </div>
-      <div class="flex gap-2 mb-4">
-        <input type="text" id="newMaterialName" placeholder="輸入新料別或人員名稱..." onkeydown="if(event.key==='Enter') addMaterial()"
-          class="flex-1 px-3 py-2 rounded-xl border border-purple-300 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-purple-500" />
-        <button onclick="addMaterial()" class="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-sm font-black">＋ 新增</button>
+      <div class="flex flex-wrap gap-2 mb-4 p-3 rounded-2xl bg-purple-50 border border-purple-200">
+        <select id="newMaterialCat" class="px-3 py-2 rounded-xl border border-purple-300 bg-white text-xs sm:text-sm font-black text-purple-950">
+          <option value="橡膠">🛞 橡膠</option>
+          <option value="塑膠">🧊 塑膠</option>
+          <option value="化工">🧪 化工</option>
+          <option value="助劑">✨ 助劑</option>
+          <option value="垃圾">🗑️ 垃圾</option>
+        </select>
+        <input type="text" id="newMaterialName" placeholder="輸入新料別或項目名稱..." onkeydown="if(event.key==='Enter') addMaterial()"
+          class="flex-1 min-w-[150px] px-3 py-2 rounded-xl border border-purple-300 bg-white text-sm font-bold focus:outline-none focus:ring-2 focus:ring-purple-500" />
+        <button onclick="addMaterial()" class="btn-press px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-sm font-black">＋ 新增</button>
       </div>
-      <div id="materialManageList" class="space-y-2 overflow-y-auto pr-1 flex-1"></div>
-      <p class="text-[11px] text-purple-600/80 mt-3">※ 移除料別不會刪除歷史流水帳紀錄，至少保留 1 項。</p>
+      <div id="materialManageList" class="space-y-3 overflow-y-auto pr-1 flex-1"></div>
+      <p class="text-[11px] text-purple-600/80 mt-3">※ 所有分類與排列順序都會自動存入雲端同步；移除料別不會刪除歷史流水帳紀錄。</p>
     </div>
   </div>
 
@@ -1280,12 +1432,15 @@ service cloud.firestore {
     "SSBR",
     "NBR",
     "IR",
-    "助劑",
     "XLPE BK",
     "XLPE NC",
     "滑石粉",
     "碳酸鈣",
-    "高嶺土"
+    "高嶺土",
+    "助劑",
+    "一廠垃圾",
+    "二廠垃圾",
+    "新倉庫"
   ],
   "records": [
     {
@@ -1389,7 +1544,7 @@ service cloud.firestore {
   ],
   "settlements": [],
   "adminPin": "8888",
-  "updatedAt": "2026-12-08 18:57",
+  "updatedAt": "2026-12-09 20:45",
   "ratioConfig": {
     "inRatio": 1,
     "outRatio": 2,
@@ -1405,7 +1560,33 @@ service cloud.firestore {
   "salesReps": [
     "業務A",
     "業務B"
-  ]
+  ],
+  "materialGroups": {
+    "橡膠": [
+      "EPDM",
+      "BR",
+      "SSBR",
+      "NBR",
+      "IR"
+    ],
+    "塑膠": [
+      "XLPE BK",
+      "XLPE NC"
+    ],
+    "化工": [
+      "滑石粉",
+      "碳酸鈣",
+      "高嶺土"
+    ],
+    "助劑": [
+      "助劑"
+    ],
+    "垃圾": [
+      "一廠垃圾",
+      "二廠垃圾",
+      "新倉庫"
+    ]
+  }
 }
   </script>
 
@@ -1437,6 +1618,121 @@ service cloud.firestore {
       dangerDays: 30
     };
 
+    const MATERIAL_CATEGORIES = [
+      { key: "橡膠", icon: "🛞", pillCls: "bg-indigo-100 text-indigo-800" },
+      { key: "塑膠", icon: "🧊", pillCls: "bg-sky-100 text-sky-800" },
+      { key: "化工", icon: "🧪", pillCls: "bg-teal-100 text-teal-800" },
+      { key: "助劑", icon: "✨", pillCls: "bg-amber-100 text-amber-900" },
+      { key: "垃圾", icon: "🗑️", pillCls: "bg-orange-100 text-orange-800" }
+    ];
+    const MATERIAL_CAT_KEYS = MATERIAL_CATEGORIES.map(c => c.key);
+
+    function inferMaterialCategory(name) {
+      const s = String(name || "").trim().toUpperCase();
+      if (!s) return "橡膠";
+      if (/垃圾|廢料|異物|屋頂|新倉庫|清運|1-15/.test(s)) return "垃圾";
+      if (/助劑|增白|添加|促進|抗氧|OBA|B225/.test(s)) return "助劑";
+      if (/滑石|碳酸鈣|高嶺土|CACO3|填料|化工|粉/.test(s)) return "化工";
+      if (/XLPE|LDPE|HDPE|EVA|PE|PP|PVC|塑/.test(s)) return "塑膠";
+      if (/EPDM|SSBR|ESBR|SBR|NBR|BR|IR|CR|膠/.test(s)) return "橡膠";
+      return "橡膠";
+    }
+
+    function normalizeMaterialGroups(flatMaterials, rawGroups) {
+      const groups = {};
+      MATERIAL_CAT_KEYS.forEach(k => { groups[k] = []; });
+      const seen = new Set();
+      const hasRawGroups = rawGroups && typeof rawGroups === "object" && Object.keys(rawGroups).length > 0;
+
+      if (hasRawGroups) {
+        MATERIAL_CAT_KEYS.forEach(k => {
+          const arr = Array.isArray(rawGroups[k]) ? rawGroups[k] : [];
+          arr.forEach(item => {
+            const name = String(item || "").trim();
+            if (name && !seen.has(name)) {
+              groups[k].push(name);
+              seen.add(name);
+            }
+          });
+        });
+      }
+
+      // 補入任何存在於舊版 materials 陣列中、但尚未歸類的料別（確保雲端舊資料 100% 不遺失）
+      (Array.isArray(flatMaterials) ? flatMaterials : []).forEach(item => {
+        const name = String(item || "").trim();
+        if (name && !seen.has(name)) {
+          const cat = inferMaterialCategory(name);
+          groups[cat].push(name);
+          seen.add(name);
+        }
+      });
+
+      // 初次升級若「垃圾」分類是空的，貼心預設常見三區，使用者可隨時增減改排
+      if (!hasRawGroups && groups["垃圾"].length === 0) {
+        ["一廠垃圾", "二廠垃圾", "新倉庫"].forEach(d => {
+          if (!seen.has(d)) {
+            groups["垃圾"].push(d);
+            seen.add(d);
+          }
+        });
+      }
+
+      return groups;
+    }
+
+    function flattenMaterialGroups(groups) {
+      const out = [];
+      const seen = new Set();
+      MATERIAL_CAT_KEYS.forEach(k => {
+        (groups[k] || []).forEach(m => {
+          const name = String(m || "").trim();
+          if (name && !seen.has(name)) {
+            out.push(name);
+            seen.add(name);
+          }
+        });
+      });
+      return out;
+    }
+
+    function getMaterialCategory(matName) {
+      const groups = state.materialGroups || {};
+      for (const k of MATERIAL_CAT_KEYS) {
+        if ((groups[k] || []).includes(matName)) return k;
+      }
+      return inferMaterialCategory(matName);
+    }
+
+    function getCategoryMeta(catKey) {
+      return MATERIAL_CATEGORIES.find(c => c.key === catKey) || MATERIAL_CATEGORIES[0];
+    }
+
+    function syncFlatMaterialsFromGroups() {
+      state.materialGroups = normalizeMaterialGroups(state.materials, state.materialGroups);
+      state.materials = flattenMaterialGroups(state.materialGroups);
+    }
+
+    function buildGroupedMaterialOptionsHtml(extraMaterials, includeAllOption) {
+      const groups = normalizeMaterialGroups(state.materials, state.materialGroups);
+      const known = new Set(flattenMaterialGroups(groups));
+      const extras = (extraMaterials || []).filter(m => m && !known.has(m));
+      let html = includeAllOption ? `<option value="all">全部料別</option>` : "";
+      MATERIAL_CATEGORIES.forEach(cat => {
+        const items = groups[cat.key] || [];
+        if (items.length) {
+          html += `<optgroup label="${cat.icon} ${cat.key}">` +
+            items.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("") +
+            `</optgroup>`;
+        }
+      });
+      if (extras.length) {
+        html += `<optgroup label="📦 其他歷史料別">` +
+          extras.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("") +
+          `</optgroup>`;
+      }
+      return html;
+    }
+
     // ==================== 應用程式狀態 ====================
     let db = null;
     let cloudUnsubscribe = null;
@@ -1447,6 +1743,12 @@ service cloud.firestore {
     let stagFilterStatus = "holding"; // holding | shipped | all
     let userPickedRange = false;
     let selectedMaterial = "";
+    let activeMaterialCat = "橡膠"; // 橡膠 | 塑膠 | 化工 | 助劑 | 垃圾 | all
+    let rankingCatFilter = "all";
+    let isReorderMode = false;
+    let draggingMatInfo = null;
+    let quickQueryScope = "all"; // all | cat | mat
+    let quickQueryListOpen = true;
     let state = loadInitialState();
 
     function normalizeRatioConfig(cfg) {
@@ -1494,6 +1796,8 @@ service cloud.firestore {
             parsed.stagnationConfig = normalizeStagConfig(parsed.stagnationConfig);
             parsed.stagnationLots = Array.isArray(parsed.stagnationLots) ? parsed.stagnationLots : [];
             parsed.salesReps = Array.isArray(parsed.salesReps) ? parsed.salesReps : [];
+            parsed.materialGroups = normalizeMaterialGroups(parsed.materials, parsed.materialGroups);
+            parsed.materials = flattenMaterialGroups(parsed.materialGroups);
             return parsed;
           }
         }
@@ -1502,6 +1806,8 @@ service cloud.firestore {
       seed.stagnationConfig = normalizeStagConfig(seed.stagnationConfig);
       seed.stagnationLots = Array.isArray(seed.stagnationLots) ? seed.stagnationLots : [];
       seed.salesReps = Array.isArray(seed.salesReps) ? seed.salesReps : [];
+      seed.materialGroups = normalizeMaterialGroups(seed.materials, seed.materialGroups);
+      seed.materials = flattenMaterialGroups(seed.materialGroups);
       return seed;
     }
 
@@ -1672,8 +1978,13 @@ service cloud.firestore {
           if (snap.exists) {
             const remote = snap.data();
             if (remote && Array.isArray(remote.records) && Array.isArray(remote.materials)) {
+              const mergedGroups = normalizeMaterialGroups(
+                remote.materials.length ? remote.materials : state.materials,
+                remote.materialGroups
+              );
               state = {
-                materials: remote.materials.length ? remote.materials : state.materials,
+                materials: flattenMaterialGroups(mergedGroups),
+                materialGroups: mergedGroups,
                 records: remote.records,
                 settlements: Array.isArray(remote.settlements) ? remote.settlements : [],
                 stagnationLots: Array.isArray(remote.stagnationLots) ? remote.stagnationLots : [],
@@ -1963,10 +2274,12 @@ service cloud.firestore {
       renderSalesDatalist();
       renderAdminVisibility();
       renderShowcaseCards();
+      syncFlatMaterialsFromGroups();
       renderDashboard();
+      renderMaterialPills();
+      renderQuickQueryPanel();
       renderStagnationTab();
       renderWeeklyTab();
-      renderMaterialPills();
       renderLedgerFilters();
       renderLedger();
       renderMonthlyTab();
@@ -2094,6 +2407,7 @@ service cloud.firestore {
       activeRange = r;
       if (manual) userPickedRange = true;
       renderDashboard();
+      renderQuickQueryPanel();
     }
 
     function renderDashboard() {
@@ -2204,9 +2518,24 @@ service cloud.firestore {
       renderMonthCountdown();
       renderWeaknessSection(s);
 
+      // 排行榜分類篩選鈕
+      const rankBar = document.getElementById("rankingCatFilterBar");
+      if (rankBar) {
+        const catBtns = [{ key: "all", icon: "📋", label: "全部" }, ...MATERIAL_CATEGORIES.map(c => ({ key: c.key, icon: c.icon, label: c.key }))];
+        rankBar.innerHTML = catBtns.map(c => `
+          <button type="button" onclick="setRankingCatFilter('${c.key}')" class="px-2 py-0.5 rounded-full text-[11px] font-bold transition ${rankingCatFilter === c.key ? 'bg-purple-700 text-white shadow-sm' : 'bg-purple-50 text-purple-800 hover:bg-purple-100 border border-purple-200'}">
+            ${c.icon} ${c.label}
+          </button>
+        `).join("");
+      }
+
       const tbody = document.getElementById("rankingTableBody");
       const medals = ["🥇", "🥈", "🥉"];
-      tbody.innerHTML = s.ranking.map((row, idx) => {
+      const filteredRanking = rankingCatFilter === "all"
+        ? s.ranking
+        : s.ranking.filter(row => getMaterialCategory(row.material) === rankingCatFilter);
+
+      tbody.innerHTML = filteredRanking.map((row, idx) => {
         const reduce = row.outKg + row.trashKg;
         const net = row.inKg - reduce;
         const netClass = net < 0 ? "text-teal-700 font-black" : (net > 0 ? "text-rose-600 font-black" : "text-slate-400");
@@ -2220,9 +2549,14 @@ service cloud.firestore {
           badge = `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800">差 ${fmtNum(row.inKg * mult - reduce)}</span>`;
         }
         const rankMark = idx < 3 && reduce > 0 ? medals[idx] : `<span class="text-xs text-purple-400 font-bold">#${idx + 1}</span>`;
+        const cMeta = getCategoryMeta(getMaterialCategory(row.material));
         return `
           <tr class="hover:bg-purple-50/70 transition">
-            <td class="py-2.5 px-3 font-bold text-purple-950 flex items-center gap-2">${rankMark} <span>${escapeHtml(row.material)}</span></td>
+            <td class="py-2.5 px-3 font-bold text-purple-950 flex items-center gap-2">
+              ${rankMark}
+              <span>${escapeHtml(row.material)}</span>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md ${cMeta.pillCls}">${cMeta.key}</span>
+            </td>
             <td class="py-2.5 px-3 text-right font-medium text-emerald-700">${fmtNum(row.inKg)}</td>
             <td class="py-2.5 px-3 text-right font-bold text-blue-700">${fmtNum(row.outKg)}</td>
             <td class="py-2.5 px-3 text-right font-medium text-orange-600">${fmtNum(row.trashKg)}</td>
@@ -2328,17 +2662,26 @@ service cloud.firestore {
       }).join("");
     }
 
+    function setRankingCatFilter(catKey) {
+      rankingCatFilter = catKey;
+      renderDashboard();
+    }
+
     function quickFocusWeakMaterial(matName) {
       if (!isAdmin) return;
-      if (!state.materials.includes(matName)) {
-        state.materials.push(matName);
+      const cat = getMaterialCategory(matName);
+      if (!state.materialGroups[cat].includes(matName)) {
+        state.materialGroups[cat].push(matName);
+        syncFlatMaterialsFromGroups();
       }
+      activeMaterialCat = cat;
       selectedMaterial = matName;
       renderMaterialPills();
+      renderQuickQueryPanel();
       const panel = document.getElementById("adminInputPanel");
       if (panel) panel.scrollIntoView({ behavior: "smooth", block: "center" });
       setTimeout(() => document.getElementById("inputKg").focus(), 350);
-      showToast(`已幫你選好「${matName}」，輸入公斤數即可直接登記出貨！`);
+      showToast(`已幫你切到「${cat} → ${matName}」，輸入公斤數即可直接登記出貨！`);
     }
 
     // ==================== 分頁 2：⏱️ 完工停滯追蹤邏輯與渲染 ====================
@@ -2357,13 +2700,14 @@ service cloud.firestore {
       // 下拉選單：新增表單料別 & 篩選器
       const stagMatSel = document.getElementById("stagMaterial");
       const prevAddMat = stagMatSel.value;
-      stagMatSel.innerHTML = state.materials.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
+      stagMatSel.innerHTML = buildGroupedMaterialOptionsHtml([], false);
       if (state.materials.includes(prevAddMat)) stagMatSel.value = prevAddMat;
 
       const filterMatSel = document.getElementById("stagFilterMat");
       const prevFMat = filterMatSel.value || "all";
-      const allMats = Array.from(new Set([...state.materials, ...st.lots.map(l => l.material).filter(Boolean)]));
-      filterMatSel.innerHTML = `<option value="all">全部料別</option>` + allMats.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
+      const lotMats = st.lots.map(l => l.material).filter(Boolean);
+      const allMats = Array.from(new Set([...state.materials, ...lotMats]));
+      filterMatSel.innerHTML = buildGroupedMaterialOptionsHtml(lotMats, true);
       filterMatSel.value = allMats.includes(prevFMat) ? prevFMat : "all";
 
       const filterSalesSel = document.getElementById("stagFilterSales");
@@ -2591,9 +2935,8 @@ service cloud.firestore {
       document.getElementById("editStagId").value = lot.id;
       document.getElementById("editStagProdDate").value = lot.prodDate || todayStr();
       const sel = document.getElementById("editStagMaterial");
-      const mats = Array.from(new Set([...state.materials, lot.material].filter(Boolean)));
-      sel.innerHTML = mats.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
-      sel.value = lot.material || mats[0];
+      sel.innerHTML = buildGroupedMaterialOptionsHtml([lot.material], false);
+      sel.value = lot.material || state.materials[0];
       document.getElementById("editStagKg").value = lot.kg || 0;
       document.getElementById("editStagItem").value = lot.item || "";
       document.getElementById("editStagSales").value = lot.salesOwner || "";
@@ -2709,18 +3052,347 @@ service cloud.firestore {
       }).join("");
     }
 
-    function renderMaterialPills() {
-      const box = document.getElementById("materialSelector");
-      document.getElementById("selectedMaterialLabel").textContent = selectedMaterial || "--";
-      box.innerHTML = state.materials.map(m => {
-        const active = m === selectedMaterial;
-        return `<button type="button" onclick="selectMaterial('${escapeHtml(m)}')" class="btn-press px-3.5 py-1.5 rounded-xl border text-xs sm:text-sm font-black transition ${active ? 'material-pill-active' : 'material-pill-inactive'}">${escapeHtml(m)}</button>`;
+    // ==================== 快速登記區：快速查詢面板 ====================
+    function setQuickQueryScope(sc) {
+      quickQueryScope = sc;
+      renderQuickQueryPanel();
+    }
+
+    function toggleQuickQueryList() {
+      quickQueryListOpen = !quickQueryListOpen;
+      renderQuickQueryPanel();
+    }
+
+    function renderQuickQueryPanel() {
+      // 同步快速登記區的「今日／本週／本月／全部累計」按鈕外觀
+      ["today", "week", "month", "all"].forEach(r => {
+        const btn = document.getElementById("quick-range-" + r);
+        if (!btn) return;
+        if (r === activeRange) {
+          btn.className = "px-3 py-1.5 rounded-xl text-xs font-black bg-purple-700 text-white shadow transition";
+        } else {
+          btn.className = "px-3 py-1.5 rounded-xl text-xs font-bold text-purple-800 hover:bg-purple-200/60 transition";
+        }
+      });
+
+      const rangeNames = { today: "今日", week: "本週", month: "本月", all: "全部累計" };
+      const rangeBadge = document.getElementById("quickQueryRangeBadge");
+      if (rangeBadge) rangeBadge.textContent = rangeNames[activeRange] || "全部累計";
+
+      // 更新範圍小按鈕（全部料別 / 目前分類 / 目前料別）
+      const catBtn = document.getElementById("qqScope-cat");
+      const matBtn = document.getElementById("qqScope-mat");
+      const allBtn = document.getElementById("qqScope-all");
+      if (catBtn) catBtn.textContent = activeMaterialCat === "all" ? "全部分類" : `目前分類(${activeMaterialCat})`;
+      if (matBtn) matBtn.textContent = selectedMaterial ? `目前料別(${selectedMaterial})` : "目前料別";
+
+      [["all", allBtn], ["cat", catBtn], ["mat", matBtn]].forEach(([k, el]) => {
+        if (!el) return;
+        el.className = quickQueryScope === k
+          ? "px-2.5 py-1 rounded-lg font-black bg-purple-700 text-white transition"
+          : "px-2.5 py-1 rounded-lg font-bold text-purple-800 hover:bg-purple-50 transition";
+      });
+
+      // 篩選符合「區間 + 範圍 + 關鍵字」的資料
+      const baseRecs = getFilteredRecords(activeRange);
+      const kw = (document.getElementById("quickQuerySearch")?.value || "").trim().toLowerCase();
+      const rows = baseRecs.filter(r => {
+        if (quickQueryScope === "mat" && selectedMaterial && r.material !== selectedMaterial) return false;
+        if (quickQueryScope === "cat" && activeMaterialCat !== "all" && getMaterialCategory(r.material) !== activeMaterialCat) return false;
+        if (kw) {
+          const hay = `${r.date} ${r.material} ${r.item || ''} ${r.salesOwner || ''} ${r.note || ''}`.toLowerCase();
+          if (!hay.includes(kw)) return false;
+        }
+        return true;
+      });
+
+      let inKg = 0, outKg = 0, trashKg = 0;
+      rows.forEach(r => {
+        const sKg = (Number(r.kg) || 0) * (Number(r.sign) === -1 ? -1 : 1);
+        if (r.type === "in") inKg += sKg;
+        else if (r.type === "out") outKg += sKg;
+        else trashKg += sKg;
+      });
+      const outTot = outKg + trashKg;
+      const net = inKg - outTot;
+      const ratioStr = inKg > 0 ? `1 : ${(outTot / inKg).toFixed(2)}` : (outTot > 0 ? "純降庫存" : "—");
+
+      const qqIn = document.getElementById("qqInKg");
+      const qqOut = document.getElementById("qqOutKg");
+      const qqNet = document.getElementById("qqNetKg");
+      const qqRC = document.getElementById("qqRatioCount");
+      if (qqIn) qqIn.textContent = fmtNum(inKg) + " KG";
+      if (qqOut) qqOut.textContent = fmtNum(outTot) + " KG";
+      if (qqNet) {
+        qqNet.textContent = (net > 0 ? "+" : "") + fmtNum(net) + " KG";
+        qqNet.className = "text-base sm:text-lg font-black " + (net <= 0 ? "text-teal-700" : "text-rose-600");
+      }
+      if (qqRC) qqRC.textContent = `${ratioStr} (${rows.length}筆)`;
+
+      const toggleBtn = document.getElementById("toggleQuickQueryListBtn");
+      const listWrap = document.getElementById("quickQueryListWrap");
+      if (toggleBtn) toggleBtn.textContent = quickQueryListOpen ? `📋 收合明細 (${rows.length}筆)` : `📋 展開明細 (${rows.length}筆)`;
+      if (listWrap) listWrap.classList.toggle("hidden", !quickQueryListOpen);
+
+      const tbody = document.getElementById("quickQueryTableBody");
+      if (!tbody) return;
+      if (!rows.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-5 text-center text-purple-400 font-bold">目前「${rangeNames[activeRange]}」查無符合的紀錄</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map(r => {
+        const isRev = Number(r.sign) === -1;
+        const tBadge = r.type === "in"
+          ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">進貨${isRev ? '(扣)' : ''}</span>`
+          : r.type === "out"
+            ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800">出貨${isRev ? '(退)' : ''}</span>`
+            : `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-orange-100 text-orange-800">排垃圾${isRev ? '(回)' : ''}</span>`;
+        const secretInfo = [r.item, r.salesOwner ? `👤${r.salesOwner}` : ""].filter(Boolean).join(" / ") || "—";
+        return `
+          <tr class="hover:bg-purple-50/70">
+            <td class="py-1.5 px-2.5 text-purple-900 font-medium whitespace-nowrap">${escapeHtml(r.date)}</td>
+            <td class="py-1.5 px-2.5 font-black text-purple-950 whitespace-nowrap">${escapeHtml(r.material)}</td>
+            <td class="py-1.5 px-2.5 text-center whitespace-nowrap">${tBadge}</td>
+            <td class="py-1.5 px-2.5 text-right font-black text-slate-800 whitespace-nowrap">${isRev ? '−' : ''}${fmtNum(r.kg)}</td>
+            <td class="py-1.5 px-2.5 text-amber-900 font-bold truncate max-w-[160px]" title="${escapeHtml(secretInfo)}">${escapeHtml(secretInfo)}</td>
+            <td class="py-1.5 px-2.5 text-center whitespace-nowrap">
+              <button type="button" onclick="openEditModal('${r.id}')" class="px-1.5 py-0.5 rounded bg-purple-100 hover:bg-purple-200 text-purple-900 font-bold mr-1">✏️</button>
+              <button type="button" onclick="deleteRecord('${r.id}')" class="px-1.5 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold">🗑️</button>
+            </td>
+          </tr>
+        `;
       }).join("");
+    }
+
+    // ==================== 五大分類與自由排列選擇器 ====================
+    function selectMaterialCategory(catKey) {
+      activeMaterialCat = catKey;
+      const groups = state.materialGroups || {};
+      if (catKey !== "all") {
+        const list = groups[catKey] || [];
+        if (list.length && !list.includes(selectedMaterial)) {
+          selectedMaterial = list[0];
+        }
+      }
+      renderMaterialPills();
+      renderQuickQueryPanel();
+    }
+
+    function toggleReorderMode(forceState) {
+      isReorderMode = typeof forceState === "boolean" ? forceState : !isReorderMode;
+      renderMaterialPills();
+    }
+
+    function sortCurrentCategory(mode) {
+      if (!isAdmin) return;
+      const targetCats = activeMaterialCat === "all" ? MATERIAL_CAT_KEYS : [activeMaterialCat];
+      const usageCount = {};
+      const outVol = {};
+      (state.records || []).forEach(r => {
+        const m = r.material;
+        usageCount[m] = (usageCount[m] || 0) + 1;
+        if (r.type === "out" || r.type === "trash") {
+          outVol[m] = (outVol[m] || 0) + (Number(r.kg) || 0) * (Number(r.sign) === -1 ? -1 : 1);
+        }
+      });
+
+      targetCats.forEach(cat => {
+        const arr = [...(state.materialGroups[cat] || [])];
+        if (mode === "name") {
+          arr.sort((a, b) => a.localeCompare(b, "zh-Hant"));
+        } else if (mode === "usage") {
+          arr.sort((a, b) => (usageCount[b] || 0) - (usageCount[a] || 0) || a.localeCompare(b, "zh-Hant"));
+        } else if (mode === "volume") {
+          arr.sort((a, b) => (outVol[b] || 0) - (outVol[a] || 0) || a.localeCompare(b, "zh-Hant"));
+        }
+        state.materialGroups[cat] = arr;
+      });
+      syncFlatMaterialsFromGroups();
+      const modeNames = { name: "名稱順序", usage: "常用優先", volume: "去化量優先" };
+      const scopeName = activeMaterialCat === "all" ? "全部分類" : `「${activeMaterialCat}」`;
+      persistState(`已將${scopeName}改為「${modeNames[mode]}」排列並同步雲端`);
+    }
+
+    function moveMaterialInCategory(catKey, matName, delta) {
+      if (!isAdmin) return;
+      const arr = state.materialGroups[catKey];
+      if (!arr) return;
+      const idx = arr.indexOf(matName);
+      const nextIdx = idx + delta;
+      if (idx === -1 || nextIdx < 0 || nextIdx >= arr.length) return;
+      [arr[idx], arr[nextIdx]] = [arr[nextIdx], arr[idx]];
+      syncFlatMaterialsFromGroups();
+      if (!document.getElementById("materialModal").classList.contains("hidden")) {
+        renderMaterialManageList();
+      }
+      persistState(`已調整「${matName}」的排列位置`);
+    }
+
+    function moveMaterialToCategory(matName, fromCat, toCat) {
+      if (!isAdmin || !toCat || fromCat === toCat) return;
+      if (!state.materialGroups[toCat]) return;
+      state.materialGroups[fromCat] = (state.materialGroups[fromCat] || []).filter(m => m !== matName);
+      if (!state.materialGroups[toCat].includes(matName)) {
+        state.materialGroups[toCat].push(matName);
+      }
+      syncFlatMaterialsFromGroups();
+      if (!document.getElementById("materialModal").classList.contains("hidden")) {
+        renderMaterialManageList();
+      }
+      persistState(`已將「${matName}」移至「${toCat}」分類`);
+    }
+
+    function onMatDragStart(catKey, matName) {
+      draggingMatInfo = { catKey, matName };
+    }
+
+    function onMatDragOver(e) {
+      e.preventDefault();
+      e.currentTarget.classList.add("drag-over-pill");
+    }
+
+    function onMatDragLeave(e) {
+      e.currentTarget.classList.remove("drag-over-pill");
+    }
+
+    function onMatDrop(e, targetCat, targetMat) {
+      e.preventDefault();
+      e.currentTarget.classList.remove("drag-over-pill");
+      if (!isAdmin || !draggingMatInfo) return;
+      const { catKey: fromCat, matName: fromMat } = draggingMatInfo;
+      draggingMatInfo = null;
+      if (fromCat === targetCat && fromMat === targetMat) return;
+
+      // 移除來源
+      state.materialGroups[fromCat] = (state.materialGroups[fromCat] || []).filter(m => m !== fromMat);
+      const targetArr = state.materialGroups[targetCat] || [];
+      const insertIdx = targetArr.indexOf(targetMat);
+      if (insertIdx >= 0) {
+        targetArr.splice(insertIdx, 0, fromMat);
+      } else {
+        targetArr.push(fromMat);
+      }
+      state.materialGroups[targetCat] = targetArr;
+      syncFlatMaterialsFromGroups();
+      persistState(`已移動「${fromMat}」到新位置`);
+    }
+
+    function addInlineMaterial() {
+      if (!isAdmin) return;
+      const input = document.getElementById("inlineNewMaterialInput");
+      const name = (input.value || "").trim();
+      if (!name) return;
+      const targetCat = activeMaterialCat === "all" ? "橡膠" : activeMaterialCat;
+      if (state.materials.includes(name)) {
+        showToast("⚠️ 這個料別／項目已經存在了");
+        return;
+      }
+      state.materialGroups[targetCat].push(name);
+      selectedMaterial = name;
+      syncFlatMaterialsFromGroups();
+      input.value = "";
+      persistState(`已新增「${name}」到「${targetCat}」分類`);
+    }
+
+    function renderMaterialPills() {
+      syncFlatMaterialsFromGroups();
+      const groups = state.materialGroups;
+      const tabBar = document.getElementById("materialCategoryTabs");
+      const box = document.getElementById("materialSelector");
+      const toggleBtn = document.getElementById("toggleReorderBtn");
+      const hintText = document.getElementById("reorderHintText");
+      const inlineAddBar = document.getElementById("inlineAddMaterialBar");
+      const inlineAddCatLabel = document.getElementById("inlineAddCatLabel");
+
+      const selCat = getMaterialCategory(selectedMaterial);
+      document.getElementById("selectedMaterialLabel").textContent = selectedMaterial ? `${selCat} ／ ${selectedMaterial}` : "--";
+
+      if (toggleBtn) {
+        toggleBtn.textContent = isReorderMode ? "✅ 完成排列調整" : "🔀 調整排列順序";
+        toggleBtn.className = isReorderMode
+          ? "btn-press text-xs font-black text-white bg-emerald-600 hover:bg-emerald-700 px-2.5 py-1 rounded-lg shadow transition"
+          : "btn-press text-xs font-black text-fuchsia-800 bg-fuchsia-100 hover:bg-fuchsia-200 border border-fuchsia-300 px-2.5 py-1 rounded-lg transition";
+      }
+      if (hintText) {
+        hintText.textContent = isReorderMode
+          ? "✨ 排列編輯中：可直接拖曳按鈕換位置，或點 ◀ ▶ 微調順序、切換分類（自動存雲端）"
+          : "點上方五大分類切換；開啟「調整排列順序」可拖曳或按 ◀ ▶ 自由排";
+      }
+      if (inlineAddBar) inlineAddBar.classList.toggle("hidden", !isReorderMode);
+      if (inlineAddCatLabel) inlineAddCatLabel.textContent = activeMaterialCat === "all" ? "橡膠" : activeMaterialCat;
+
+      // 渲染五大分類頁籤（橡膠、塑膠、化工、助劑、垃圾＋全部）
+      const tabDefs = [
+        ...MATERIAL_CATEGORIES.map(c => ({ key: c.key, icon: c.icon, label: c.key, count: (groups[c.key] || []).length })),
+        { key: "all", icon: "📋", label: "全部", count: state.materials.length }
+      ];
+      tabBar.innerHTML = tabDefs.map(t => {
+        const isAct = activeMaterialCat === t.key;
+        return `
+          <button type="button" onclick="selectMaterialCategory('${t.key}')"
+            class="btn-press px-3.5 py-2 rounded-2xl border-2 text-xs sm:text-sm font-black transition flex items-center gap-1.5 ${isAct ? 'cat-tab-active' : 'cat-tab-inactive'}">
+            <span>${t.icon} ${t.label}</span>
+            <span class="text-[11px] px-1.5 py-0.5 rounded-full ${isAct ? 'bg-white/25 text-white' : 'bg-purple-100 text-purple-800'}">${t.count}</span>
+          </button>
+        `;
+      }).join("");
+
+      const renderPillHtml = (catKey, m, idx, total) => {
+        const active = m === selectedMaterial;
+        const safeCat = escapeHtml(catKey);
+        const safeMat = escapeHtml(m);
+        if (!isReorderMode) {
+          return `<button type="button" onclick="selectMaterial('${safeMat}')" class="btn-press px-3.5 py-1.5 rounded-xl border text-xs sm:text-sm font-black transition ${active ? 'material-pill-active' : 'material-pill-inactive'}">${safeMat}</button>`;
+        }
+        const catOpts = MATERIAL_CAT_KEYS.map(k => `<option value="${k}" ${k === catKey ? 'selected' : ''}>${k}</option>`).join("");
+        return `
+          <div draggable="true"
+            ondragstart="onMatDragStart('${safeCat}', '${safeMat}')"
+            ondragover="onMatDragOver(event)"
+            ondragleave="onMatDragLeave(event)"
+            ondrop="onMatDrop(event, '${safeCat}', '${safeMat}')"
+            class="inline-flex items-center gap-1 px-2 py-1 rounded-xl border-2 cursor-move select-none transition ${active ? 'bg-purple-100 border-purple-500 text-purple-950' : 'bg-white border-purple-200 text-purple-900'}">
+            <span class="text-purple-400 text-xs" title="可拖曳換位置">⠿</span>
+            <button type="button" onclick="moveMaterialInCategory('${safeCat}', '${safeMat}', -1)" ${idx === 0 ? 'disabled' : ''} class="px-1 py-0.5 rounded bg-purple-50 hover:bg-purple-200 text-[11px] font-black disabled:opacity-30" title="往前移">◀</button>
+            <button type="button" onclick="selectMaterial('${safeMat}')" class="px-1.5 py-0.5 font-black text-xs sm:text-sm">${safeMat}</button>
+            <button type="button" onclick="moveMaterialInCategory('${safeCat}', '${safeMat}', 1)" ${idx === total - 1 ? 'disabled' : ''} class="px-1 py-0.5 rounded bg-purple-50 hover:bg-purple-200 text-[11px] font-black disabled:opacity-30" title="往後移">▶</button>
+            <select onchange="moveMaterialToCategory('${safeMat}', '${safeCat}', this.value)" title="移到其他分類" class="ml-0.5 px-1 py-0.5 rounded bg-fuchsia-50 border border-fuchsia-200 text-[10px] font-bold text-fuchsia-900">
+              ${catOpts}
+            </select>
+          </div>
+        `;
+      };
+
+      if (activeMaterialCat === "all") {
+        box.className = "space-y-3";
+        box.innerHTML = MATERIAL_CATEGORIES.map(c => {
+          const arr = groups[c.key] || [];
+          const pills = arr.length
+            ? arr.map((m, i) => renderPillHtml(c.key, m, i, arr.length)).join("")
+            : `<span class="text-xs text-purple-400 font-medium">（此分類尚無項目）</span>`;
+          return `
+            <div class="p-2.5 rounded-xl bg-purple-50/50 border border-purple-100">
+              <div class="text-xs font-black text-purple-900 mb-1.5">${c.icon} ${c.key}（${arr.length}）</div>
+              <div class="flex flex-wrap gap-2">${pills}</div>
+            </div>
+          `;
+        }).join("");
+      } else {
+        box.className = "flex flex-wrap gap-2";
+        const arr = groups[activeMaterialCat] || [];
+        if (!arr.length) {
+          box.innerHTML = `<div class="text-xs text-purple-500 font-bold py-2">「${escapeHtml(activeMaterialCat)}」分類目前還沒有項目，請點上方「🔀 調整排列順序」或「⚙️ 完整分類管理」新增。</div>`;
+        } else {
+          box.innerHTML = arr.map((m, i) => renderPillHtml(activeMaterialCat, m, i, arr.length)).join("");
+        }
+      }
     }
 
     function selectMaterial(m) {
       selectedMaterial = m;
       renderMaterialPills();
+      renderQuickQueryPanel();
     }
 
     function setQuickKg(v) {
@@ -2821,9 +3493,8 @@ service cloud.firestore {
       document.getElementById("editRecordId").value = r.id;
       document.getElementById("editDate").value = r.date || todayStr();
       const matSel = document.getElementById("editMaterial");
-      const mats = Array.from(new Set([...state.materials, r.material].filter(Boolean)));
-      matSel.innerHTML = mats.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
-      matSel.value = r.material || mats[0];
+      matSel.innerHTML = buildGroupedMaterialOptionsHtml([r.material], false);
+      matSel.value = r.material || state.materials[0];
       document.getElementById("editType").value = r.type || "out";
       document.getElementById("editSign").value = String(r.sign === -1 ? -1 : 1);
       document.getElementById("editKg").value = r.kg || 0;
@@ -2879,8 +3550,9 @@ service cloud.firestore {
     function renderLedgerFilters() {
       const sel = document.getElementById("filterMaterial");
       const currentVal = sel.value || "all";
-      const allMats = Array.from(new Set([...state.materials, ...state.records.map(r => r.material).filter(Boolean)]));
-      sel.innerHTML = `<option value="all">全部料別</option>` + allMats.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
+      const recMats = state.records.map(r => r.material).filter(Boolean);
+      const allMats = Array.from(new Set([...state.materials, ...recMats]));
+      sel.innerHTML = buildGroupedMaterialOptionsHtml(recMats, true);
       sel.value = allMats.includes(currentVal) ? currentVal : "all";
 
       const salesSel = document.getElementById("filterSales");
@@ -2991,35 +3663,70 @@ service cloud.firestore {
       }).join("");
     }
 
-    // ==================== 料別管理 ====================
+    // ==================== 料別五大分類與排序管理 ====================
     function openMaterialModal() {
       if (!isAdmin) return;
+      const catSel = document.getElementById("newMaterialCat");
+      if (catSel && activeMaterialCat !== "all") catSel.value = activeMaterialCat;
       renderMaterialManageList();
       document.getElementById("materialModal").classList.remove("hidden");
     }
 
     function renderMaterialManageList() {
+      syncFlatMaterialsFromGroups();
       const list = document.getElementById("materialManageList");
-      list.innerHTML = state.materials.map((m, idx) => `
-        <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-purple-50 border border-purple-200">
-          <span class="font-bold text-sm text-purple-950">${idx + 1}. ${escapeHtml(m)}</span>
-          <button onclick="removeMaterial('${escapeHtml(m)}')" class="px-2.5 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">移除</button>
-        </div>
-      `).join("");
+      list.innerHTML = MATERIAL_CATEGORIES.map(c => {
+        const items = state.materialGroups[c.key] || [];
+        const rowsHtml = items.length ? items.map((m, idx) => {
+          const safeCat = escapeHtml(c.key);
+          const safeMat = escapeHtml(m);
+          const catOpts = MATERIAL_CAT_KEYS.map(k => `<option value="${k}" ${k === c.key ? 'selected' : ''}>${k}</option>`).join("");
+          return `
+            <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-white border border-purple-200">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-[11px] font-black text-purple-400 w-5">${idx + 1}.</span>
+                <span class="font-bold text-sm text-purple-950 truncate">${safeMat}</span>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="moveMaterialInCategory('${safeCat}', '${safeMat}', -1)" ${idx === 0 ? 'disabled' : ''} class="px-1.5 py-1 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-900 text-xs font-black disabled:opacity-30" title="上移">▲</button>
+                <button type="button" onclick="moveMaterialInCategory('${safeCat}', '${safeMat}', 1)" ${idx === items.length - 1 ? 'disabled' : ''} class="px-1.5 py-1 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-900 text-xs font-black disabled:opacity-30" title="下移">▼</button>
+                <select onchange="moveMaterialToCategory('${safeMat}', '${safeCat}', this.value)" title="切換分類" class="px-1.5 py-1 rounded-lg bg-fuchsia-50 border border-fuchsia-200 text-xs font-bold text-fuchsia-900">
+                  ${catOpts}
+                </select>
+                <button type="button" onclick="removeMaterial('${safeMat}')" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">移除</button>
+              </div>
+            </div>
+          `;
+        }).join("") : `<div class="text-xs text-purple-400 px-2 py-1">尚無項目</div>`;
+
+        return `
+          <div class="p-3 rounded-2xl bg-purple-50/80 border border-purple-200">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-sm font-black text-purple-950">${c.icon} ${c.key}（${items.length} 項）</span>
+            </div>
+            <div class="space-y-1.5">${rowsHtml}</div>
+          </div>
+        `;
+      }).join("");
     }
 
     function addMaterial() {
       const input = document.getElementById("newMaterialName");
+      const catSel = document.getElementById("newMaterialCat");
       const name = input.value.trim();
+      const targetCat = (catSel && catSel.value) ? catSel.value : "橡膠";
       if (!name) return;
       if (state.materials.includes(name)) {
-        showToast("⚠️ 這個料別已經存在了");
+        showToast("⚠️ 這個料別／項目已經存在了");
         return;
       }
-      state.materials.push(name);
+      state.materialGroups[targetCat].push(name);
+      activeMaterialCat = targetCat;
+      selectedMaterial = name;
+      syncFlatMaterialsFromGroups();
       input.value = "";
       renderMaterialManageList();
-      persistState(`已新增料別「${name}」`);
+      persistState(`已新增「${name}」到「${targetCat}」分類`);
     }
 
     function removeMaterial(name) {
@@ -3028,7 +3735,10 @@ service cloud.firestore {
         return;
       }
       if (!confirm(`確定要從選單中移除「${name}」嗎？（既有歷史帳目仍會完整保留）`)) return;
-      state.materials = state.materials.filter(m => m !== name);
+      MATERIAL_CAT_KEYS.forEach(k => {
+        state.materialGroups[k] = (state.materialGroups[k] || []).filter(m => m !== name);
+      });
+      syncFlatMaterialsFromGroups();
       renderMaterialManageList();
       persistState(`已移除料別「${name}」`);
     }
@@ -3341,7 +4051,10 @@ service cloud.firestore {
           if (!confirm(`共讀取到 ${importedMaterials.length} 種料別與 ${importedRecords.length} 筆紀錄，確定要覆蓋更新到雲端嗎？`)) {
             return;
           }
-          if (importedMaterials.length) state.materials = importedMaterials;
+          if (importedMaterials.length) {
+            state.materialGroups = normalizeMaterialGroups(importedMaterials, state.materialGroups);
+            state.materials = flattenMaterialGroups(state.materialGroups);
+          }
           state.records = importedRecords.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
           closeModal("settingsModal");
           persistState(`已匯入 Excel 共 ${importedRecords.length} 筆並同步雲端`);
@@ -3426,8 +4139,13 @@ service cloud.firestore {
           const obj = JSON.parse(evt.target.result);
           if (!obj || !Array.isArray(obj.records)) throw new Error("invalid");
           if (!confirm(`確定要從備份檔還原 ${obj.records.length} 筆紀錄並同步到雲端嗎？`)) return;
+          const restoredGroups = normalizeMaterialGroups(
+            Array.isArray(obj.materials) && obj.materials.length ? obj.materials : state.materials,
+            obj.materialGroups
+          );
           state = {
-            materials: Array.isArray(obj.materials) && obj.materials.length ? obj.materials : state.materials,
+            materials: flattenMaterialGroups(restoredGroups),
+            materialGroups: restoredGroups,
             records: obj.records,
             settlements: Array.isArray(obj.settlements) ? obj.settlements : [],
             stagnationLots: Array.isArray(obj.stagnationLots) ? obj.stagnationLots : [],
