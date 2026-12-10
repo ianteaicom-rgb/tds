@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
@@ -358,9 +358,29 @@
           </div>
         </div>
       </div>
+
+      <!-- 🗑️ 垃圾處理與省錢戰報即時橫條（點擊進入完整紀錄頁） -->
+      <div onclick="switchTab('garbage')" class="mt-5 p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-emerald-50 via-teal-50/90 to-purple-50 border border-emerald-200/90 hover:border-purple-400 cursor-pointer transition flex flex-wrap items-center justify-between gap-3 shadow-sm">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-xl shadow-sm shrink-0">🗑️</div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs sm:text-sm font-black text-emerald-950">廠區垃圾處理與省錢戰報</span>
+              <span id="scGarbMonthBadge" class="text-[11px] font-black px-2 py-0.5 rounded-full bg-emerald-200/80 text-emerald-900">本月 211 包</span>
+              <span id="scGarbAllPctBadge" class="text-[11px] font-black px-2 py-0.5 rounded-full bg-purple-200/80 text-purple-900">全期省錢 71.9%</span>
+            </div>
+            <p id="scGarbSummaryLine" class="text-xs text-slate-600 font-medium mt-0.5">
+              本月新增 1,993 KG（廠內 89 包＋廠外 122 包｜清除 1,688 KG｜省下 $19,220）｜全期累計為公司創造價值 <strong class="text-emerald-700">$241,860</strong>
+            </p>
+          </div>
+        </div>
+        <span class="px-3 py-1.5 rounded-xl bg-white border border-emerald-300 text-emerald-800 text-xs font-black shrink-0 shadow-sm">
+          👉 進入垃圾紀錄與登記
+        </span>
+      </div>
     </section>
 
-    <!-- 五大主分頁 -->
+    <!-- 六大主分頁 -->
     <nav class="flex flex-wrap gap-2">
       <button id="tabBtn-dashboard" onclick="switchTab('dashboard')" class="tab-active btn-press flex-1 sm:flex-none px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black transition">
         📊 戰情看板與登記
@@ -373,6 +393,9 @@
       </button>
       <button id="tabBtn-ledger" onclick="switchTab('ledger')" class="tab-inactive btn-press flex-1 sm:flex-none px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black transition">
         📋 流水帳明細 <span id="ledgerCountBadge" class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-purple-100 text-purple-800">0</span>
+      </button>
+      <button id="tabBtn-garbage" onclick="switchTab('garbage')" class="tab-inactive btn-press flex-1 sm:flex-none px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black transition">
+        🗑️ 垃圾紀錄戰報 <span id="garbageMonthBagsBadge" class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-emerald-100 text-emerald-800">0包</span>
       </button>
       <button id="tabBtn-monthly" onclick="switchTab('monthly')" class="tab-inactive btn-press flex-1 sm:flex-none px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black transition">
         📅 每月即時總表 <span id="monthlyCountBadge" class="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-purple-100 text-purple-800">0</span>
@@ -991,6 +1014,217 @@
       </div>
     </section>
 
+    <!-- ==================== 分頁 5：🗑️ 垃圾處理紀錄與省錢戰報 ==================== -->
+    <section id="tab-garbage" class="hidden space-y-5">
+      <div class="glass-card rounded-3xl p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="text-lg sm:text-xl font-black text-purple-950">🗑️ 垃圾處理紀錄與省錢戰報</h2>
+              <span id="garbParamBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-900 border border-emerald-200">
+                每袋 8 KG ｜ 委外 $120/包 ｜ 清運費 $50/包
+              </span>
+            </div>
+            <p class="text-xs text-purple-700/80 mt-1">
+              完整整合原試算表「垃圾紀錄」資料庫（含歷史全期累計與本月數據），自動精算清除重量與減少之委外支出，並支援連動 1:2 降庫存看板。
+            </p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="garbConfigBtn" onclick="openGarbageConfigModal()" class="hidden btn-press px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-black transition">
+              ⚙️ 調整單價／歷史期初
+            </button>
+            <button onclick="exportGarbageCSV()" class="btn-press px-3.5 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-black shadow transition">
+              📥 匯出垃圾紀錄 (.csv)
+            </button>
+          </div>
+        </div>
+
+        <!-- 區塊 A：全期累計戰績（對應原表第 1 列：全期累計） -->
+        <div class="mb-4 p-4 rounded-2xl bg-gradient-to-br from-purple-900 via-violet-800 to-indigo-900 text-white shadow-md">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-sm font-black tracking-wide">🏆 全期累計總戰績</span>
+              <span id="garbBaselineLabelBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/15 text-purple-100">含 2026-11 以前歷史累計</span>
+            </div>
+            <span id="garbAllSavingPctPill" class="px-3 py-1 rounded-full text-xs font-black bg-emerald-400 text-emerald-950 shadow-sm">
+              累計減少支出 71.9%
+            </span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2.5">
+            <div class="p-3 rounded-xl bg-white/10 border border-white/15">
+              <div class="text-[11px] text-purple-200 font-bold">總累積新增垃圾</div>
+              <div id="garbAllAddedKg" class="text-lg sm:text-xl font-black mt-0.5">0 KG</div>
+            </div>
+            <div class="p-3 rounded-xl bg-white/10 border border-white/15">
+              <div class="text-[11px] text-purple-200 font-bold">廠內 / 廠外包數</div>
+              <div id="garbAllBagsSplit" class="text-base sm:text-lg font-black mt-0.5">0 / 0 包</div>
+              <div id="garbAllTotalBags" class="text-[10px] text-purple-200 mt-0.5">合計 0 包</div>
+            </div>
+            <div class="p-3 rounded-xl bg-white/10 border border-white/15">
+              <div class="text-[11px] text-purple-200 font-bold">累計清除重量</div>
+              <div id="garbAllClearedKg" class="text-lg sm:text-xl font-black text-sky-300 mt-0.5">0 KG</div>
+            </div>
+            <div class="p-3 rounded-xl bg-white/10 border border-white/15">
+              <div class="text-[11px] text-purple-200 font-bold">原委外處理成本</div>
+              <div id="garbAllOutsource" class="text-base sm:text-lg font-black text-amber-200 mt-0.5">$0</div>
+            </div>
+            <div class="p-3 rounded-xl bg-white/10 border border-white/15">
+              <div class="text-[11px] text-purple-200 font-bold">實際支出處理費</div>
+              <div id="garbAllInternal" class="text-base sm:text-lg font-black text-rose-300 mt-0.5">$0</div>
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-400/20 border border-emerald-300/40">
+              <div class="text-[11px] text-emerald-200 font-bold">💰 累計創造公司價值</div>
+              <div id="garbAllValue" class="text-lg sm:text-xl font-black text-emerald-300 mt-0.5">$0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 區塊 B：指定月份累計（對應原表第 3 列：本月累計，可自由切換月份檢視） -->
+        <div class="mb-5 p-4 rounded-2xl bg-gradient-to-br from-emerald-50 via-teal-50/70 to-sky-50/70 border-2 border-emerald-200">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-sm sm:text-base font-black text-emerald-950">📅 單月累計指標</span>
+              <input type="month" id="garbViewMonth" onchange="renderGarbageTab()" class="px-2.5 py-1 rounded-xl border border-emerald-300 bg-white text-xs sm:text-sm font-black text-emerald-950" />
+              <span id="garbMonthSavingPctPill" class="px-2.5 py-0.5 rounded-full text-xs font-black bg-emerald-600 text-white">省錢率 0%</span>
+            </div>
+            <span class="text-[11px] font-bold text-emerald-800">公式：委外成本 − 實際處理費 ＝ 公司減少支出（創造價值）</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+            <div class="p-3 rounded-xl bg-white border border-emerald-200">
+              <div class="text-[11px] font-bold text-slate-500">本月新增垃圾</div>
+              <div id="garbMonAddedKg" class="text-xl font-black text-purple-900 mt-0.5">0 KG</div>
+            </div>
+            <div class="p-3 rounded-xl bg-white border border-emerald-200">
+              <div class="text-[11px] font-bold text-slate-500">廠內處理包數</div>
+              <div id="garbMonInBags" class="text-xl font-black text-emerald-700 mt-0.5">0 包</div>
+            </div>
+            <div class="p-3 rounded-xl bg-white border border-emerald-200">
+              <div class="text-[11px] font-bold text-slate-500">廠外清運包數</div>
+              <div id="garbMonOutBags" class="text-xl font-black text-blue-700 mt-0.5">0 包</div>
+            </div>
+            <div class="p-3 rounded-xl bg-white border border-emerald-200">
+              <div class="text-[11px] font-bold text-slate-500">本月處理量 / 清除重量</div>
+              <div id="garbMonBagsAndKg" class="text-base sm:text-lg font-black text-teal-700 mt-0.5">0 包 / 0 KG</div>
+            </div>
+            <div class="p-3 rounded-xl bg-white border border-rose-200">
+              <div class="text-[11px] font-bold text-slate-500">委外成本 / 處理費</div>
+              <div id="garbMonCosts" class="text-sm sm:text-base font-black text-rose-600 mt-0.5">$0 / $0</div>
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-600 text-white shadow-sm">
+              <div class="text-[11px] font-bold text-emerald-100">✨ 本月公司價值</div>
+              <div id="garbMonValue" class="text-xl font-black mt-0.5">$0</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 區塊 C：管理員每日快速登記垃圾處理紀錄 -->
+        <div id="garbageAdminAddBox" class="hidden mb-5 p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-purple-50 to-fuchsia-50/70 border-2 border-purple-300">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="text-sm sm:text-base font-black text-purple-950">➕ 登記今日垃圾處理紀錄（自動換算 KG 與省下金額並同步雲端）</h3>
+            <span class="text-[11px] font-bold text-purple-700">支援 2026、2027 及以後跨年自動分月彙整</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-purple-900 mb-1">日期 *</label>
+              <input type="date" id="garbInputDate" class="w-full px-3 py-2 rounded-xl border border-purple-300 bg-white text-sm font-bold text-purple-950" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-purple-900 mb-1">來源廠區</label>
+              <select id="garbInputArea" class="w-full px-3 py-2 rounded-xl border border-purple-300 bg-white text-sm font-bold text-purple-950">
+                <option value="一廠垃圾">一廠垃圾</option>
+                <option value="二廠垃圾">二廠垃圾</option>
+                <option value="新倉庫">新倉庫</option>
+                <option value="屋頂／特殊清理">屋頂／特殊清理</option>
+                <option value="全廠彙總">全廠彙總</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-purple-900 mb-1">新增垃圾 (KG)</label>
+              <input type="number" id="garbInputAddedKg" min="0" step="0.1" value="0" oninput="updateGarbageLivePreview()"
+                class="w-full px-3 py-2 rounded-xl border border-purple-300 bg-white text-sm font-black text-purple-950" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-emerald-900 mb-1">廠內包數 (包)</label>
+              <input type="number" id="garbInputInBags" min="0" step="1" value="0" oninput="updateGarbageLivePreview()"
+                class="w-full px-3 py-2 rounded-xl border border-emerald-300 bg-white text-sm font-black text-emerald-800" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-blue-900 mb-1">廠外清運包數 (包)</label>
+              <input type="number" id="garbInputOutBags" min="0" step="1" value="0" oninput="updateGarbageLivePreview()"
+                class="w-full px-3 py-2 rounded-xl border border-blue-300 bg-white text-sm font-black text-blue-800" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-purple-900 mb-1">備註（選填）</label>
+              <input type="text" id="garbInputNote" placeholder="例如：屋頂積塵、清運車"
+                class="w-full px-3 py-2 rounded-xl border border-purple-300 bg-white text-xs font-medium text-purple-950" />
+            </div>
+          </div>
+
+          <!-- 即時試算預覽與一鍵連動勾選 -->
+          <div class="mt-3 p-3 rounded-xl bg-white border border-purple-200 flex flex-wrap items-center justify-between gap-3">
+            <div id="garbLivePreviewText" class="text-xs font-bold text-purple-900">
+              即時試算：合計 0 包 → 清除重量 0 KG ｜ 委外成本 $0 − 處理費 $0 ＝ 公司價值 $0
+            </div>
+            <label class="inline-flex items-center gap-2 text-xs font-black text-orange-800 cursor-pointer">
+              <input type="checkbox" id="garbSyncToLedger" checked class="w-4 h-4 accent-purple-700" />
+              <span>同步將「清除重量 (KG)」寫入降庫存流水帳（排除垃圾）</span>
+            </label>
+          </div>
+
+          <div class="mt-3 flex justify-end">
+            <button type="button" onclick="addGarbageLog()" class="btn-press px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-black shadow">
+              💾 登記今日垃圾紀錄並同步雲端
+            </button>
+          </div>
+        </div>
+
+        <!-- 區塊 D：各月份垃圾處理彙總表（自動跨月跨年） -->
+        <div class="mb-6">
+          <h3 class="text-sm sm:text-base font-black text-purple-950 mb-2.5">📊 各月份垃圾處理與省錢彙總（自動分月，無須另開新表）</h3>
+          <div class="overflow-x-auto rounded-2xl border border-purple-200">
+            <table class="w-full text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-purple-50 text-purple-950 border-b border-purple-200 text-xs">
+                  <th class="py-2.5 px-3 text-left">月份 / 期間</th>
+                  <th class="py-2.5 px-3 text-right">新增垃圾 (KG)</th>
+                  <th class="py-2.5 px-3 text-right">廠內 (包)</th>
+                  <th class="py-2.5 px-3 text-right">廠外 (包)</th>
+                  <th class="py-2.5 px-3 text-right">合計 (包)</th>
+                  <th class="py-2.5 px-3 text-right">清除重量 (KG)</th>
+                  <th class="py-2.5 px-3 text-right">委外成本</th>
+                  <th class="py-2.5 px-3 text-right">實際處理費</th>
+                  <th class="py-2.5 px-3 text-right">公司價值</th>
+                  <th class="py-2.5 px-3 text-center">省錢率</th>
+                </tr>
+              </thead>
+              <tbody id="garbMonthlyTableBody" class="divide-y divide-purple-100 bg-white"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 區塊 E：每日垃圾明細紀錄表 -->
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <h3 class="text-sm sm:text-base font-black text-purple-950">📋 每日垃圾紀錄明細</h3>
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-bold text-purple-800">篩選月份：</label>
+              <select id="garbDetailMonthFilter" onchange="renderGarbageTab()" class="px-3 py-1.5 rounded-xl border border-purple-200 bg-white text-xs font-bold text-purple-950">
+                <option value="all">全部月份</option>
+              </select>
+            </div>
+          </div>
+          <div class="overflow-x-auto rounded-2xl border border-purple-200">
+            <table class="w-full text-xs sm:text-sm">
+              <thead>
+                <tr id="garbDailyTableHead" class="bg-purple-50 text-purple-950 border-b border-purple-200 text-xs"></tr>
+              </thead>
+              <tbody id="garbDailyTableBody" class="divide-y divide-purple-100 bg-white"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ==================== 分頁 5：每月即時總表與結算存檔 ==================== -->
     <section id="tab-monthly" class="hidden space-y-5">
       <div class="glass-card rounded-3xl p-5 sm:p-6">
@@ -1049,6 +1283,114 @@
       </div>
     </section>
   </main>
+
+  <!-- ==================== 彈窗：垃圾計算參數與歷史期初設定 ==================== -->
+  <div id="garbageConfigModal" class="hidden fixed inset-0 z-50 bg-purple-950/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-purple-200 max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-black text-purple-950">⚙️ 垃圾換算單價與歷史期初設定</h3>
+          <p class="text-xs text-purple-700/80">修改後會自動重算全期累計與所有單月公司價值並同步雲端。</p>
+        </div>
+        <button onclick="closeModal('garbageConfigModal')" class="text-purple-400 hover:text-purple-700 text-xl font-bold">✕</button>
+      </div>
+
+      <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-3">
+        <h4 class="text-xs font-black text-emerald-950">📏 換算標準與費用單價</h4>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-emerald-900 mb-1">每袋重量 (KG)</label>
+            <input type="number" id="cfgGarbKgPerBag" min="0.1" step="0.1" class="w-full px-3 py-2 rounded-xl border border-emerald-300 bg-white text-base font-black text-emerald-800" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-emerald-900 mb-1">委外成本 ($/包)</label>
+            <input type="number" id="cfgGarbOutsource" min="0" step="1" class="w-full px-3 py-2 rounded-xl border border-emerald-300 bg-white text-base font-black text-amber-700" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-emerald-900 mb-1">廠外清運費 ($/包)</label>
+            <input type="number" id="cfgGarbExtFee" min="0" step="1" class="w-full px-3 py-2 rounded-xl border border-emerald-300 bg-white text-base font-black text-rose-700" />
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 rounded-2xl bg-purple-50 border border-purple-200 space-y-3">
+        <h4 class="text-xs font-black text-purple-950">📚 歷史期初累計（2026-11 以前既有總帳，無須重打每日舊資料）</h4>
+        <div>
+          <label class="block text-[11px] font-bold text-purple-900 mb-1">期初標籤名稱</label>
+          <input type="text" id="cfgGarbBaseLabel" class="w-full px-3 py-1.5 rounded-xl border border-purple-300 bg-white text-xs font-bold" />
+        </div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-purple-900 mb-1">歷史新增垃圾 (KG)</label>
+            <input type="number" id="cfgGarbBaseAdded" min="0" step="1" class="w-full px-3 py-2 rounded-xl border border-purple-300 bg-white text-sm font-black" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-purple-900 mb-1">歷史廠內 (包)</label>
+            <input type="number" id="cfgGarbBaseIn" min="0" step="1" class="w-full px-3 py-2 rounded-xl border border-purple-300 bg-white text-sm font-black" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-purple-900 mb-1">歷史廠外 (包)</label>
+            <input type="number" id="cfgGarbBaseOut" min="0" step="1" class="w-full px-3 py-2 rounded-xl border border-purple-300 bg-white text-sm font-black" />
+          </div>
+        </div>
+      </div>
+
+      <div class="flex gap-2">
+        <button onclick="closeModal('garbageConfigModal')" class="flex-1 py-2.5 rounded-xl bg-purple-100 text-purple-900 font-bold text-sm">取消</button>
+        <button onclick="saveGarbageConfig()" class="flex-1 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-black text-sm shadow">💾 儲存並同步雲端</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 彈窗：修改單筆垃圾紀錄 ==================== -->
+  <div id="editGarbageModal" class="hidden fixed inset-0 z-50 bg-purple-950/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-purple-200 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-black text-purple-950">✏️ 修改垃圾處理紀錄</h3>
+        <button onclick="closeModal('editGarbageModal')" class="text-purple-400 hover:text-purple-700 text-xl font-bold">✕</button>
+      </div>
+      <input type="hidden" id="editGarbId" />
+      <div class="grid grid-cols-2 gap-2.5">
+        <div>
+          <label class="block text-xs font-bold text-purple-900 mb-1">日期</label>
+          <input type="date" id="editGarbDate" class="w-full px-3 py-2 rounded-xl border border-purple-300 font-bold text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-purple-900 mb-1">來源廠區</label>
+          <select id="editGarbArea" class="w-full px-3 py-2 rounded-xl border border-purple-300 font-bold text-sm">
+            <option value="一廠垃圾">一廠垃圾</option>
+            <option value="二廠垃圾">二廠垃圾</option>
+            <option value="新倉庫">新倉庫</option>
+            <option value="屋頂／特殊清理">屋頂／特殊清理</option>
+            <option value="全廠彙總">全廠彙總</option>
+            <option value="全廠本月彙總">全廠本月彙總</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid grid-cols-3 gap-2.5">
+        <div>
+          <label class="block text-xs font-bold text-purple-900 mb-1">新增垃圾 (KG)</label>
+          <input type="number" id="editGarbAddedKg" min="0" step="0.1" class="w-full px-3 py-2 rounded-xl border border-purple-300 font-black text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-emerald-900 mb-1">廠內 (包)</label>
+          <input type="number" id="editGarbInBags" min="0" step="1" class="w-full px-3 py-2 rounded-xl border border-emerald-300 font-black text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-blue-900 mb-1">廠外 (包)</label>
+          <input type="number" id="editGarbOutBags" min="0" step="1" class="w-full px-3 py-2 rounded-xl border border-blue-300 font-black text-sm" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-purple-900 mb-1">備註</label>
+        <input type="text" id="editGarbNote" class="w-full px-3 py-2 rounded-xl border border-purple-300 text-xs font-medium" />
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button onclick="closeModal('editGarbageModal')" class="flex-1 py-2.5 rounded-xl bg-purple-100 text-purple-900 font-bold text-sm">取消</button>
+        <button onclick="saveEditGarbageLog()" class="flex-1 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-black text-sm shadow">💾 儲存修改</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ==================== 彈窗：停滯批次「標記已出貨結案」 ==================== -->
   <div id="shipLotModal" class="hidden fixed inset-0 z-50 bg-purple-950/50 backdrop-blur-sm flex items-center justify-center p-4">
@@ -1354,6 +1696,16 @@
         </div>
       </div>
 
+      <div class="p-4 rounded-2xl bg-teal-50 border border-teal-200 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h4 class="font-black text-teal-950 text-sm">🗑️ 垃圾換算單價與歷史期初</h4>
+          <p class="text-xs text-teal-800">調整每袋公斤數、委外／清運單價或 2026-11 以前歷史累計。</p>
+        </div>
+        <button onclick="closeModal('settingsModal'); openGarbageConfigModal();" class="px-3.5 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-xs font-black shadow">
+          開啟設定
+        </button>
+      </div>
+
       <div class="p-4 rounded-2xl bg-purple-50 border border-purple-200">
         <h4 class="font-black text-purple-950 text-sm mb-1">☁️ 雲端倉庫狀態</h4>
         <p id="settingsCloudDetail" class="text-xs text-purple-800 mb-2.5">已自動連線雲端倉庫，所有修改都會即時同步到公司筆電、家裡筆電與手機。</p>
@@ -1544,7 +1896,7 @@ service cloud.firestore {
   ],
   "settlements": [],
   "adminPin": "8888",
-  "updatedAt": "2026-12-09 20:45",
+  "updatedAt": "2026-12-10 20:54",
   "ratioConfig": {
     "inRatio": 1,
     "outRatio": 2,
@@ -1586,7 +1938,32 @@ service cloud.firestore {
       "二廠垃圾",
       "新倉庫"
     ]
-  }
+  },
+  "garbageConfig": {
+    "kgPerBag": 8,
+    "outsourceCostPerBag": 120,
+    "externalFeePerBag": 50
+  },
+  "garbageBaseline": {
+    "label": "2026-11 以前歷史累計",
+    "addedKg": 25805,
+    "inBags": 824,
+    "outBags": 1768
+  },
+  "garbageLogs": [
+    {
+      "id": "glog_20261210_init",
+      "date": "2026-12-10",
+      "area": "全廠本月彙總",
+      "addedKg": 1993,
+      "inBags": 89,
+      "outBags": 122,
+      "kgPerBag": 8,
+      "note": "由試算表「垃圾紀錄」帶入之本月累計（12/10 以前）",
+      "syncedLedgerId": "",
+      "createdAt": "2026-12-10T12:00:00Z"
+    }
+  ]
 }
   </script>
 
@@ -1617,6 +1994,57 @@ service cloud.firestore {
       warnDays: 15,
       dangerDays: 30
     };
+
+    const DEFAULT_GARBAGE_CONFIG = {
+      kgPerBag: 8,
+      outsourceCostPerBag: 120,
+      externalFeePerBag: 50
+    };
+
+    const DEFAULT_GARBAGE_BASELINE = {
+      label: "2026-11 以前歷史累計",
+      addedKg: 25805,
+      inBags: 824,
+      outBags: 1768
+    };
+
+    function getSeedDefaultGarbageLogs() {
+      try {
+        const seed = JSON.parse(document.getElementById("defaultLedgerSeed").textContent);
+        return Array.isArray(seed.garbageLogs) ? seed.garbageLogs : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function normalizeGarbageConfig(cfg) {
+      const b = cfg || {};
+      const k = parseFloat(b.kgPerBag);
+      const o = parseFloat(b.outsourceCostPerBag);
+      const e = parseFloat(b.externalFeePerBag);
+      return {
+        kgPerBag: k > 0 ? k : DEFAULT_GARBAGE_CONFIG.kgPerBag,
+        outsourceCostPerBag: !isNaN(o) && o >= 0 ? o : DEFAULT_GARBAGE_CONFIG.outsourceCostPerBag,
+        externalFeePerBag: !isNaN(e) && e >= 0 ? e : DEFAULT_GARBAGE_CONFIG.externalFeePerBag
+      };
+    }
+
+    function normalizeGarbageBaseline(base) {
+      if (!base || typeof base !== "object") return { ...DEFAULT_GARBAGE_BASELINE };
+      return {
+        label: String(base.label || DEFAULT_GARBAGE_BASELINE.label),
+        addedKg: Math.max(0, Number(base.addedKg) || 0),
+        inBags: Math.max(0, Number(base.inBags) || 0),
+        outBags: Math.max(0, Number(base.outBags) || 0)
+      };
+    }
+
+    function weekdayZh(dateStr) {
+      const parts = String(dateStr || "").split("-").map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return "";
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      return ["日", "一", "二", "三", "四", "五", "六"][d.getDay()] || "";
+    }
 
     const MATERIAL_CATEGORIES = [
       { key: "橡膠", icon: "🛞", pillCls: "bg-indigo-100 text-indigo-800" },
@@ -1798,6 +2226,9 @@ service cloud.firestore {
             parsed.salesReps = Array.isArray(parsed.salesReps) ? parsed.salesReps : [];
             parsed.materialGroups = normalizeMaterialGroups(parsed.materials, parsed.materialGroups);
             parsed.materials = flattenMaterialGroups(parsed.materialGroups);
+            parsed.garbageConfig = normalizeGarbageConfig(parsed.garbageConfig);
+            parsed.garbageBaseline = normalizeGarbageBaseline(parsed.garbageBaseline);
+            parsed.garbageLogs = Array.isArray(parsed.garbageLogs) ? parsed.garbageLogs : (seed.garbageLogs || []);
             return parsed;
           }
         }
@@ -1808,6 +2239,9 @@ service cloud.firestore {
       seed.salesReps = Array.isArray(seed.salesReps) ? seed.salesReps : [];
       seed.materialGroups = normalizeMaterialGroups(seed.materials, seed.materialGroups);
       seed.materials = flattenMaterialGroups(seed.materialGroups);
+      seed.garbageConfig = normalizeGarbageConfig(seed.garbageConfig);
+      seed.garbageBaseline = normalizeGarbageBaseline(seed.garbageBaseline);
+      seed.garbageLogs = Array.isArray(seed.garbageLogs) ? seed.garbageLogs : [];
       return seed;
     }
 
@@ -1991,6 +2425,9 @@ service cloud.firestore {
                 stagnationConfig: normalizeStagConfig(remote.stagnationConfig || state.stagnationConfig),
                 salesReps: Array.isArray(remote.salesReps) ? remote.salesReps : (state.salesReps || []),
                 ratioConfig: normalizeRatioConfig(remote.ratioConfig || state.ratioConfig),
+                garbageConfig: normalizeGarbageConfig(remote.garbageConfig || state.garbageConfig),
+                garbageBaseline: remote.garbageBaseline ? normalizeGarbageBaseline(remote.garbageBaseline) : normalizeGarbageBaseline(state.garbageBaseline),
+                garbageLogs: Array.isArray(remote.garbageLogs) ? remote.garbageLogs : (Array.isArray(state.garbageLogs) && state.garbageLogs.length ? state.garbageLogs : getSeedDefaultGarbageLogs()),
                 adminPin: remote.adminPin || "8888",
                 updatedAt: remote.updatedAt || formatNow()
               };
@@ -2282,6 +2719,7 @@ service cloud.firestore {
       renderWeeklyTab();
       renderLedgerFilters();
       renderLedger();
+      renderGarbageTab();
       renderMonthlyTab();
     }
 
@@ -2350,6 +2788,18 @@ service cloud.firestore {
       document.getElementById("scWeeksMetSub").textContent = weeklyRows.length
         ? `歷週達標 ${metWeeks} / ${weeklyRows.length} 週（${Math.round((metWeeks / weeklyRows.length) * 100)}%）`
         : "庫存降溫後動態放寬比例";
+
+      // 同步更新頂部「🗑️ 廠區垃圾處理與省錢戰報」快報橫條
+      const gCur = computeGarbageSummary(currentMonthStr());
+      const gAll = computeGarbageAllSummary();
+      const scGarbMonthBadge = document.getElementById("scGarbMonthBadge");
+      const scGarbAllPctBadge = document.getElementById("scGarbAllPctBadge");
+      const scGarbSummaryLine = document.getElementById("scGarbSummaryLine");
+      if (scGarbMonthBadge) scGarbMonthBadge.textContent = `本月 ${fmtNum(gCur.totalBags)} 包`;
+      if (scGarbAllPctBadge) scGarbAllPctBadge.textContent = `全期省錢 ${gAll.savingPct.toFixed(1)}%`;
+      if (scGarbSummaryLine) {
+        scGarbSummaryLine.innerHTML = `本月新增 <strong>${fmtNum(gCur.addedKg)} KG</strong>（廠內 ${fmtNum(gCur.inBags)} 包＋廠外 ${fmtNum(gCur.outBags)} 包｜清除 ${fmtNum(gCur.clearedKg)} KG｜省下 <strong class="text-emerald-700">$${fmtNum(gCur.value)}</strong>）｜全期累計創造價值 <strong class="text-emerald-700">$${fmtNum(gAll.value)}</strong>`;
+      }
     }
 
     function renderAdminVisibility() {
@@ -2382,6 +2832,8 @@ service cloud.firestore {
         stagSalesBox.classList.remove("hidden");
         stagFilterSales.classList.remove("hidden");
         filterSales.classList.remove("hidden");
+        document.getElementById("garbageAdminAddBox").classList.remove("hidden");
+        document.getElementById("garbConfigBtn").classList.remove("hidden");
         privacyHint.textContent = "👑 管理員模式：已展開 🔒 項目／客戶、業務負責人與數量欄位，可直接修改或刪除";
         stagPrivacyHint.textContent = "👑 管理員模式：可新增完工批次、檢視各業務負責人滯留天數，並一鍵標記出貨同步入帳";
       } else {
@@ -2398,6 +2850,8 @@ service cloud.firestore {
         stagSalesBox.classList.add("hidden");
         stagFilterSales.classList.add("hidden");
         filterSales.classList.add("hidden");
+        document.getElementById("garbageAdminAddBox").classList.add("hidden");
+        document.getElementById("garbConfigBtn").classList.add("hidden");
         privacyHint.textContent = "一般模式已自動隱藏機密項目、業務負責人與數量欄位，僅顯示公開公斤數與停滯天數";
         stagPrivacyHint.textContent = "每天自動累計生產完畢後尚未出貨的天數，提早揪出佔空間的呆滯成品；客戶與業務負責人對外隱藏";
       }
@@ -3743,6 +4197,430 @@ service cloud.firestore {
       persistState(`已移除料別「${name}」`);
     }
 
+    // ==================== 🗑️ 垃圾處理紀錄與省錢戰報模組 ====================
+    function calcGarbageMetrics(addedKg, inBags, outBags, kgPerBagOverride) {
+      const cfg = normalizeGarbageConfig(state.garbageConfig);
+      const kpb = (kgPerBagOverride && kgPerBagOverride > 0) ? kgPerBagOverride : cfg.kgPerBag;
+      const totalBags = (Number(inBags) || 0) + (Number(outBags) || 0);
+      const clearedKg = totalBags * kpb;
+      const outsourceCost = totalBags * cfg.outsourceCostPerBag;
+      const internalFee = (Number(outBags) || 0) * cfg.externalFeePerBag;
+      const value = outsourceCost - internalFee;
+      const savingPct = outsourceCost > 0 ? (value / outsourceCost) * 100 : 0;
+      return {
+        addedKg: Number(addedKg) || 0,
+        inBags: Number(inBags) || 0,
+        outBags: Number(outBags) || 0,
+        totalBags,
+        kgPerBag: kpb,
+        clearedKg,
+        outsourceCost,
+        internalFee,
+        value,
+        savingPct
+      };
+    }
+
+    function computeGarbageSummary(monthStr) {
+      const logs = (state.garbageLogs || []).filter(g => !monthStr || (g.date || "").startsWith(monthStr));
+      let addedKg = 0, inBags = 0, outBags = 0, clearedKg = 0, outsourceCost = 0, internalFee = 0;
+      logs.forEach(g => {
+        const m = calcGarbageMetrics(g.addedKg, g.inBags, g.outBags, g.kgPerBag);
+        addedKg += m.addedKg;
+        inBags += m.inBags;
+        outBags += m.outBags;
+        clearedKg += m.clearedKg;
+        outsourceCost += m.outsourceCost;
+        internalFee += m.internalFee;
+      });
+      const totalBags = inBags + outBags;
+      const value = outsourceCost - internalFee;
+      const savingPct = outsourceCost > 0 ? (value / outsourceCost) * 100 : 0;
+      return { count: logs.length, addedKg, inBags, outBags, totalBags, clearedKg, outsourceCost, internalFee, value, savingPct };
+    }
+
+    function computeGarbageAllSummary() {
+      const base = normalizeGarbageBaseline(state.garbageBaseline);
+      const bm = calcGarbageMetrics(base.addedKg, base.inBags, base.outBags);
+      const logsSum = computeGarbageSummary(null);
+      const addedKg = bm.addedKg + logsSum.addedKg;
+      const inBags = bm.inBags + logsSum.inBags;
+      const outBags = bm.outBags + logsSum.outBags;
+      const totalBags = inBags + outBags;
+      const clearedKg = bm.clearedKg + logsSum.clearedKg;
+      const outsourceCost = bm.outsourceCost + logsSum.outsourceCost;
+      const internalFee = bm.internalFee + logsSum.internalFee;
+      const value = outsourceCost - internalFee;
+      const savingPct = outsourceCost > 0 ? (value / outsourceCost) * 100 : 0;
+      return {
+        baseLabel: base.label,
+        baseMetrics: bm,
+        addedKg, inBags, outBags, totalBags, clearedKg, outsourceCost, internalFee, value, savingPct
+      };
+    }
+
+    function updateGarbageLivePreview() {
+      const added = parseFloat(document.getElementById("garbInputAddedKg")?.value) || 0;
+      const inB = parseInt(document.getElementById("garbInputInBags")?.value, 10) || 0;
+      const outB = parseInt(document.getElementById("garbInputOutBags")?.value, 10) || 0;
+      const m = calcGarbageMetrics(added, inB, outB);
+      const el = document.getElementById("garbLivePreviewText");
+      if (el) {
+        el.innerHTML = `即時試算：合計 <strong class="text-purple-700">${fmtNum(m.totalBags)} 包</strong> → 清除重量 <strong class="text-blue-700">${fmtNum(m.clearedKg)} KG</strong> ｜ 委外成本 $${fmtNum(m.outsourceCost)} − 處理費 $${fmtNum(m.internalFee)} ＝ <strong class="text-emerald-700">公司價值 $${fmtNum(m.value)}</strong>`;
+      }
+    }
+
+    function renderGarbageTab() {
+      const cfg = normalizeGarbageConfig(state.garbageConfig);
+      const viewMonthInput = document.getElementById("garbViewMonth");
+      if (viewMonthInput && !viewMonthInput.value) viewMonthInput.value = currentMonthStr();
+      const targetMonth = viewMonthInput ? viewMonthInput.value : currentMonthStr();
+
+      const all = computeGarbageAllSummary();
+      const mon = computeGarbageSummary(targetMonth);
+      const curMon = computeGarbageSummary(currentMonthStr());
+
+      document.getElementById("garbageMonthBagsBadge").textContent = `${fmtNum(curMon.totalBags)}包`;
+      document.getElementById("garbParamBadge").textContent = `每袋 ${cfg.kgPerBag} KG ｜ 委外 $${cfg.outsourceCostPerBag}/包 ｜ 清運費 $${cfg.externalFeePerBag}/包`;
+      document.getElementById("garbBaselineLabelBadge").textContent = `含 ${all.baseLabel}`;
+
+      // 全期累計卡片
+      document.getElementById("garbAllAddedKg").textContent = `${fmtNum(all.addedKg)} KG`;
+      document.getElementById("garbAllBagsSplit").textContent = `${fmtNum(all.inBags)} / ${fmtNum(all.outBags)} 包`;
+      document.getElementById("garbAllTotalBags").textContent = `合計 ${fmtNum(all.totalBags)} 包`;
+      document.getElementById("garbAllClearedKg").textContent = `${fmtNum(all.clearedKg)} KG`;
+      document.getElementById("garbAllOutsource").textContent = `$${fmtNum(all.outsourceCost)}`;
+      document.getElementById("garbAllInternal").textContent = `$${fmtNum(all.internalFee)}`;
+      document.getElementById("garbAllValue").textContent = `$${fmtNum(all.value)}`;
+      document.getElementById("garbAllSavingPctPill").textContent = `累計減少支出 ${all.savingPct.toFixed(1)}%`;
+
+      // 單月累計卡片
+      document.getElementById("garbMonAddedKg").textContent = `${fmtNum(mon.addedKg)} KG`;
+      document.getElementById("garbMonInBags").textContent = `${fmtNum(mon.inBags)} 包`;
+      document.getElementById("garbMonOutBags").textContent = `${fmtNum(mon.outBags)} 包`;
+      document.getElementById("garbMonBagsAndKg").textContent = `${fmtNum(mon.totalBags)} 包 / ${fmtNum(mon.clearedKg)} KG`;
+      document.getElementById("garbMonCosts").textContent = `$${fmtNum(mon.outsourceCost)} / $${fmtNum(mon.internalFee)}`;
+      document.getElementById("garbMonValue").textContent = `$${fmtNum(mon.value)}`;
+      document.getElementById("garbMonthSavingPctPill").textContent = `省錢率 ${mon.savingPct.toFixed(1)}%`;
+
+      updateGarbageLivePreview();
+
+      // 各月份彙總表
+      const monthSet = new Set();
+      (state.garbageLogs || []).forEach(g => {
+        const ym = (g.date || "").slice(0, 7);
+        if (/^\d{4}-\d{2}$/.test(ym)) monthSet.add(ym);
+      });
+      const sortedMonths = Array.from(monthSet).sort((a, b) => b.localeCompare(a));
+
+      // 更新明細月份下拉選單
+      const detailFilterSel = document.getElementById("garbDetailMonthFilter");
+      if (detailFilterSel) {
+        const prevM = detailFilterSel.value || "all";
+        detailFilterSel.innerHTML = `<option value="all">全部月份（${(state.garbageLogs || []).length} 筆）</option>` +
+          sortedMonths.map(ym => `<option value="${ym}">${ym}</option>`).join("");
+        detailFilterSel.value = sortedMonths.includes(prevM) ? prevM : "all";
+      }
+
+      const monthRowsHtml = sortedMonths.map(ym => {
+        const s = computeGarbageSummary(ym);
+        const isCur = ym === currentMonthStr();
+        return `
+          <tr class="hover:bg-purple-50/70 transition ${isCur ? 'bg-emerald-50/50' : ''}">
+            <td class="py-2.5 px-3 font-black text-purple-950 whitespace-nowrap">
+              ${ym}
+              ${isCur ? '<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-600 text-white">本月</span>' : ''}
+            </td>
+            <td class="py-2.5 px-3 text-right font-bold text-purple-900">${fmtNum(s.addedKg)}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-emerald-700">${fmtNum(s.inBags)}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-blue-700">${fmtNum(s.outBags)}</td>
+            <td class="py-2.5 px-3 text-right font-black text-slate-800">${fmtNum(s.totalBags)}</td>
+            <td class="py-2.5 px-3 text-right font-black text-teal-700">${fmtNum(s.clearedKg)}</td>
+            <td class="py-2.5 px-3 text-right font-medium text-slate-600">$${fmtNum(s.outsourceCost)}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-rose-600">$${fmtNum(s.internalFee)}</td>
+            <td class="py-2.5 px-3 text-right font-black text-emerald-700">$${fmtNum(s.value)}</td>
+            <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-black bg-emerald-100 text-emerald-800">${s.savingPct.toFixed(1)}%</span></td>
+          </tr>
+        `;
+      }).join("");
+
+      const bm = all.baseMetrics;
+      const baseRowHtml = `
+        <tr class="bg-slate-50 text-slate-700">
+          <td class="py-2.5 px-3 font-bold whitespace-nowrap">📚 ${escapeHtml(all.baseLabel)}</td>
+          <td class="py-2.5 px-3 text-right font-bold">${fmtNum(bm.addedKg)}</td>
+          <td class="py-2.5 px-3 text-right font-bold">${fmtNum(bm.inBags)}</td>
+          <td class="py-2.5 px-3 text-right font-bold">${fmtNum(bm.outBags)}</td>
+          <td class="py-2.5 px-3 text-right font-bold">${fmtNum(bm.totalBags)}</td>
+          <td class="py-2.5 px-3 text-right font-bold">${fmtNum(bm.clearedKg)}</td>
+          <td class="py-2.5 px-3 text-right">$${fmtNum(bm.outsourceCost)}</td>
+          <td class="py-2.5 px-3 text-right text-rose-600">$${fmtNum(bm.internalFee)}</td>
+          <td class="py-2.5 px-3 text-right font-black text-emerald-700">$${fmtNum(bm.value)}</td>
+          <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-200 text-slate-700">${bm.savingPct.toFixed(1)}%</span></td>
+        </tr>
+      `;
+      document.getElementById("garbMonthlyTableBody").innerHTML = monthRowsHtml + baseRowHtml;
+
+      // 每日垃圾明細表
+      const fMonth = detailFilterSel ? detailFilterSel.value : "all";
+      const dailyList = (state.garbageLogs || [])
+        .filter(g => fMonth === "all" || (g.date || "").startsWith(fMonth))
+        .sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || "").localeCompare(a.createdAt || ""));
+
+      const head = document.getElementById("garbDailyTableHead");
+      const body = document.getElementById("garbDailyTableBody");
+
+      head.innerHTML = `
+        <th class="py-2.5 px-3 text-left">日期（星期）</th>
+        <th class="py-2.5 px-3 text-left">來源廠區</th>
+        <th class="py-2.5 px-3 text-right">新增垃圾(KG)</th>
+        <th class="py-2.5 px-3 text-right">廠內(包)</th>
+        <th class="py-2.5 px-3 text-right">廠外(包)</th>
+        <th class="py-2.5 px-3 text-right">合計(包)</th>
+        <th class="py-2.5 px-3 text-right">清除重量(KG)</th>
+        <th class="py-2.5 px-3 text-right">委外成本</th>
+        <th class="py-2.5 px-3 text-right">處理費</th>
+        <th class="py-2.5 px-3 text-right">公司價值</th>
+        <th class="py-2.5 px-3 text-left">備註</th>
+        ${isAdmin ? '<th class="py-2.5 px-3 text-center">操作</th>' : ''}
+      `;
+
+      if (!dailyList.length) {
+        body.innerHTML = `<tr><td colspan="${isAdmin ? 12 : 11}" class="py-8 text-center text-purple-500 font-bold">目前沒有符合條件的每日垃圾紀錄</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = dailyList.map(g => {
+        const m = calcGarbageMetrics(g.addedKg, g.inBags, g.outBags, g.kgPerBag);
+        const wd = weekdayZh(g.date);
+        const syncedTag = g.syncedLedgerId ? `<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-orange-100 text-orange-800 font-bold" title="已連動計入 1:2 降庫存排除垃圾">已連動</span>` : "";
+        return `
+          <tr class="hover:bg-purple-50/70 transition">
+            <td class="py-2.5 px-3 font-bold text-purple-950 whitespace-nowrap">${escapeHtml(g.date)} <span class="text-purple-400">(${wd})</span></td>
+            <td class="py-2.5 px-3 font-bold text-slate-800 whitespace-nowrap">${escapeHtml(g.area || '全廠彙總')}${syncedTag}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-purple-900 whitespace-nowrap">${fmtNum(m.addedKg)}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-emerald-700 whitespace-nowrap">${fmtNum(m.inBags)}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-blue-700 whitespace-nowrap">${fmtNum(m.outBags)}</td>
+            <td class="py-2.5 px-3 text-right font-black text-slate-800 whitespace-nowrap">${fmtNum(m.totalBags)}</td>
+            <td class="py-2.5 px-3 text-right font-black text-teal-700 whitespace-nowrap">${fmtNum(m.clearedKg)}</td>
+            <td class="py-2.5 px-3 text-right text-slate-600 whitespace-nowrap">$${fmtNum(m.outsourceCost)}</td>
+            <td class="py-2.5 px-3 text-right font-bold text-rose-600 whitespace-nowrap">$${fmtNum(m.internalFee)}</td>
+            <td class="py-2.5 px-3 text-right font-black text-emerald-700 whitespace-nowrap">$${fmtNum(m.value)}</td>
+            <td class="py-2.5 px-3 text-xs text-slate-600">${escapeHtml(g.note || '')}</td>
+            ${isAdmin ? `<td class="py-2.5 px-3 text-center whitespace-nowrap">
+              <button type="button" onclick="openEditGarbageModal('${g.id}')" class="px-2 py-1 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-900 text-xs font-bold mr-1">✏️</button>
+              <button type="button" onclick="deleteGarbageLog('${g.id}')" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">🗑️</button>
+            </td>` : ''}
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function addGarbageLog() {
+      if (!isAdmin) return;
+      const dateVal = document.getElementById("garbInputDate").value || todayStr();
+      const area = document.getElementById("garbInputArea").value || "全廠彙總";
+      const addedKg = parseFloat(document.getElementById("garbInputAddedKg").value) || 0;
+      const inBags = parseInt(document.getElementById("garbInputInBags").value, 10) || 0;
+      const outBags = parseInt(document.getElementById("garbInputOutBags").value, 10) || 0;
+      const note = document.getElementById("garbInputNote").value.trim();
+      const syncToLedger = document.getElementById("garbSyncToLedger").checked;
+
+      if (addedKg <= 0 && inBags <= 0 && outBags <= 0) {
+        showToast("⚠️ 請至少填寫新增垃圾 (KG)、廠內包數或廠外包數其中一項");
+        return;
+      }
+
+      const cfg = normalizeGarbageConfig(state.garbageConfig);
+      const m = calcGarbageMetrics(addedKg, inBags, outBags, cfg.kgPerBag);
+      let syncedLedgerId = "";
+
+      if (syncToLedger && m.clearedKg > 0) {
+        syncedLedgerId = "rec_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6);
+        // 確保該廠區存在於垃圾分類中，方便排行榜歸類
+        if (state.materialGroups && state.materialGroups["垃圾"] && !state.materialGroups["垃圾"].includes(area) && !state.materials.includes(area)) {
+          state.materialGroups["垃圾"].push(area);
+          syncFlatMaterialsFromGroups();
+        }
+        state.records.unshift({
+          id: syncedLedgerId,
+          date: dateVal,
+          material: area,
+          type: "trash",
+          sign: 1,
+          kg: m.clearedKg,
+          item: `廠內${inBags}包＋廠外${outBags}包`,
+          salesOwner: "",
+          qty: `${m.totalBags}包`,
+          prodDate: "",
+          note: note ? `${note}（垃圾戰報連動｜省$${fmtNum(m.value)}）` : `垃圾戰報連動（${m.totalBags}包｜省$${fmtNum(m.value)}）`,
+          createdAt: new Date().toISOString()
+        });
+        state.records.sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || "").localeCompare(a.createdAt || ""));
+      }
+
+      const log = {
+        id: "glog_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        date: dateVal,
+        area,
+        addedKg,
+        inBags,
+        outBags,
+        kgPerBag: cfg.kgPerBag,
+        note,
+        syncedLedgerId,
+        createdAt: new Date().toISOString()
+      };
+
+      state.garbageLogs = [log, ...(state.garbageLogs || [])];
+      document.getElementById("garbInputAddedKg").value = "0";
+      document.getElementById("garbInputInBags").value = "0";
+      document.getElementById("garbInputOutBags").value = "0";
+      document.getElementById("garbInputNote").value = "";
+
+      const ym = dateVal.slice(0, 7);
+      const viewMonthEl = document.getElementById("garbViewMonth");
+      if (viewMonthEl && ym) viewMonthEl.value = ym;
+
+      persistState(`已登記 ${dateVal} 垃圾紀錄（${m.totalBags} 包 / 省 $${fmtNum(m.value)}）${syncedLedgerId ? '並已連動降庫存' : ''}`);
+    }
+
+    function openEditGarbageModal(id) {
+      if (!isAdmin) return;
+      const g = (state.garbageLogs || []).find(x => x.id === id);
+      if (!g) return;
+      document.getElementById("editGarbId").value = g.id;
+      document.getElementById("editGarbDate").value = g.date || todayStr();
+      const areaSel = document.getElementById("editGarbArea");
+      if (g.area && !Array.from(areaSel.options).some(o => o.value === g.area)) {
+        const opt = document.createElement("option");
+        opt.value = g.area;
+        opt.textContent = g.area;
+        areaSel.appendChild(opt);
+      }
+      areaSel.value = g.area || "全廠彙總";
+      document.getElementById("editGarbAddedKg").value = g.addedKg || 0;
+      document.getElementById("editGarbInBags").value = g.inBags || 0;
+      document.getElementById("editGarbOutBags").value = g.outBags || 0;
+      document.getElementById("editGarbNote").value = g.note || "";
+      document.getElementById("editGarbageModal").classList.remove("hidden");
+    }
+
+    function saveEditGarbageLog() {
+      const id = document.getElementById("editGarbId").value;
+      const idx = (state.garbageLogs || []).findIndex(x => x.id === id);
+      if (idx === -1) return;
+      const old = state.garbageLogs[idx];
+      const newDate = document.getElementById("editGarbDate").value || todayStr();
+      const newArea = document.getElementById("editGarbArea").value || "全廠彙總";
+      const newAdded = parseFloat(document.getElementById("editGarbAddedKg").value) || 0;
+      const newIn = parseInt(document.getElementById("editGarbInBags").value, 10) || 0;
+      const newOut = parseInt(document.getElementById("editGarbOutBags").value, 10) || 0;
+      const newNote = document.getElementById("editGarbNote").value.trim();
+
+      state.garbageLogs[idx] = {
+        ...old,
+        date: newDate,
+        area: newArea,
+        addedKg: newAdded,
+        inBags: newIn,
+        outBags: newOut,
+        note: newNote
+      };
+
+      // 若當初有連動到降庫存流水帳，一併更新該筆流水帳的公斤數與日期
+      if (old.syncedLedgerId) {
+        const lIdx = state.records.findIndex(r => r.id === old.syncedLedgerId);
+        if (lIdx !== -1) {
+          const m = calcGarbageMetrics(newAdded, newIn, newOut, old.kgPerBag);
+          if (m.clearedKg > 0) {
+            state.records[lIdx] = {
+              ...state.records[lIdx],
+              date: newDate,
+              material: newArea,
+              kg: m.clearedKg,
+              item: `廠內${newIn}包＋廠外${newOut}包`,
+              qty: `${m.totalBags}包`
+            };
+          } else {
+            state.records.splice(lIdx, 1);
+            state.garbageLogs[idx].syncedLedgerId = "";
+          }
+        }
+      }
+
+      closeModal("editGarbageModal");
+      persistState("已儲存垃圾紀錄修改");
+    }
+
+    function deleteGarbageLog(id) {
+      if (!isAdmin) return;
+      const g = (state.garbageLogs || []).find(x => x.id === id);
+      if (!g) return;
+      const extraHint = g.syncedLedgerId ? "（將同步移除連動的降庫存排除垃圾紀錄）" : "";
+      if (!confirm(`確定要刪除 ${g.date}「${g.area}」這筆垃圾紀錄嗎？${extraHint}`)) return;
+      if (g.syncedLedgerId) {
+        state.records = state.records.filter(r => r.id !== g.syncedLedgerId);
+      }
+      state.garbageLogs = (state.garbageLogs || []).filter(x => x.id !== id);
+      persistState("已刪除該筆垃圾紀錄");
+    }
+
+    function openGarbageConfigModal() {
+      if (!isAdmin) return;
+      const cfg = normalizeGarbageConfig(state.garbageConfig);
+      const base = normalizeGarbageBaseline(state.garbageBaseline);
+      document.getElementById("cfgGarbKgPerBag").value = cfg.kgPerBag;
+      document.getElementById("cfgGarbOutsource").value = cfg.outsourceCostPerBag;
+      document.getElementById("cfgGarbExtFee").value = cfg.externalFeePerBag;
+      document.getElementById("cfgGarbBaseLabel").value = base.label;
+      document.getElementById("cfgGarbBaseAdded").value = base.addedKg;
+      document.getElementById("cfgGarbBaseIn").value = base.inBags;
+      document.getElementById("cfgGarbBaseOut").value = base.outBags;
+      document.getElementById("garbageConfigModal").classList.remove("hidden");
+    }
+
+    function saveGarbageConfig() {
+      const kpb = parseFloat(document.getElementById("cfgGarbKgPerBag").value);
+      const outCost = parseFloat(document.getElementById("cfgGarbOutsource").value);
+      const extFee = parseFloat(document.getElementById("cfgGarbExtFee").value);
+      if (!kpb || kpb <= 0 || isNaN(outCost) || outCost < 0 || isNaN(extFee) || extFee < 0) {
+        showToast("⚠️ 請輸入有效的每袋重量與單價");
+        return;
+      }
+      state.garbageConfig = {
+        kgPerBag: kpb,
+        outsourceCostPerBag: outCost,
+        externalFeePerBag: extFee
+      };
+      state.garbageBaseline = {
+        label: document.getElementById("cfgGarbBaseLabel").value.trim() || "歷史期初累計",
+        addedKg: Math.max(0, parseFloat(document.getElementById("cfgGarbBaseAdded").value) || 0),
+        inBags: Math.max(0, parseInt(document.getElementById("cfgGarbBaseIn").value, 10) || 0),
+        outBags: Math.max(0, parseInt(document.getElementById("cfgGarbBaseOut").value, 10) || 0)
+      };
+      closeModal("garbageConfigModal");
+      persistState("已更新垃圾換算單價與歷史期初累計");
+    }
+
+    function exportGarbageCSV() {
+      const all = computeGarbageAllSummary();
+      const headers = ["日期", "星期", "來源廠區", "新增垃圾(KG)", "廠內包數", "廠外清運包數", "合計包數", "每袋重量(KG)", "清除重量(KG)", "委外成本($)", "實際處理費($)", "公司價值($)", "備註"];
+      const lines = [headers.join(",")];
+      const sorted = [...(state.garbageLogs || [])].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+      sorted.forEach(g => {
+        const m = calcGarbageMetrics(g.addedKg, g.inBags, g.outBags, g.kgPerBag);
+        lines.push([g.date, weekdayZh(g.date), g.area || "", m.addedKg, m.inBags, m.outBags, m.totalBags, m.kgPerBag, m.clearedKg, m.outsourceCost, m.internalFee, m.value, g.note || ""]
+          .map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
+      });
+      const bm = all.baseMetrics;
+      lines.push([all.baseLabel, "", "歷史期初", bm.addedKg, bm.inBags, bm.outBags, bm.totalBags, bm.kgPerBag, bm.clearedKg, bm.outsourceCost, bm.internalFee, bm.value, ""]
+        .map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
+      lines.push(["全期累計", "", "總計", all.addedKg, all.inBags, all.outBags, all.totalBags, "", all.clearedKg, all.outsourceCost, all.internalFee, all.value, `省錢率 ${all.savingPct.toFixed(1)}%`]
+        .map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
+      downloadBlob("\uFEFF" + lines.join("\r\n"), `廠區垃圾處理與省錢戰報_${todayStr()}.csv`, "text/csv;charset=utf-8;");
+    }
+
     // ==================== 每月即時總表與結算存檔 ====================
     function calcMonthSummary(monthStr) {
       const mult = getTargetMultiplier();
@@ -4152,6 +5030,9 @@ service cloud.firestore {
             stagnationConfig: normalizeStagConfig(obj.stagnationConfig || state.stagnationConfig),
             salesReps: Array.isArray(obj.salesReps) ? obj.salesReps : (state.salesReps || []),
             ratioConfig: normalizeRatioConfig(obj.ratioConfig || state.ratioConfig),
+            garbageConfig: normalizeGarbageConfig(obj.garbageConfig || state.garbageConfig),
+            garbageBaseline: obj.garbageBaseline ? normalizeGarbageBaseline(obj.garbageBaseline) : normalizeGarbageBaseline(state.garbageBaseline),
+            garbageLogs: Array.isArray(obj.garbageLogs) ? obj.garbageLogs : (state.garbageLogs || []),
             adminPin: obj.adminPin || state.adminPin || "8888",
             updatedAt: formatNow()
           };
@@ -4180,7 +5061,7 @@ service cloud.firestore {
     // ==================== 互動與權限 ====================
     function switchTab(tab) {
       activeTab = tab;
-      ["dashboard", "stagnation", "weekly", "ledger", "monthly"].forEach(t => {
+      ["dashboard", "stagnation", "weekly", "ledger", "garbage", "monthly"].forEach(t => {
         document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
         const btn = document.getElementById("tabBtn-" + t);
         btn.className = (t === tab ? "tab-active" : "tab-inactive") + " btn-press flex-1 sm:flex-none px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-black transition";
@@ -4251,7 +5132,7 @@ service cloud.firestore {
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
-        ["shipLotModal", "stagConfigModal", "editStagModal", "ratioModal", "loginModal", "materialModal", "editModal", "settingsModal", "ruleHelpModal"].forEach(closeModal);
+        ["garbageConfigModal", "editGarbageModal", "shipLotModal", "stagConfigModal", "editStagModal", "ratioModal", "loginModal", "materialModal", "editModal", "settingsModal", "ruleHelpModal"].forEach(closeModal);
       }
     });
 
@@ -4259,6 +5140,8 @@ service cloud.firestore {
     function bootstrap() {
       document.getElementById("inputDate").value = todayStr();
       document.getElementById("stagProdDate").value = todayStr();
+      document.getElementById("garbInputDate").value = todayStr();
+      document.getElementById("garbViewMonth").value = currentMonthStr();
       pickSmartDefaultRange();
       switchTab("dashboard");
       renderAll();
