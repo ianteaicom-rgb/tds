@@ -1117,6 +1117,24 @@
           </div>
         </div>
 
+        <!-- 區塊 B2：📍 各區域處理進度與佔比總覽（針對一廠、二廠、新倉庫、廣場等區域逐一追蹤） -->
+        <div class="mb-5 p-4 rounded-2xl bg-white border-2 border-purple-200/90 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h3 class="text-sm sm:text-base font-black text-purple-950">📍 各區域處理進度與佔比總覽</h3>
+                <span id="garbAreaScopeBadge" class="text-[11px] font-black px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">單月統計</span>
+              </div>
+              <p class="text-[11px] text-purple-700/80 mt-0.5">涵蓋一廠垃圾、二廠垃圾、新倉庫、廣場與屋頂等各區；點卡片可篩選明細，管理員可直接一鍵針對該區域登記處理量。</p>
+            </div>
+            <div class="inline-flex bg-purple-100/80 p-1 rounded-xl border border-purple-200 text-xs">
+              <button type="button" id="garbAreaScope-month" onclick="setGarbageAreaScope('month')" class="px-3 py-1 rounded-lg font-black bg-purple-700 text-white transition">看選定月份</button>
+              <button type="button" id="garbAreaScope-all" onclick="setGarbageAreaScope('all')" class="px-3 py-1 rounded-lg font-bold text-purple-800 hover:bg-purple-200/60 transition">看全部明細</button>
+            </div>
+          </div>
+          <div id="garbAreaCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+
         <!-- 區塊 C：管理員每日快速登記垃圾處理紀錄 -->
         <div id="garbageAdminAddBox" class="hidden mb-5 p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-purple-50 to-fuchsia-50/70 border-2 border-purple-300">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -1134,6 +1152,7 @@
                 <option value="一廠垃圾">一廠垃圾</option>
                 <option value="二廠垃圾">二廠垃圾</option>
                 <option value="新倉庫">新倉庫</option>
+                <option value="廣場">廣場</option>
                 <option value="屋頂／特殊清理">屋頂／特殊清理</option>
                 <option value="全廠彙總">全廠彙總</option>
               </select>
@@ -1206,11 +1225,19 @@
         <div>
           <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
             <h3 class="text-sm sm:text-base font-black text-purple-950">📋 每日垃圾紀錄明細</h3>
-            <div class="flex items-center gap-2">
-              <label class="text-xs font-bold text-purple-800">篩選月份：</label>
-              <select id="garbDetailMonthFilter" onchange="renderGarbageTab()" class="px-3 py-1.5 rounded-xl border border-purple-200 bg-white text-xs font-bold text-purple-950">
-                <option value="all">全部月份</option>
-              </select>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center gap-1.5">
+                <label class="text-xs font-bold text-purple-800">區域：</label>
+                <select id="garbDetailAreaFilter" onchange="renderGarbageTab()" class="px-3 py-1.5 rounded-xl border border-purple-200 bg-white text-xs font-bold text-purple-950">
+                  <option value="all">全部區域</option>
+                </select>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <label class="text-xs font-bold text-purple-800">月份：</label>
+                <select id="garbDetailMonthFilter" onchange="renderGarbageTab()" class="px-3 py-1.5 rounded-xl border border-purple-200 bg-white text-xs font-bold text-purple-950">
+                  <option value="all">全部月份</option>
+                </select>
+              </div>
             </div>
           </div>
           <div class="overflow-x-auto rounded-2xl border border-purple-200">
@@ -1361,6 +1388,7 @@
             <option value="一廠垃圾">一廠垃圾</option>
             <option value="二廠垃圾">二廠垃圾</option>
             <option value="新倉庫">新倉庫</option>
+            <option value="廣場">廣場</option>
             <option value="屋頂／特殊清理">屋頂／特殊清理</option>
             <option value="全廠彙總">全廠彙總</option>
             <option value="全廠本月彙總">全廠本月彙總</option>
@@ -1792,7 +1820,8 @@ service cloud.firestore {
     "助劑",
     "一廠垃圾",
     "二廠垃圾",
-    "新倉庫"
+    "新倉庫",
+    "廣場"
   ],
   "records": [
     {
@@ -1896,7 +1925,7 @@ service cloud.firestore {
   ],
   "settlements": [],
   "adminPin": "8888",
-  "updatedAt": "2026-12-10 20:54",
+  "updatedAt": "2026-12-11 20:18",
   "ratioConfig": {
     "inRatio": 1,
     "outRatio": 2,
@@ -1936,7 +1965,8 @@ service cloud.firestore {
     "垃圾": [
       "一廠垃圾",
       "二廠垃圾",
-      "新倉庫"
+      "新倉庫",
+      "廣場"
     ]
   },
   "garbageConfig": {
@@ -1963,7 +1993,8 @@ service cloud.firestore {
       "syncedLedgerId": "",
       "createdAt": "2026-12-10T12:00:00Z"
     }
-  ]
+  ],
+  "v7PlazaMigrated": true
 }
   </script>
 
@@ -2058,7 +2089,7 @@ service cloud.firestore {
     function inferMaterialCategory(name) {
       const s = String(name || "").trim().toUpperCase();
       if (!s) return "橡膠";
-      if (/垃圾|廢料|異物|屋頂|新倉庫|清運|1-15/.test(s)) return "垃圾";
+      if (/垃圾|廢料|異物|屋頂|新倉庫|廣場|清運|1-15/.test(s)) return "垃圾";
       if (/助劑|增白|添加|促進|抗氧|OBA|B225/.test(s)) return "助劑";
       if (/滑石|碳酸鈣|高嶺土|CACO3|填料|化工|粉/.test(s)) return "化工";
       if (/XLPE|LDPE|HDPE|EVA|PE|PP|PVC|塑/.test(s)) return "塑膠";
@@ -2095,9 +2126,9 @@ service cloud.firestore {
         }
       });
 
-      // 初次升級若「垃圾」分類是空的，貼心預設常見三區，使用者可隨時增減改排
+      // 初次升級若「垃圾」分類是空的，貼心預設四大區域，使用者可隨時增減改排
       if (!hasRawGroups && groups["垃圾"].length === 0) {
-        ["一廠垃圾", "二廠垃圾", "新倉庫"].forEach(d => {
+        ["一廠垃圾", "二廠垃圾", "新倉庫", "廣場"].forEach(d => {
           if (!seen.has(d)) {
             groups["垃圾"].push(d);
             seen.add(d);
@@ -2106,6 +2137,18 @@ service cloud.firestore {
       }
 
       return groups;
+    }
+
+    function ensurePlazaAreaOnce(targetObj) {
+      if (!targetObj || targetObj.v7PlazaMigrated) return;
+      const groups = normalizeMaterialGroups(targetObj.materials, targetObj.materialGroups);
+      const allFlat = flattenMaterialGroups(groups);
+      if (!allFlat.includes("廣場")) {
+        groups["垃圾"].push("廣場");
+      }
+      targetObj.materialGroups = groups;
+      targetObj.materials = flattenMaterialGroups(groups);
+      targetObj.v7PlazaMigrated = true;
     }
 
     function flattenMaterialGroups(groups) {
@@ -2177,6 +2220,7 @@ service cloud.firestore {
     let draggingMatInfo = null;
     let quickQueryScope = "all"; // all | cat | mat
     let quickQueryListOpen = true;
+    let garbageAreaScope = "month"; // month | all
     let state = loadInitialState();
 
     function normalizeRatioConfig(cfg) {
@@ -2229,6 +2273,7 @@ service cloud.firestore {
             parsed.garbageConfig = normalizeGarbageConfig(parsed.garbageConfig);
             parsed.garbageBaseline = normalizeGarbageBaseline(parsed.garbageBaseline);
             parsed.garbageLogs = Array.isArray(parsed.garbageLogs) ? parsed.garbageLogs : (seed.garbageLogs || []);
+            ensurePlazaAreaOnce(parsed);
             return parsed;
           }
         }
@@ -2428,9 +2473,11 @@ service cloud.firestore {
                 garbageConfig: normalizeGarbageConfig(remote.garbageConfig || state.garbageConfig),
                 garbageBaseline: remote.garbageBaseline ? normalizeGarbageBaseline(remote.garbageBaseline) : normalizeGarbageBaseline(state.garbageBaseline),
                 garbageLogs: Array.isArray(remote.garbageLogs) ? remote.garbageLogs : (Array.isArray(state.garbageLogs) && state.garbageLogs.length ? state.garbageLogs : getSeedDefaultGarbageLogs()),
+                v7PlazaMigrated: Boolean(remote.v7PlazaMigrated),
                 adminPin: remote.adminPin || "8888",
                 updatedAt: remote.updatedAt || formatNow()
               };
+              ensurePlazaAreaOnce(state);
               saveLocalCache();
               pickSmartDefaultRange();
               setCloudStatus("ok", "雲端即時同步中");
@@ -4305,6 +4352,33 @@ service cloud.firestore {
 
       updateGarbageLivePreview();
 
+      // 動態同步所有區域清單（結合「垃圾」分類料別＋預設標準區域＋既有紀錄區域）
+      const trashGroupItems = (state.materialGroups && Array.isArray(state.materialGroups["垃圾"])) ? state.materialGroups["垃圾"] : [];
+      const coreAreas = Array.from(new Set([
+        ...trashGroupItems,
+        "一廠垃圾", "二廠垃圾", "新倉庫", "廣場", "屋頂／特殊清理"
+      ]));
+      const loggedAreas = (state.garbageLogs || []).map(g => (g.area || "").trim()).filter(Boolean);
+      const allInputAreas = Array.from(new Set([...coreAreas, "全廠彙總", ...loggedAreas]));
+
+      const inputAreaSel = document.getElementById("garbInputArea");
+      if (inputAreaSel) {
+        const prevInArea = inputAreaSel.value;
+        inputAreaSel.innerHTML = allInputAreas.map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join("");
+        if (allInputAreas.includes(prevInArea)) inputAreaSel.value = prevInArea;
+      }
+
+      const detailAreaSel = document.getElementById("garbDetailAreaFilter");
+      if (detailAreaSel) {
+        const prevAreaF = detailAreaSel.value || "all";
+        detailAreaSel.innerHTML = `<option value="all">全部區域</option>` +
+          allInputAreas.map(a => `<option value="${escapeHtml(a)}">${escapeHtml(a)}</option>`).join("");
+        detailAreaSel.value = allInputAreas.includes(prevAreaF) ? prevAreaF : "all";
+      }
+
+      // 渲染「📍 各區域處理進度與佔比總覽」卡片
+      renderGarbageAreaBreakdown(targetMonth, coreAreas, loggedAreas);
+
       // 各月份彙總表
       const monthSet = new Set();
       (state.garbageLogs || []).forEach(g => {
@@ -4363,8 +4437,9 @@ service cloud.firestore {
 
       // 每日垃圾明細表
       const fMonth = detailFilterSel ? detailFilterSel.value : "all";
+      const fArea = detailAreaSel ? detailAreaSel.value : "all";
       const dailyList = (state.garbageLogs || [])
-        .filter(g => fMonth === "all" || (g.date || "").startsWith(fMonth))
+        .filter(g => (fMonth === "all" || (g.date || "").startsWith(fMonth)) && (fArea === "all" || (g.area || "").trim() === fArea))
         .sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.createdAt || "").localeCompare(a.createdAt || ""));
 
       const head = document.getElementById("garbDailyTableHead");
@@ -4412,6 +4487,134 @@ service cloud.firestore {
               <button type="button" onclick="deleteGarbageLog('${g.id}')" class="px-2 py-1 rounded-lg bg-rose-100 hover:bg-rose-200 text-rose-700 text-xs font-bold">🗑️</button>
             </td>` : ''}
           </tr>
+        `;
+      }).join("");
+    }
+
+    function setGarbageAreaScope(sc) {
+      garbageAreaScope = sc;
+      renderGarbageTab();
+    }
+
+    function filterGarbageByArea(areaName) {
+      const sel = document.getElementById("garbDetailAreaFilter");
+      if (sel) {
+        sel.value = areaName;
+        renderGarbageTab();
+        sel.scrollIntoView({ behavior: "smooth", block: "center" });
+        showToast(`🔍 已篩選顯示「${areaName}」的垃圾處理明細`);
+      }
+    }
+
+    function focusGarbageAreaForInput(areaName) {
+      if (!isAdmin) return;
+      const areaSel = document.getElementById("garbInputArea");
+      if (areaSel) {
+        if (!Array.from(areaSel.options).some(o => o.value === areaName)) {
+          const opt = document.createElement("option");
+          opt.value = areaName;
+          opt.textContent = areaName;
+          areaSel.appendChild(opt);
+        }
+        areaSel.value = areaName;
+      }
+      const addBox = document.getElementById("garbageAdminAddBox");
+      if (addBox) addBox.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => document.getElementById("garbInputAddedKg")?.focus(), 300);
+      showToast(`⚡ 已選好區域「${areaName}」，直接填入公斤數或包數即可登記！`);
+    }
+
+    function renderGarbageAreaBreakdown(targetMonth, coreAreas, loggedAreas) {
+      const badge = document.getElementById("garbAreaScopeBadge");
+      const btnMon = document.getElementById("garbAreaScope-month");
+      const btnAll = document.getElementById("garbAreaScope-all");
+      const grid = document.getElementById("garbAreaCardsGrid");
+      if (!grid) return;
+
+      if (badge) badge.textContent = garbageAreaScope === "month" ? `${targetMonth} 單月各區統計` : "全部已登記明細各區統計";
+      if (btnMon && btnAll) {
+        btnMon.className = garbageAreaScope === "month"
+          ? "px-3 py-1 rounded-lg font-black bg-purple-700 text-white transition"
+          : "px-3 py-1 rounded-lg font-bold text-purple-800 hover:bg-purple-200/60 transition";
+        btnAll.className = garbageAreaScope === "all"
+          ? "px-3 py-1 rounded-lg font-black bg-purple-700 text-white transition"
+          : "px-3 py-1 rounded-lg font-bold text-purple-800 hover:bg-purple-200/60 transition";
+      }
+
+      const scopedLogs = (state.garbageLogs || []).filter(g =>
+        garbageAreaScope === "all" || (g.date || "").startsWith(targetMonth)
+      );
+
+      // 建立區域彙總表（必顯示核心區域：一廠垃圾、二廠垃圾、新倉庫、廣場、屋頂／特殊清理，並納入有紀錄的其他區域）
+      const areaMap = {};
+      coreAreas.forEach(a => {
+        areaMap[a] = { area: a, count: 0, addedKg: 0, inBags: 0, outBags: 0, clearedKg: 0, value: 0 };
+      });
+      scopedLogs.forEach(g => {
+        const a = (g.area || "全廠彙總").trim() || "全廠彙總";
+        if (!areaMap[a]) {
+          areaMap[a] = { area: a, count: 0, addedKg: 0, inBags: 0, outBags: 0, clearedKg: 0, value: 0 };
+        }
+        const m = calcGarbageMetrics(g.addedKg, g.inBags, g.outBags, g.kgPerBag);
+        areaMap[a].count++;
+        areaMap[a].addedKg += m.addedKg;
+        areaMap[a].inBags += m.inBags;
+        areaMap[a].outBags += m.outBags;
+        areaMap[a].clearedKg += m.clearedKg;
+        areaMap[a].value += m.value;
+      });
+
+      const list = Object.values(areaMap).map(x => ({ ...x, totalBags: x.inBags + x.outBags }));
+      const grandCleared = list.reduce((acc, x) => acc + x.clearedKg, 0);
+      const areaIcons = { "一廠垃圾": "🏭", "二廠垃圾": "⚙️", "新倉庫": "📦", "廣場": "🏟️", "屋頂／特殊清理": "🏠" };
+
+      grid.innerHTML = list.map(a => {
+        const sharePct = grandCleared > 0 ? Math.round((a.clearedKg / grandCleared) * 100) : 0;
+        const icon = areaIcons[a.area] || "📍";
+        const isPlaza = a.area === "廣場";
+        const safeArea = escapeHtml(a.area);
+        return `
+          <div class="p-3.5 rounded-2xl border-2 ${isPlaza ? 'bg-fuchsia-50/60 border-fuchsia-300' : 'bg-purple-50/40 border-purple-200/80'} hover:border-purple-400 transition flex flex-col justify-between gap-2.5">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="font-black text-sm text-purple-950">${icon} ${safeArea}</span>
+                <span class="text-[11px] font-black px-2 py-0.5 rounded-full ${a.totalBags > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">
+                  ${a.totalBags > 0 ? `${fmtNum(a.totalBags)} 包（佔 ${sharePct}%）` : '尚無處理量'}
+                </span>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5 text-center my-2">
+                <div class="p-1.5 rounded-xl bg-white border border-purple-100">
+                  <div class="text-[10px] text-slate-500 font-bold">新增(KG)</div>
+                  <div class="text-xs font-black text-purple-900">${fmtNum(a.addedKg)}</div>
+                </div>
+                <div class="p-1.5 rounded-xl bg-white border border-teal-100">
+                  <div class="text-[10px] text-slate-500 font-bold">清除(KG)</div>
+                  <div class="text-xs font-black text-teal-700">${fmtNum(a.clearedKg)}</div>
+                </div>
+                <div class="p-1.5 rounded-xl bg-white border border-emerald-100">
+                  <div class="text-[10px] text-slate-500 font-bold">省下價值</div>
+                  <div class="text-xs font-black text-emerald-700">$${fmtNum(a.value)}</div>
+                </div>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-600 font-medium mb-1">
+                <span>廠內 ${fmtNum(a.inBags)} 包 ／ 廠外 ${fmtNum(a.outBags)} 包</span>
+                <span>${a.count} 筆</span>
+              </div>
+              <div class="w-full h-2 bg-purple-100 rounded-full overflow-hidden">
+                <div class="h-full rounded-full bg-gradient-to-r from-violet-600 to-emerald-500 transition-all duration-300" style="width:${sharePct}%"></div>
+              </div>
+            </div>
+            <div class="flex gap-1.5 pt-1">
+              <button type="button" onclick="filterGarbageByArea('${safeArea}')" class="btn-press flex-1 py-1.5 rounded-xl bg-white hover:bg-purple-100 border border-purple-200 text-purple-900 text-xs font-bold transition">
+                🔍 查明細
+              </button>
+              ${isAdmin ? `
+                <button type="button" onclick="focusGarbageAreaForInput('${safeArea}')" class="btn-press flex-1 py-1.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-black shadow-sm transition">
+                  ⚡ 登記此區
+                </button>
+              ` : ''}
+            </div>
+          </div>
         `;
       }).join("");
     }
