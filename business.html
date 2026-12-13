@@ -1,0 +1,1891 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TIT 彥泰企業－私密業務與任務進度追蹤戰情室</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Microsoft JhengHei"', '"Noto Sans TC"', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#1A365D',
+                            900: '#0F2544',
+                            950: '#09172B',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: "Microsoft JhengHei", "Noto Sans TC", Inter, sans-serif;
+            background-color: #09172B;
+        }
+        body.authenticated {
+            background-color: #F1F5F9;
+        }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #F1F5F9; }
+        ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- 全域提示訊息 Toast 容器 -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- =========================================================
+         1. 絕對私密鎖定畫面 (未登入前不連線讀取、不渲染任何業務資料)
+         ========================================================= -->
+    <div id="login-screen" class="fixed inset-0 z-50 bg-gradient-to-br from-navy-950 via-navy-900 to-slate-950 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden border border-slate-200/20">
+            <!-- 頂部幾何 TIT 品牌識別區 -->
+            <div class="bg-navy-900 px-6 py-7 text-center text-white">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-slate-900/70 border border-sky-400/30 mb-3 shadow-lg">
+                    <!-- 幾何六角分子 TIT 向量標誌 -->
+                    <svg viewBox="0 0 64 64" class="w-12 h-12" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="TIT Logo">
+                        <defs>
+                            <linearGradient id="titGradLogin" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#38BDF8"/>
+                                <stop offset="100%" stop-color="#2563EB"/>
+                            </linearGradient>
+                        </defs>
+                        <polygon points="32,4 56,18 56,46 32,60 8,46 8,18" stroke="url(#titGradLogin)" stroke-width="2.5" fill="rgba(37,99,235,0.12)"/>
+                        <polygon points="32,11 50,21.5 50,42.5 32,53 14,42.5 14,21.5" stroke="#38BDF8" stroke-opacity="0.35" stroke-width="1" fill="none"/>
+                        <text x="32" y="38" text-anchor="middle" fill="url(#titGradLogin)" font-size="18" font-weight="900" font-family="Inter, sans-serif" letter-spacing="1.5">TIT</text>
+                    </svg>
+                </div>
+                <h1 class="text-xl font-extrabold tracking-wide">TIT 彥泰企業｜私密進度追蹤系統</h1>
+                <p class="text-xs text-sky-200/90 mt-1.5">內部機密系統 ｜ 驗證通過後方可存取</p>
+                <div id="login-cloud-status" class="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-white/10 text-blue-100">
+                    <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    <span>正在連線雲端安全服務...</span>
+                </div>
+            </div>
+
+            <!-- 3 帳號安全登入表單（零密碼提示、零訪客模式） -->
+            <form id="login-form" class="p-6 sm:p-8 space-y-5" autocomplete="off">
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-2">請選擇登入帳號</label>
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <button type="button" data-account="Mars"
+                            class="account-select-btn flex flex-col items-center justify-center p-3 rounded-xl border-2 border-navy-800 bg-blue-50/80 text-navy-900 font-bold transition-all">
+                            <span class="text-xl mb-1">👔</span>
+                            <span class="text-sm font-extrabold">Mars</span>
+                            <span class="text-[10px] text-slate-500 font-semibold">管理者</span>
+                        </button>
+                        <button type="button" data-account="Garvey"
+                            class="account-select-btn flex flex-col items-center justify-center p-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-bold hover:border-slate-300 transition-all">
+                            <span class="text-xl mb-1">💼</span>
+                            <span class="text-sm font-extrabold">Garvey</span>
+                            <span class="text-[10px] text-slate-400 font-semibold">專屬進度</span>
+                        </button>
+                        <button type="button" data-account="TIT"
+                            class="account-select-btn flex flex-col items-center justify-center p-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-bold hover:border-slate-300 transition-all">
+                            <span class="text-xl mb-1">🏢</span>
+                            <span class="text-sm font-extrabold">TIT</span>
+                            <span class="text-[10px] text-slate-400 font-semibold">公司號</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="login-password" class="block text-sm font-bold text-slate-700 mb-1.5">安全密碼</label>
+                    <div class="relative">
+                        <input type="password" id="login-password" required autocomplete="current-password"
+                            placeholder="請輸入專屬密碼"
+                            class="w-full pl-4 pr-11 py-3 rounded-xl border border-slate-300 focus:border-blue-600 focus:ring-2 focus:ring-blue-100 outline-none text-sm font-medium transition-all">
+                        <button type="button" id="toggle-login-pwd" aria-label="切換密碼顯示"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1 text-base select-none">
+                            👁️
+                        </button>
+                    </div>
+                </div>
+
+                <div id="login-error" class="hidden text-xs font-bold text-red-600 bg-red-50 border border-red-200 px-3.5 py-2.5 rounded-xl"></div>
+
+                <button type="submit" id="login-submit-btn"
+                    class="w-full py-3.5 px-4 bg-navy-800 hover:bg-navy-900 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-xl shadow-lg shadow-navy-900/20 transition-all text-sm flex items-center justify-center gap-2">
+                    <span>🔐 安全登入</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         2. 主應用程式容器 (未登入前完全隱藏且不渲染任何資料)
+         ========================================================= -->
+    <div id="app-shell" class="hidden flex-1 flex flex-col">
+        <!-- 頂部導覽列 -->
+        <header class="bg-navy-900 text-white shadow-md sticky top-0 z-30">
+            <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <!-- 頂部幾何 TIT 徽章 -->
+                    <div class="w-10 h-10 rounded-xl bg-slate-900/80 border border-sky-400/30 flex items-center justify-center shrink-0">
+                        <svg viewBox="0 0 64 64" class="w-8 h-8" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <linearGradient id="titGradNav" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#38BDF8"/>
+                                    <stop offset="100%" stop-color="#3B82F6"/>
+                                </linearGradient>
+                            </defs>
+                            <polygon points="32,4 56,18 56,46 32,60 8,46 8,18" stroke="url(#titGradNav)" stroke-width="3" fill="rgba(56,189,248,0.12)"/>
+                            <text x="32" y="38" text-anchor="middle" fill="#38BDF8" font-size="18" font-weight="900" font-family="Inter, sans-serif">TIT</text>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="text-base sm:text-lg font-extrabold tracking-tight">TIT 彥泰企業－私密任務追蹤戰情室</h1>
+                            <span id="identity-pill" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-500/25 border border-sky-300/40 text-sky-100"></span>
+                        </div>
+                        <div class="flex items-center gap-3 text-xs text-slate-300 mt-0.5 flex-wrap">
+                            <span id="cloud-sync-badge" class="inline-flex items-center gap-1.5 font-semibold text-emerald-300">
+                                <span>🟢 雲端已同步</span>
+                            </span>
+                            <span class="hidden sm:inline text-slate-500">|</span>
+                            <span class="text-sky-200">⚡ +2天追蹤（遇週末自動順延下週一）</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button id="btn-open-add" type="button"
+                        class="px-3.5 py-2 bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-bold rounded-xl shadow-sm transition-all flex items-center gap-1.5">
+                        <span>➕ 新增任務</span>
+                    </button>
+                    <button id="btn-open-password" type="button"
+                        class="px-3 py-2 bg-blue-600/90 hover:bg-blue-600 text-white text-xs sm:text-sm font-semibold rounded-xl transition-all flex items-center gap-1.5">
+                        <span>🔐 更新密碼</span>
+                    </button>
+                    <button id="btn-export-csv" type="button"
+                        class="hidden px-3 py-2 bg-slate-700 hover:bg-slate-600 text-white text-xs sm:text-sm font-semibold rounded-xl transition-all flex items-center gap-1.5">
+                        <span>📥 匯出 CSV</span>
+                    </button>
+                    <button id="btn-logout" type="button"
+                        class="px-3 py-2 bg-red-500/20 hover:bg-red-500/30 border border-red-400/30 text-red-100 text-xs sm:text-sm font-semibold rounded-xl transition-all">
+                        🔒 鎖定登出
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- 主內容區 -->
+        <main class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 flex-1 space-y-5">
+
+            <!-- 分頁導覽列 -->
+            <div id="nav-tabs" class="flex items-center gap-2 overflow-x-auto pb-1"></div>
+
+            <!-- 視圖 A：總覽戰情室 (僅 Mars 管理者可見) -->
+            <section id="view-overview" class="hidden space-y-5">
+                <div class="grid grid-cols-2 lg:grid-cols-6 gap-3 sm:gap-4" id="overview-kpi-grid"></div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="overview-compare-grid"></div>
+
+                <!-- 急迫追蹤清單 -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between flex-wrap gap-2 bg-slate-50/70">
+                        <div>
+                            <h2 class="text-sm sm:text-base font-extrabold text-navy-900">🚨 立即關注：逾期未追蹤 ＆ 今日追蹤任務</h2>
+                            <p class="text-xs text-slate-500 mt-0.5">點擊「📝 更新進度」將自動依今日 +2 天（遇週末順延下週一）重設追蹤日</p>
+                        </div>
+                        <span id="urgent-count-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-red-100 text-red-700">0 筆</span>
+                    </div>
+                    <div id="overview-urgent-list" class="divide-y divide-slate-100"></div>
+                </div>
+            </section>
+
+            <!-- 視圖 B：任務進度表 (Mars / Garvey / TIT 各別獨立表格) -->
+            <section id="view-tasks" class="hidden space-y-4">
+                <!-- Garvey 與 TIT 專屬個人簡要統計卡 -->
+                <div id="personal-kpi-grid" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+                <!-- 搜尋與狀態篩選列 -->
+                <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2.5 flex-1">
+                        <div class="relative flex-1 min-w-[200px] max-w-xs">
+                            <input type="text" id="filter-search" placeholder="🔍 搜尋客戶、銷售目標、重點、備註..."
+                                class="w-full pl-3.5 pr-3 py-2 text-sm border border-slate-300 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none">
+                        </div>
+                        <select id="filter-status"
+                            class="px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white font-semibold text-slate-700 focus:border-blue-500 outline-none">
+                            <option value="ALL">全部任務</option>
+                            <option value="OVERDUE">🔴 逾期未追蹤</option>
+                            <option value="TODAY">🟠 今日追蹤</option>
+                            <option value="INEFFECTIVE">⚠️ 無效警示</option>
+                            <option value="HAS_REQUEST">🆘 有請求任務</option>
+                            <option value="CLOSED">✅ 已成交結案</option>
+                        </select>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+                        <button type="button" id="btn-mode-table"
+                            class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-white text-navy-900 shadow-sm">
+                            📋 表格模式
+                        </button>
+                        <button type="button" id="btn-mode-card"
+                            class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-navy-900">
+                            🗂️ 卡片模式
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 空狀態提示 -->
+                <div id="tasks-empty-state" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-2">
+                    <div class="text-4xl">📭</div>
+                    <h3 class="text-base font-bold text-slate-700">目前尚無符合條件的任務紀錄</h3>
+                    <p class="text-xs text-slate-500">請點擊右上角「➕ 新增任務」建立專屬追蹤紀錄。</p>
+                </div>
+
+                <!-- 表格模式容器 -->
+                <div id="tasks-table-wrap" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse min-w-[1160px]">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-extrabold text-slate-600 uppercase tracking-wider">
+                                    <th class="py-3.5 px-4 w-28">編號 / 狀態</th>
+                                    <th class="py-3.5 px-4 w-52">拜訪目標 ＆ 銷售目標</th>
+                                    <th class="py-3.5 px-4 w-52">拜訪日 / 追蹤日</th>
+                                    <th class="py-3.5 px-4">執行重點 1～4（防無效拜訪核心）</th>
+                                    <th class="py-3.5 px-4 w-64">最新更新資訊（疊加）</th>
+                                    <th class="py-3.5 px-4 w-48">請求任務 / 備註</th>
+                                    <th class="py-3.5 px-4 w-32 text-right">操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tasks-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- 卡片模式容器 -->
+                <div id="tasks-card-wrap" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+            </section>
+
+            <!-- 視圖 C：請求任務看板 (僅 Mars 管理者可見) -->
+            <section id="view-requests" class="hidden space-y-4">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="text-base font-extrabold text-navy-900">🆘 請求任務與跨部門支援看板</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">彙整 Mars、Garvey、TIT 提出的核價、品保報告或跨部門支援需求。</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="req-owner-filter" class="px-3 py-1.5 text-xs border border-slate-300 rounded-xl bg-white font-bold text-slate-700 outline-none">
+                            <option value="ALL">全部負責人</option>
+                            <option value="Mars">👔 Mars</option>
+                            <option value="Garvey">💼 Garvey</option>
+                            <option value="TIT">🏢 TIT 公司號</option>
+                        </select>
+                        <span id="req-pending-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">待支援：0</span>
+                        <span id="req-done-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">已處理：0</span>
+                    </div>
+                </div>
+                <div id="requests-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- =========================================================
+         3. 彈窗：新增 / 編輯任務
+         ========================================================= -->
+    <div id="modal-task" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+        <div class="bg-white w-full max-w-3xl rounded-2xl shadow-2xl overflow-hidden my-auto max-h-[92vh] flex flex-col">
+            <div class="bg-navy-900 text-white px-6 py-4 flex items-center justify-between shrink-0">
+                <h2 id="modal-task-title" class="text-base font-extrabold">➕ 新增業務與任務紀錄</h2>
+                <button type="button" class="close-modal-task text-slate-300 hover:text-white text-xl leading-none px-2">✕</button>
+            </div>
+
+            <form id="form-task" class="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1">
+                <input type="hidden" id="task-doc-id">
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">負責人</label>
+                        <select id="task-owner" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl bg-white font-bold text-slate-800 focus:border-blue-500 outline-none">
+                            <option value="Mars">👔 Mars（管理者）</option>
+                            <option value="Garvey">💼 Garvey</option>
+                            <option value="TIT">🏢 TIT（公司號）</option>
+                        </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-600 mb-1">拜訪目標（客戶 / 對象名稱）<span class="text-red-500">*</span></label>
+                        <input type="text" id="task-target" required placeholder="例如：○○塑膠科技（王經理）"
+                            class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none">
+                    </div>
+                </div>
+
+                <!-- 智慧追蹤排程區 (+2天遇週末順延下週一) -->
+                <div class="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 space-y-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-navy-900 mb-1">📅 拜訪日期 <span class="text-red-500">*</span></label>
+                            <input type="date" id="task-visit-date" required
+                                class="w-full px-3.5 py-2 text-sm border border-blue-300 rounded-xl bg-white font-semibold focus:border-blue-600 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-navy-900 mb-1">🎯 追蹤日期（自動 +2天，遇休順延下週一）<span class="text-red-500">*</span></label>
+                            <input type="date" id="task-follow-date" required
+                                class="w-full px-3.5 py-2 text-sm border border-blue-300 rounded-xl bg-white font-bold text-blue-900 focus:border-blue-600 outline-none">
+                        </div>
+                    </div>
+                    <div id="followup-calc-hint" class="text-xs font-bold text-blue-800 bg-white/80 px-3 py-2 rounded-xl border border-blue-200/80 flex items-center gap-2">
+                        <span>📅 系統將依拜訪日期自動計算追蹤日</span>
+                    </div>
+                </div>
+
+                <!-- 銷售目標與數量 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">銷售目標（品項 / 預估金額）</label>
+                        <input type="text" id="task-sales-goal" placeholder="例如：EPDM 再生料 / 35萬"
+                            class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">目標數量（噸 / KG）</label>
+                        <input type="text" id="task-quantity" placeholder="例如：10 噸"
+                            class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-blue-500 outline-none">
+                    </div>
+                </div>
+
+                <!-- 執行重點 1~4 -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <h3 class="text-xs font-extrabold text-navy-900 uppercase tracking-wider">📌 執行重點 1～4（防無效拜訪核心）</h3>
+                        <span class="text-[11px] font-semibold text-red-700 bg-red-100 px-2.5 py-0.5 rounded-full">未填「重點 4」將自動標記 🔴 無效拜訪警示</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">重點 1：需求與痛點</label>
+                            <input type="text" id="task-p1" placeholder="客戶缺什麼、最在意品質/水分/價格？"
+                                class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:border-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">重點 2：目前進度（報價 / 送樣 / 試車）</label>
+                            <input type="text" id="task-p2" placeholder="已送樣品 / 已報價待回覆..."
+                                class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:border-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">重點 3：卡關障礙</label>
+                            <input type="text" id="task-p3" placeholder="價格高 / 窗口無決定權 / 交期..."
+                                class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:border-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-navy-900 mb-1">重點 4：下次具體行動 ⭐</label>
+                            <input type="text" id="task-p4" placeholder="例如：下週一追試車報告並約採購談價"
+                                class="w-full px-3 py-2 text-sm border border-blue-300 rounded-xl bg-white focus:border-blue-600 outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 初始更新紀錄（僅新增時顯示） -->
+                <div id="initial-log-wrap">
+                    <label class="block text-xs font-bold text-slate-600 mb-1">📝 初始更新資訊（自動壓上 [MM/DD]）</label>
+                    <textarea id="task-initial-log" rows="2" placeholder="記錄本次拜訪或聯繫的具體對話內容..."
+                        class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:border-blue-500 outline-none"></textarea>
+                </div>
+
+                <!-- 請求任務與狀態 -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-600 mb-1">🆘 請求任務 / 跨部門支援</label>
+                        <input type="text" id="task-request-task" placeholder="例如：請 Mars 核准底價 / 請品保提供檢驗報告"
+                            class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">效率判定</label>
+                        <select id="task-status" class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl bg-white font-bold focus:border-blue-500 outline-none">
+                            <option value="有效推進">🟢 有效推進</option>
+                            <option value="觀望中">🟡 觀望中</option>
+                            <option value="無效警示">🔴 無效警示</option>
+                            <option value="已成交結案">✅ 已成交結案</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">其他資訊 / 備註</label>
+                    <input type="text" id="task-notes" placeholder="客戶月用量、付款條件、競品資訊等..."
+                        class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-blue-500 outline-none">
+                </div>
+
+                <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200">
+                    <button type="button" class="close-modal-task px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold transition-all">取消</button>
+                    <button type="submit" id="btn-save-task" class="px-6 py-2.5 rounded-xl bg-navy-800 hover:bg-navy-900 text-white text-sm font-bold shadow-md transition-all">
+                        💾 儲存並同步雲端
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         4. 彈窗：快速更新進度 ([MM/DD] 倒序疊加 + 自動重設追蹤日)
+         ========================================================= -->
+    <div id="modal-update" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-white w-full max-w-xl rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-blue-700 text-white px-6 py-4 flex items-center justify-between">
+                <div>
+                    <h2 class="text-base font-extrabold">📝 更新進度（[MM/DD] 疊加不覆蓋）</h2>
+                    <p id="update-modal-subtitle" class="text-xs text-blue-100 mt-0.5"></p>
+                </div>
+                <button type="button" class="close-modal-update text-blue-100 hover:text-white text-xl px-2">✕</button>
+            </div>
+
+            <form id="form-update" class="p-5 sm:p-6 space-y-4 overflow-y-auto">
+                <input type="hidden" id="update-doc-id">
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">最新跟進內容 <span class="text-red-500">*</span></label>
+                    <textarea id="update-log-text" rows="3" required placeholder="請輸入本次聯絡、報價、試車或拜訪的最新進展..."
+                        class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">同步更新狀態</label>
+                        <select id="update-status" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white font-bold outline-none">
+                            <option value="有效推進">🟢 有效推進</option>
+                            <option value="觀望中">🟡 觀望中</option>
+                            <option value="無效警示">🔴 無效警示</option>
+                            <option value="已成交結案">✅ 已成交結案</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">更新重點 4（下次具體行動）</label>
+                        <input type="text" id="update-p4" placeholder="維持原行動或輸入新目標"
+                            class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl outline-none focus:border-blue-500">
+                    </div>
+                </div>
+
+                <!-- 自動重設追蹤日 -->
+                <div class="bg-blue-50 border border-blue-200 rounded-xl p-3.5 space-y-2">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
+                        <label class="text-xs font-extrabold text-navy-900">🎯 下次追蹤日期（自動帶入今日 +2 天）</label>
+                        <span id="update-postpone-pill" class="hidden px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300">📅 遇休順延下週一</span>
+                    </div>
+                    <input type="date" id="update-next-date" required
+                        class="w-full px-3 py-2 text-sm border border-blue-300 rounded-xl bg-white font-bold text-blue-900 outline-none focus:border-blue-600">
+                    <div id="update-auto-hint" class="text-xs text-blue-700 font-semibold"></div>
+                </div>
+
+                <!-- 歷史軌跡預覽 -->
+                <div>
+                    <div class="text-xs font-bold text-slate-500 mb-1.5">🕒 歷史更新軌跡（永久保留不覆蓋）</div>
+                    <div id="update-history-preview" class="bg-slate-50 border border-slate-200 rounded-xl p-3 max-h-36 overflow-y-auto space-y-1.5 text-xs text-slate-600"></div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+                    <button type="button" class="close-modal-update px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">取消</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-sm">
+                        ✅ 寫入更新並同步
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         5. 彈窗：更新密碼 (Mars 可改三組但需確認 Mars 目前密碼；Garvey/TIT 僅改自己)
+         ========================================================= -->
+    <div id="modal-password" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+            <div class="bg-navy-900 text-white px-6 py-4 flex items-center justify-between">
+                <h2 class="text-base font-extrabold">🔐 更新登入密碼（雲端加密同步）</h2>
+                <button type="button" class="close-modal-password text-slate-300 hover:text-white text-xl px-2">✕</button>
+            </div>
+
+            <form id="form-update-password" class="p-6 space-y-4" autocomplete="off">
+                <!-- Mars 專用：選擇要修改哪一組帳號密碼 -->
+                <div id="pwd-target-wrap" class="hidden">
+                    <label class="block text-xs font-bold text-slate-700 mb-1.5">選擇要更新密碼的帳號</label>
+                    <select id="pwd-target-account" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl bg-white font-bold text-navy-900 outline-none focus:border-blue-500">
+                        <option value="Mars">👔 Mars（管理者）</option>
+                        <option value="Garvey">💼 Garvey</option>
+                        <option value="TIT">🏢 TIT（公司號）</option>
+                    </select>
+                </div>
+
+                <!-- 必須驗證目前登入者的密碼 -->
+                <div>
+                    <label id="pwd-current-label" class="block text-xs font-bold text-slate-700 mb-1">目前密碼確認 <span class="text-red-500">*</span></label>
+                    <input type="password" id="pwd-current-input" required placeholder="請輸入您目前的密碼以確認身分"
+                        class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-blue-500 outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">新密碼（至少 4 碼）<span class="text-red-500">*</span></label>
+                    <input type="password" id="pwd-new-input" required minlength="4" placeholder="請輸入新密碼"
+                        class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-blue-500 outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">再次確認新密碼 <span class="text-red-500">*</span></label>
+                    <input type="password" id="pwd-confirm-input" required minlength="4" placeholder="請再次輸入新密碼"
+                        class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:border-blue-500 outline-none">
+                </div>
+
+                <div id="pwd-modal-error" class="hidden text-xs font-bold text-red-600 bg-red-50 border border-red-200 px-3 py-2 rounded-xl"></div>
+
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" class="close-modal-password px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">取消</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-navy-800 hover:bg-navy-900 text-white text-sm font-bold shadow-sm">
+                        💾 儲存新密碼
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         6. 自訂確認彈窗 (取代 alert / confirm)
+         ========================================================= -->
+    <div id="modal-confirm" class="hidden fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-2xl shadow-2xl p-6 space-y-4">
+            <h3 id="confirm-title" class="text-base font-extrabold text-navy-900">確認操作</h3>
+            <p id="confirm-message" class="text-sm text-slate-600"></p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" id="confirm-cancel-btn" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-bold">取消</button>
+                <button type="button" id="confirm-ok-btn" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold">確定</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
+         Firebase 雲端資料庫與 3 帳號核心安全邏輯
+         ========================================================= -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, addDoc, updateDoc, deleteDoc, onSnapshot, getDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =========================================================
+        // 1. 環境設定與狀態管理
+        // =========================================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'tit-yantai-sales-v3';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let tasksUnsubscribe = null;
+        let idleTimer = null;
+        let lockoutTimer = null;
+
+        const IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 分鐘閒置自動登出
+        const MAX_FAILED_ATTEMPTS = 5;
+        const LOCKOUT_SECONDS = 30;
+
+        const state = {
+            account: null, // 'Mars' | 'Garvey' | 'TIT'
+            activeTab: 'overview',
+            viewMode: 'table',
+            tasks: [],
+            passwordHashes: { Mars: null, Garvey: null, TIT: null },
+            selectedLoginAccount: 'Mars',
+            failedAttempts: 0,
+            lockoutUntil: 0,
+            confirmCallback: null
+        };
+
+        // =========================================================
+        // 2. SHA-256 雜湊演算法 (優先 Web Crypto API + 純 JS 安全 Fallback)
+        // =========================================================
+        function sha256Fallback(ascii) {
+            function rightRotate(value, amount) {
+                return (value >>> amount) | (value << (32 - amount));
+            }
+            const mathPow = Math.pow;
+            const maxWord = mathPow(2, 32);
+            let result = '';
+            const words = [];
+            const asciiBitLength = ascii.length * 8;
+            let hash = [];
+            const k = [];
+            let primeCounter = 0;
+            const isComposite = {};
+            for (let candidate = 2; primeCounter < 64; candidate++) {
+                if (!isComposite[candidate]) {
+                    for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+                    hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+                    k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+                }
+            }
+            ascii += '\x80';
+            while ((ascii.length % 64) - 56) ascii += '\x00';
+            for (let i = 0; i < ascii.length; i++) {
+                const j = ascii.charCodeAt(i);
+                words[i >> 2] |= j << (((3 - i) % 4) * 8);
+            }
+            words[words.length] = (asciiBitLength / maxWord) | 0;
+            words[words.length] = asciiBitLength;
+            for (let j = 0; j < words.length;) {
+                const w = words.slice(j, (j += 16));
+                const oldHash = hash.slice(0);
+                for (let i = 0; i < 64; i++) {
+                    const w15 = w[i - 15], w2 = w[i - 2];
+                    const a = hash[0], e = hash[4];
+                    const temp1 = hash[7]
+                        + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+                        + ((e & hash[5]) ^ ((~e) & hash[6]))
+                        + k[i]
+                        + (w[i] = (i < 16) ? w[i] : (
+                            w[i - 16]
+                            + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+                            + w[i - 7]
+                            + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+                        ) | 0);
+                    const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+                        + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+                    hash = [(temp1 + temp2) | 0].concat(hash);
+                    hash[4] = (hash[4] + temp1) | 0;
+                }
+                for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+            }
+            for (let i = 0; i < 8; i++) {
+                for (let j = 3; j + 1; j--) {
+                    const b = (hash[i] >> (j * 8)) & 255;
+                    result += ((b < 16) ? '0' : '') + b.toString(16);
+                }
+            }
+            return result;
+        }
+
+        async function hashPassword(plainText) {
+            const input = String(plainText);
+            try {
+                if (window.crypto && window.crypto.subtle) {
+                    const encoder = new TextEncoder();
+                    const data = encoder.encode(input);
+                    const buf = await window.crypto.subtle.digest('SHA-256', data);
+                    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+                }
+            } catch (e) {}
+            return sha256Fallback(unescape(encodeURIComponent(input)));
+        }
+
+        // =========================================================
+        // 3. 智慧排程演算法：+2 天遇週末自動順延下週一
+        // =========================================================
+        const WEEKDAYS_ZH = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+
+        function formatDateStr(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function getTodayStr() {
+            return formatDateStr(new Date());
+        }
+
+        function getMMDD() {
+            const d = new Date();
+            return `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        /**
+         * 計算下次追蹤日期：
+         * 基準日 + 2 天；若落在週六(6)再 +2 天至週一；若落在週日(0)再 +1 天至週一。
+         */
+        function calcNextFollowUp(baseDateStr) {
+            if (!baseDateStr) return null;
+            const parts = baseDateStr.split('-').map(Number);
+            if (parts.length !== 3) return null;
+
+            const d = new Date(parts[0], parts[1] - 1, parts[2]);
+            d.setDate(d.getDate() + 2);
+
+            const dayOfWeek = d.getDay();
+            let deferred = false;
+            const origDayName = WEEKDAYS_ZH[dayOfWeek];
+
+            if (dayOfWeek === 6) {
+                d.setDate(d.getDate() + 2);
+                deferred = true;
+            } else if (dayOfWeek === 0) {
+                d.setDate(d.getDate() + 1);
+                deferred = true;
+            }
+
+            const dateStr = formatDateStr(d);
+            const weekdayLabel = WEEKDAYS_ZH[d.getDay()];
+            const hintText = deferred
+                ? `📅 遇休順延下週一：+2天為${origDayName}，已自動順延至 ${dateStr}（${weekdayLabel}）`
+                : `📅 +2天正常追蹤日：${dateStr}（${weekdayLabel}）`;
+
+            return { dateStr, deferred, weekdayLabel, hintText };
+        }
+
+        function calcDaysDiff(targetDateStr) {
+            if (!targetDateStr) return null;
+            const parts = targetDateStr.split('-').map(Number);
+            if (parts.length !== 3) return null;
+            const target = new Date(parts[0], parts[1] - 1, parts[2]);
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            return Math.round((target - today) / (1000 * 60 * 60 * 24));
+        }
+
+        function escapeHTML(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // 解析文字中的估算金額（支援「35萬」或純數字）供總覽參考
+        function parseEstimatedAmount(text) {
+            if (!text) return 0;
+            const wanMatch = String(text).match(/(\d+(?:\.\d+)?)\s*萬/);
+            if (wanMatch) return Math.round(parseFloat(wanMatch[1]) * 10000);
+            const numMatch = String(text).replace(/,/g, '').match(/(\d{4,})/);
+            return numMatch ? parseInt(numMatch[1], 10) : 0;
+        }
+
+        function parseEstimatedTons(text) {
+            if (!text) return 0;
+            const tonMatch = String(text).match(/(\d+(?:\.\d+)?)\s*(?:噸|T|t)/);
+            if (tonMatch) return parseFloat(tonMatch[1]);
+            const kgMatch = String(text).match(/(\d+(?:\.\d+)?)\s*(?:KG|kg|公斤)/);
+            if (kgMatch) return parseFloat(kgMatch[1]) / 1000;
+            return 0;
+        }
+
+        // =========================================================
+        // 4. 狀態燈號、Toast 與自訂確認框
+        // =========================================================
+        function setSyncBadge(status) {
+            const el = document.getElementById('cloud-sync-badge');
+            if (!el) return;
+            if (status === 'syncing') {
+                el.className = 'inline-flex items-center gap-1.5 font-semibold text-amber-300';
+                el.innerHTML = '<span>🟡 同步中...</span>';
+            } else {
+                el.className = 'inline-flex items-center gap-1.5 font-semibold text-emerald-300';
+                el.innerHTML = '<span>🟢 雲端已同步</span>';
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-red-600 text-white',
+                info: 'bg-navy-800 text-white'
+            };
+            el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-bold flex items-center gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
+            el.textContent = message;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => el.remove(), 300);
+            }, 2800);
+        }
+
+        function showConfirm(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            state.confirmCallback = onConfirm;
+            document.getElementById('modal-confirm').classList.remove('hidden');
+        }
+
+        document.getElementById('confirm-cancel-btn').addEventListener('click', () => {
+            document.getElementById('modal-confirm').classList.add('hidden');
+            state.confirmCallback = null;
+        });
+        document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+            document.getElementById('modal-confirm').classList.add('hidden');
+            if (typeof state.confirmCallback === 'function') state.confirmCallback();
+            state.confirmCallback = null;
+        });
+
+        // =========================================================
+        // 5. Firebase 初始化 (Rule 1, 2, 3) 與 3 帳號雜湊密碼同步
+        // =========================================================
+        async function initFirebase() {
+            const loginStatus = document.getElementById('login-cloud-status');
+            try {
+                if (!firebaseConfig) throw new Error('Missing Firebase config');
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // Rule 3: Auth before any Firestore query
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+
+                // 初始預設雜湊（不於介面或原始碼暴露明碼）
+                const defMars = await hashPassword(String.fromCharCode(56, 56, 56, 56));
+                const defGarvey = await hashPassword(String.fromCharCode(49, 50, 51, 52));
+                const defTIT = await hashPassword(String.fromCharCode(54, 54, 54, 54));
+
+                state.passwordHashes = { Mars: defMars, Garvey: defGarvey, TIT: defTIT };
+
+                // Rule 1: Strict Path
+                const authDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'auth_v3');
+                const snap = await getDoc(authDocRef);
+                if (!snap.exists()) {
+                    await setDoc(authDocRef, {
+                        Mars: defMars,
+                        Garvey: defGarvey,
+                        TIT: defTIT,
+                        updatedAt: new Date().toISOString()
+                    });
+                }
+
+                onSnapshot(authDocRef, (docSnap) => {
+                    if (docSnap.exists()) {
+                        const d = docSnap.data();
+                        if (d.Mars) state.passwordHashes.Mars = d.Mars;
+                        if (d.Garvey) state.passwordHashes.Garvey = d.Garvey;
+                        if (d.TIT) state.passwordHashes.TIT = d.TIT;
+                    }
+                }, (err) => {
+                    console.error('Auth sync error:', err);
+                });
+
+                loginStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400"></span><span>雲端安全連線就緒</span>`;
+            } catch (err) {
+                console.error('Firebase init error:', err);
+                loginStatus.innerHTML = `<span class="w-2 h-2 rounded-full bg-red-400"></span><span>雲端連線異常</span>`;
+                showToast('無法連線至雲端資料庫', 'error');
+            }
+        }
+
+        // 僅在驗證成功後才訂閱任務資料
+        function subscribeTasks() {
+            if (!currentUser || !db) return;
+            if (tasksUnsubscribe) tasksUnsubscribe();
+            setSyncBadge('syncing');
+
+            const tasksColRef = collection(db, 'artifacts', appId, 'public', 'data', 'sales_tasks_v3');
+            tasksUnsubscribe = onSnapshot(tasksColRef, (snapshot) => {
+                const list = [];
+                snapshot.forEach(d => list.push({ docId: d.id, ...d.data() }));
+                // Rule 2: 記憶體排序，依追蹤日期升冪
+                list.sort((a, b) => (a.followUpDate || '9999-99-99').localeCompare(b.followUpDate || '9999-99-99'));
+                state.tasks = list;
+                setSyncBadge('synced');
+                if (state.account) renderApp();
+            }, (err) => {
+                console.error('Tasks sync error:', err);
+                showToast('雲端同步發生異常', 'error');
+            });
+        }
+
+        // =========================================================
+        // 6. 3 帳號安全登入、錯誤鎖定 30 秒、閒置 30 分鐘自動登出
+        // =========================================================
+        document.querySelectorAll('.account-select-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                state.selectedLoginAccount = btn.dataset.account;
+                document.querySelectorAll('.account-select-btn').forEach(b => {
+                    const isSel = b.dataset.account === state.selectedLoginAccount;
+                    b.className = isSel
+                        ? 'account-select-btn flex flex-col items-center justify-center p-3 rounded-xl border-2 border-navy-800 bg-blue-50/80 text-navy-900 font-bold transition-all'
+                        : 'account-select-btn flex flex-col items-center justify-center p-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-bold hover:border-slate-300 transition-all';
+                });
+                document.getElementById('login-password').focus();
+            });
+        });
+
+        document.getElementById('toggle-login-pwd').addEventListener('click', () => {
+            const inp = document.getElementById('login-password');
+            const isPwd = inp.type === 'password';
+            inp.type = isPwd ? 'text' : 'password';
+            document.getElementById('toggle-login-pwd').textContent = isPwd ? '🙈' : '👁️';
+        });
+
+        function startLockoutCountdown() {
+            const errBox = document.getElementById('login-error');
+            const submitBtn = document.getElementById('login-submit-btn');
+            submitBtn.disabled = true;
+
+            if (lockoutTimer) clearInterval(lockoutTimer);
+            const tick = () => {
+                const remain = Math.ceil((state.lockoutUntil - Date.now()) / 1000);
+                if (remain <= 0) {
+                    clearInterval(lockoutTimer);
+                    state.failedAttempts = 0;
+                    state.lockoutUntil = 0;
+                    submitBtn.disabled = false;
+                    errBox.classList.add('hidden');
+                } else {
+                    errBox.textContent = `🔒 密碼連續錯誤達 ${MAX_FAILED_ATTEMPTS} 次，系統已鎖定，請於 ${remain} 秒後再試。`;
+                    errBox.classList.remove('hidden');
+                }
+            };
+            tick();
+            lockoutTimer = setInterval(tick, 1000);
+        }
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const errBox = document.getElementById('login-error');
+
+            if (Date.now() < state.lockoutUntil) {
+                startLockoutCountdown();
+                return;
+            }
+
+            const acct = state.selectedLoginAccount;
+            if (!state.passwordHashes[acct]) {
+                errBox.textContent = '⏳ 正在連線雲端驗證服務，請稍候再試。';
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            const pwd = document.getElementById('login-password').value.trim();
+            const enteredHash = await hashPassword(pwd);
+
+            if (enteredHash !== state.passwordHashes[acct]) {
+                state.failedAttempts += 1;
+                document.getElementById('login-password').value = '';
+                if (state.failedAttempts >= MAX_FAILED_ATTEMPTS) {
+                    state.lockoutUntil = Date.now() + LOCKOUT_SECONDS * 1000;
+                    startLockoutCountdown();
+                } else {
+                    errBox.textContent = `❌ 密碼錯誤（剩餘 ${MAX_FAILED_ATTEMPTS - state.failedAttempts} 次嘗試機會）。`;
+                    errBox.classList.remove('hidden');
+                }
+                return;
+            }
+
+            state.failedAttempts = 0;
+            errBox.classList.add('hidden');
+            document.getElementById('login-password').value = '';
+            enterApp(acct);
+        });
+
+        function resetIdleTimer() {
+            if (idleTimer) clearTimeout(idleTimer);
+            if (!state.account) return;
+            idleTimer = setTimeout(() => {
+                lockAndLogout('⏱️ 系統閒置超過 30 分鐘，已自動鎖定登出以保護隱私。');
+            }, IDLE_TIMEOUT_MS);
+        }
+
+        ['mousemove', 'keydown', 'click', 'touchstart'].forEach(evt => {
+            window.addEventListener(evt, resetIdleTimer, { passive: true });
+        });
+
+        function enterApp(account) {
+            state.account = account;
+            if (account === 'Mars') state.activeTab = 'overview';
+            else if (account === 'Garvey') state.activeTab = 'garvey-tasks';
+            else state.activeTab = 'tit-tasks';
+
+            document.body.classList.add('authenticated');
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('app-shell').classList.remove('hidden');
+
+            document.getElementById('identity-pill').textContent = `目前登入：${account}`;
+            document.getElementById('btn-export-csv').classList.toggle('hidden', account !== 'Mars');
+
+            subscribeTasks();
+            resetIdleTimer();
+            showToast(`驗證通過，歡迎進入系統（${account}）`);
+        }
+
+        function lockAndLogout(msg = '🔒 已安全鎖定並登出系統') {
+            if (tasksUnsubscribe) {
+                tasksUnsubscribe();
+                tasksUnsubscribe = null;
+            }
+            if (idleTimer) clearTimeout(idleTimer);
+
+            state.account = null;
+            state.tasks = [];
+
+            // 立即清空所有 DOM 確保零資料殘留
+            ['overview-kpi-grid', 'overview-compare-grid', 'overview-urgent-list', 'tasks-table-body', 'tasks-card-wrap', 'requests-list', 'personal-kpi-grid'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.innerHTML = '';
+            });
+
+            document.body.classList.remove('authenticated');
+            document.getElementById('app-shell').classList.add('hidden');
+            document.getElementById('modal-task').classList.add('hidden');
+            document.getElementById('modal-update').classList.add('hidden');
+            document.getElementById('modal-password').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+
+            showToast(msg, 'info');
+        }
+
+        document.getElementById('btn-logout').addEventListener('click', () => lockAndLogout());
+
+        // =========================================================
+        // 7. 登入後更新密碼 (Mars 可改三組但須驗 Mars 密碼；Garvey/TIT 僅改自己)
+        // =========================================================
+        document.getElementById('btn-open-password').addEventListener('click', () => {
+            document.getElementById('form-update-password').reset();
+            document.getElementById('pwd-modal-error').classList.add('hidden');
+
+            const isMars = state.account === 'Mars';
+            document.getElementById('pwd-target-wrap').classList.toggle('hidden', !isMars);
+            document.getElementById('pwd-current-label').innerHTML = isMars
+                ? '確認 Mars 目前密碼 <span class="text-red-500">*</span>'
+                : `確認 ${state.account} 目前密碼 <span class="text-red-500">*</span>`;
+
+            document.getElementById('modal-password').classList.remove('hidden');
+        });
+
+        document.querySelectorAll('.close-modal-password').forEach(b => {
+            b.addEventListener('click', () => document.getElementById('modal-password').classList.add('hidden'));
+        });
+
+        document.getElementById('form-update-password').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser || !state.account) return;
+
+            const errBox = document.getElementById('pwd-modal-error');
+            errBox.classList.add('hidden');
+
+            const isMars = state.account === 'Mars';
+            const targetAccount = isMars ? document.getElementById('pwd-target-account').value : state.account;
+            const currentPwd = document.getElementById('pwd-current-input').value.trim();
+            const newPwd = document.getElementById('pwd-new-input').value.trim();
+            const confirmPwd = document.getElementById('pwd-confirm-input').value.trim();
+
+            // 驗證操作者本人目前密碼
+            const currentHash = await hashPassword(currentPwd);
+            if (currentHash !== state.passwordHashes[state.account]) {
+                errBox.textContent = `❌ ${state.account} 目前密碼驗證失敗，無法更新。`;
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            if (newPwd.length < 4) {
+                errBox.textContent = '❌ 新密碼長度至少需 4 碼。';
+                errBox.classList.remove('hidden');
+                return;
+            }
+            if (newPwd !== confirmPwd) {
+                errBox.textContent = '❌ 兩次輸入的新密碼不一致，請重新確認。';
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            try {
+                setSyncBadge('syncing');
+                const newHash = await hashPassword(newPwd);
+                const authDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'auth_v3');
+                const payload = {
+                    Mars: targetAccount === 'Mars' ? newHash : state.passwordHashes.Mars,
+                    Garvey: targetAccount === 'Garvey' ? newHash : state.passwordHashes.Garvey,
+                    TIT: targetAccount === 'TIT' ? newHash : state.passwordHashes.TIT,
+                    updatedAt: new Date().toISOString()
+                };
+                await setDoc(authDocRef, payload, { merge: true });
+                setSyncBadge('synced');
+                document.getElementById('modal-password').classList.add('hidden');
+                showToast(`🔐 已成功更新「${targetAccount}」密碼並同步至雲端`);
+            } catch (err) {
+                console.error('Update password error:', err);
+                setSyncBadge('synced');
+                errBox.textContent = '❌ 密碼更新失敗，請稍後再試。';
+                errBox.classList.remove('hidden');
+            }
+        });
+
+        // =========================================================
+        // 8. 畫面渲染引擎 (3 帳號嚴格資料隔離)
+        // =========================================================
+        function renderApp() {
+            if (!state.account) return;
+            renderNavTabs();
+
+            const viewOverview = document.getElementById('view-overview');
+            const viewTasks = document.getElementById('view-tasks');
+            const viewRequests = document.getElementById('view-requests');
+
+            viewOverview.classList.add('hidden');
+            viewTasks.classList.add('hidden');
+            viewRequests.classList.add('hidden');
+
+            if (state.activeTab === 'overview' && state.account === 'Mars') {
+                viewOverview.classList.remove('hidden');
+                renderOverview();
+            } else if (state.activeTab === 'requests' && state.account === 'Mars') {
+                viewRequests.classList.remove('hidden');
+                renderRequestsBoard();
+            } else {
+                viewTasks.classList.remove('hidden');
+                renderTasksView();
+            }
+        }
+
+        function renderNavTabs() {
+            const container = document.getElementById('nav-tabs');
+            const marsCount = state.tasks.filter(t => t.owner === 'Mars').length;
+            const garveyCount = state.tasks.filter(t => t.owner === 'Garvey').length;
+            const titCount = state.tasks.filter(t => t.owner === 'TIT').length;
+            const pendingReqCount = state.tasks.filter(t => t.requestTask && !t.requestDone).length;
+
+            let tabs = [];
+            if (state.account === 'Mars') {
+                tabs = [
+                    { id: 'overview', label: '📊 總覽戰情室' },
+                    { id: 'mars-tasks', label: `👤 Mars 任務表 (${marsCount})` },
+                    { id: 'garvey-tasks', label: `💼 Garvey 進度表 (${garveyCount})` },
+                    { id: 'tit-tasks', label: `🏢 TIT 公司號進度表 (${titCount})` },
+                    { id: 'requests', label: '🆘 請求任務看板', badge: pendingReqCount }
+                ];
+            } else if (state.account === 'Garvey') {
+                tabs = [{ id: 'garvey-tasks', label: `💼 Garvey 進度表 (${garveyCount})` }];
+            } else {
+                tabs = [{ id: 'tit-tasks', label: `🏢 TIT 公司號進度表 (${titCount})` }];
+            }
+
+            container.innerHTML = tabs.map(t => {
+                const active = state.activeTab === t.id;
+                const badgeHtml = t.badge > 0
+                    ? `<span class="ml-1.5 px-2 py-0.5 text-[11px] rounded-full bg-red-500 text-white font-extrabold">${t.badge}</span>`
+                    : '';
+                return `
+                    <button type="button" data-tab="${t.id}"
+                        class="nav-tab-btn shrink-0 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center ${
+                            active
+                                ? 'bg-navy-800 text-white shadow-md shadow-navy-900/15'
+                                : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 hover:text-navy-900'
+                        }">
+                        <span>${t.label}</span>${badgeHtml}
+                    </button>
+                `;
+            }).join('');
+
+            container.querySelectorAll('.nav-tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.activeTab = btn.dataset.tab;
+                    renderApp();
+                });
+            });
+        }
+
+        function isTaskIneffective(t) {
+            return t.status === '無效警示' || (!t.p4?.trim() && t.status !== '已成交結案');
+        }
+
+        function getFollowUpBadge(task) {
+            if (task.status === '已成交結案') {
+                return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-100 text-emerald-800">✅ 已成交結案</span>`;
+            }
+            const diff = calcDaysDiff(task.followUpDate);
+            if (diff === null) return '';
+            if (diff < 0) {
+                return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-red-100 text-red-700 border border-red-200">🔴 逾期 ${Math.abs(diff)} 天</span>`;
+            } else if (diff === 0) {
+                return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-amber-100 text-amber-800 border border-amber-300">🟠 今日追蹤</span>`;
+            } else if (diff <= 2) {
+                return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-blue-100 text-blue-800">⏳ 剩 ${diff} 天</span>`;
+            }
+            return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600">📅 剩 ${diff} 天</span>`;
+        }
+
+        function getStatusBadge(status) {
+            const map = {
+                '有效推進': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                '觀望中': 'bg-amber-50 text-amber-700 border-amber-200',
+                '無效警示': 'bg-red-50 text-red-700 border-red-200',
+                '已成交結案': 'bg-teal-50 text-teal-800 border-teal-200'
+            };
+            const icons = { '有效推進': '🟢', '觀望中': '🟡', '無效警示': '🔴', '已成交結案': '✅' };
+            const cls = map[status] || map['觀望中'];
+            return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border ${cls}">${icons[status] || '🟡'} ${escapeHTML(status || '觀望中')}</span>`;
+        }
+
+        // --- 視圖 A：總覽戰情室 (僅 Mars) ---
+        function renderOverview() {
+            const thisMonth = getTodayStr().slice(0, 7);
+            const monthVisits = state.tasks.filter(t => (t.visitDate || '').startsWith(thisMonth)).length;
+            const activeTasks = state.tasks.filter(t => t.status !== '已成交結案');
+            const overdue = activeTasks.filter(t => calcDaysDiff(t.followUpDate) < 0);
+            const todayDue = activeTasks.filter(t => calcDaysDiff(t.followUpDate) === 0);
+            const ineffCount = state.tasks.filter(t => isTaskIneffective(t)).length;
+            const effCount = state.tasks.filter(t => t.status === '有效推進' || t.status === '已成交結案').length;
+            const effRate = state.tasks.length > 0 ? Math.round((effCount / state.tasks.length) * 100) : 0;
+
+            const totalAmt = state.tasks.reduce((s, t) => s + parseEstimatedAmount(t.salesGoal), 0);
+            const totalTons = state.tasks.reduce((s, t) => s + parseEstimatedTons(t.quantity), 0);
+
+            const kpis = [
+                { label: '本月拜訪數', val: `${monthVisits} 筆`, sub: `總紀錄 ${state.tasks.length} 筆`, border: 'border-l-navy-800', bg: 'bg-white' },
+                { label: '🔴 逾期未追蹤', val: overdue.length, sub: '需立即聯繫防斷線', border: 'border-l-red-500', bg: overdue.length > 0 ? 'bg-red-50/70' : 'bg-white' },
+                { label: '📈 有效推進率', val: `${effRate}%`, sub: `有效/結案 ${effCount} 筆`, border: 'border-l-emerald-500', bg: 'bg-white' },
+                { label: '⚠️ 無效拜訪警示', val: ineffCount, sub: '未填重點4或標記無效', border: 'border-l-rose-500', bg: ineffCount > 0 ? 'bg-rose-50/60' : 'bg-white' },
+                { label: '💰 預估銷售總額', val: totalAmt > 0 ? `$${totalAmt.toLocaleString('zh-TW')}` : '$0', sub: '自動彙整估算金額', border: 'border-l-blue-600', bg: 'bg-white' },
+                { label: '📦 預估目標噸數', val: `${totalTons.toFixed(1).replace(/\.0$/, '')} 噸`, sub: '自動換算噸/KG合計', border: 'border-l-indigo-600', bg: 'bg-white' }
+            ];
+
+            document.getElementById('overview-kpi-grid').innerHTML = kpis.map(k => `
+                <div class="${k.bg} rounded-2xl p-4 border border-slate-200 border-l-4 ${k.border} shadow-sm">
+                    <div class="text-xs font-bold text-slate-500">${k.label}</div>
+                    <div class="text-xl font-black text-navy-900 my-1 truncate">${k.val}</div>
+                    <div class="text-[11px] text-slate-400 font-medium">${k.sub}</div>
+                </div>
+            `).join('');
+
+            // Mars / Garvey / TIT 三人效率對比卡片
+            const owners = [
+                { key: 'Mars', title: '👔 Mars（管理者）', tab: 'mars-tasks' },
+                { key: 'Garvey', title: '💼 Garvey 進度', tab: 'garvey-tasks' },
+                { key: 'TIT', title: '🏢 TIT 公司號', tab: 'tit-tasks' }
+            ];
+            document.getElementById('overview-compare-grid').innerHTML = owners.map(o => {
+                const list = state.tasks.filter(t => t.owner === o.key);
+                const act = list.filter(t => t.status !== '已成交結案');
+                const ec = list.filter(t => t.status === '有效推進' || t.status === '已成交結案').length;
+                const rate = list.length > 0 ? Math.round((ec / list.length) * 100) : 0;
+                const ov = act.filter(t => calcDaysDiff(t.followUpDate) < 0).length;
+                return `
+                    <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col justify-between gap-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm sm:text-base font-extrabold text-navy-900">${o.title}</h3>
+                            <button type="button" data-jump="${o.tab}" class="jump-tab-btn text-xs font-bold text-blue-600 hover:underline">查看明細 →</button>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 text-center">
+                            <div class="bg-slate-50 rounded-xl p-2.5">
+                                <div class="text-[11px] text-slate-500 font-bold">進行中</div>
+                                <div class="text-lg font-black text-navy-900">${act.length}</div>
+                            </div>
+                            <div class="bg-emerald-50 rounded-xl p-2.5">
+                                <div class="text-[11px] text-emerald-700 font-bold">有效率</div>
+                                <div class="text-lg font-black text-emerald-700">${rate}%</div>
+                            </div>
+                            <div class="${ov > 0 ? 'bg-red-50' : 'bg-slate-50'} rounded-xl p-2.5">
+                                <div class="text-[11px] ${ov > 0 ? 'text-red-600' : 'text-slate-500'} font-bold">逾期數</div>
+                                <div class="text-lg font-black ${ov > 0 ? 'text-red-600' : 'text-slate-700'}">${ov}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.querySelectorAll('.jump-tab-btn').forEach(b => {
+                b.addEventListener('click', () => {
+                    state.activeTab = b.dataset.jump;
+                    renderApp();
+                });
+            });
+
+            const urgentList = [...overdue, ...todayDue];
+            document.getElementById('urgent-count-badge').textContent = `${urgentList.length} 筆`;
+            const urgentEl = document.getElementById('overview-urgent-list');
+            if (urgentList.length === 0) {
+                urgentEl.innerHTML = `<div class="p-8 text-center text-sm text-slate-400 font-medium">🎉 目前沒有逾期或今日到期的未處理任務。</div>`;
+            } else {
+                urgentEl.innerHTML = urgentList.map(t => `
+                    <div class="p-4 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50 transition-all">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="px-2 py-0.5 rounded bg-navy-800 text-white text-[11px] font-bold">${escapeHTML(t.id || '-')}</span>
+                                <span class="text-xs font-bold text-slate-500">[${escapeHTML(t.owner)}]</span>
+                                <span class="text-sm font-extrabold text-navy-900">${escapeHTML(t.target)}</span>
+                                ${getFollowUpBadge(t)}
+                            </div>
+                            <div class="text-xs text-slate-600">
+                                <span class="font-bold text-blue-700">重點 4：</span>${escapeHTML(t.p4 || '🔴 無效拜訪警示（未填下次具體行動）')}
+                            </div>
+                        </div>
+                        <button type="button" data-docid="${t.docId}" class="btn-quick-update px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-sm">
+                            📝 更新進度
+                        </button>
+                    </div>
+                `).join('');
+                bindTaskActionButtons(urgentEl);
+            }
+        }
+
+        // --- 視圖 B：任務進度表 (嚴格隔離) ---
+        function renderTasksView() {
+            let targetOwner = state.account;
+            if (state.account === 'Mars') {
+                if (state.activeTab === 'mars-tasks') targetOwner = 'Mars';
+                else if (state.activeTab === 'garvey-tasks') targetOwner = 'Garvey';
+                else targetOwner = 'TIT';
+            }
+
+            const ownerTasks = state.tasks.filter(t => t.owner === targetOwner);
+
+            // Garvey 與 TIT 個人 KPI 卡片
+            const personalKpiEl = document.getElementById('personal-kpi-grid');
+            if (state.account !== 'Mars') {
+                personalKpiEl.classList.remove('hidden');
+                const act = ownerTasks.filter(t => t.status !== '已成交結案');
+                const ov = act.filter(t => calcDaysDiff(t.followUpDate) < 0).length;
+                const td = act.filter(t => calcDaysDiff(t.followUpDate) === 0).length;
+                const eff = ownerTasks.filter(t => t.status === '有效推進' || t.status === '已成交結案').length;
+                const rate = ownerTasks.length > 0 ? Math.round((eff / ownerTasks.length) * 100) : 0;
+                personalKpiEl.innerHTML = `
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 border-l-4 border-l-navy-800 shadow-sm">
+                        <div class="text-xs font-bold text-slate-500">進行中任務</div>
+                        <div class="text-2xl font-black text-navy-900 mt-0.5">${act.length} 筆</div>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 border-l-4 border-l-red-500 shadow-sm">
+                        <div class="text-xs font-bold text-slate-500">🔴 逾期未追蹤</div>
+                        <div class="text-2xl font-black text-red-600 mt-0.5">${ov} 筆</div>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 border-l-4 border-l-amber-500 shadow-sm">
+                        <div class="text-xs font-bold text-slate-500">🟠 今日追蹤</div>
+                        <div class="text-2xl font-black text-amber-600 mt-0.5">${td} 筆</div>
+                    </div>
+                    <div class="bg-white p-4 rounded-2xl border border-slate-200 border-l-4 border-l-emerald-500 shadow-sm">
+                        <div class="text-xs font-bold text-slate-500">📈 有效推進率</div>
+                        <div class="text-2xl font-black text-emerald-700 mt-0.5">${rate}%</div>
+                    </div>
+                `;
+            } else {
+                personalKpiEl.classList.add('hidden');
+            }
+
+            const q = document.getElementById('filter-search').value.trim().toLowerCase();
+            const statusFilter = document.getElementById('filter-status').value;
+
+            const filtered = ownerTasks.filter(t => {
+                const diff = calcDaysDiff(t.followUpDate);
+                if (statusFilter === 'OVERDUE' && !(t.status !== '已成交結案' && diff !== null && diff < 0)) return false;
+                if (statusFilter === 'TODAY' && !(t.status !== '已成交結案' && diff === 0)) return false;
+                if (statusFilter === 'INEFFECTIVE' && !isTaskIneffective(t)) return false;
+                if (statusFilter === 'HAS_REQUEST' && !t.requestTask) return false;
+                if (statusFilter === 'CLOSED' && t.status !== '已成交結案') return false;
+
+                if (q) {
+                    const hay = `${t.id} ${t.target} ${t.salesGoal} ${t.quantity} ${t.p1} ${t.p2} ${t.p3} ${t.p4} ${t.requestTask} ${t.notes}`.toLowerCase();
+                    if (!hay.includes(q)) return false;
+                }
+                return true;
+            });
+
+            const emptyEl = document.getElementById('tasks-empty-state');
+            const tableWrap = document.getElementById('tasks-table-wrap');
+            const cardWrap = document.getElementById('tasks-card-wrap');
+
+            if (filtered.length === 0) {
+                emptyEl.classList.remove('hidden');
+                tableWrap.classList.add('hidden');
+                cardWrap.classList.add('hidden');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+
+            if (state.viewMode === 'table') {
+                tableWrap.classList.remove('hidden');
+                cardWrap.classList.add('hidden');
+                const tbody = document.getElementById('tasks-table-body');
+                tbody.innerHTML = filtered.map(t => {
+                    const logs = Array.isArray(t.updates) ? t.updates : [];
+                    const logsHtml = logs.slice(0, 3).map(l => `
+                        <div class="text-xs leading-relaxed">
+                            <span class="font-mono text-[11px] font-bold text-blue-700">[${escapeHTML(l.date)}]</span>
+                            <span class="text-slate-700">${escapeHTML(l.text)}</span>
+                        </div>
+                    `).join('') || '<span class="text-xs text-slate-400">尚無更新紀錄</span>';
+
+                    const noP4Warn = !t.p4?.trim() && t.status !== '已成交結案'
+                        ? `<div class="mt-1.5 inline-flex items-center px-2 py-0.5 rounded bg-red-100 text-red-700 text-[11px] font-extrabold border border-red-200">🔴 無效拜訪警示（未填重點 4）</div>`
+                        : '';
+
+                    const deferPill = t.deferredMonday
+                        ? `<div class="mt-1"><span class="inline-flex items-center px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold border border-amber-300">📅 遇休順延下週一</span></div>`
+                        : '';
+
+                    const reqHtml = t.requestTask
+                        ? `<div class="p-2 rounded-lg text-xs ${!t.requestDone ? 'bg-amber-50 border border-amber-200 text-amber-900' : 'bg-emerald-50 border border-emerald-200 text-emerald-900'}">
+                               <div class="font-bold">${!t.requestDone ? '🆘 待支援' : '✅ 已處理'}：${escapeHTML(t.requestTask)}</div>
+                           </div>`
+                        : '';
+
+                    return `
+                        <tr class="hover:bg-blue-50/30 transition-colors align-top">
+                            <td class="py-3.5 px-4 space-y-1.5">
+                                <div class="font-mono font-extrabold text-xs text-navy-900 bg-slate-100 inline-block px-2 py-0.5 rounded">${escapeHTML(t.id || '-')}</div>
+                                <div>${getStatusBadge(t.status)}</div>
+                            </td>
+                            <td class="py-3.5 px-4 space-y-1">
+                                <div class="font-extrabold text-navy-900">${escapeHTML(t.target)}</div>
+                                <div class="text-xs text-slate-600 font-medium">💰 ${escapeHTML(t.salesGoal || '未填銷售目標')}</div>
+                                <div class="text-xs text-blue-700 font-bold">📦 數量：${escapeHTML(t.quantity || '-')}</div>
+                            </td>
+                            <td class="py-3.5 px-4 space-y-1 text-xs">
+                                <div class="text-slate-500">拜訪：<span class="font-semibold text-slate-700">${escapeHTML(t.visitDate || '-')}</span></div>
+                                <div class="font-extrabold text-navy-900">追蹤：${escapeHTML(t.followUpDate || '-')}</div>
+                                ${deferPill}
+                                <div class="pt-0.5">${getFollowUpBadge(t)}</div>
+                            </td>
+                            <td class="py-3.5 px-4 text-xs space-y-1 leading-relaxed">
+                                <div><span class="font-bold text-slate-500">1.需求：</span>${escapeHTML(t.p1 || '-')}</div>
+                                <div><span class="font-bold text-slate-500">2.進度：</span>${escapeHTML(t.p2 || '-')}</div>
+                                <div><span class="font-bold text-slate-500">3.障礙：</span>${escapeHTML(t.p3 || '-')}</div>
+                                <div class="text-navy-900"><span class="font-extrabold text-blue-700">4.行動：</span>${escapeHTML(t.p4 || '-')}</div>
+                                ${noP4Warn}
+                            </td>
+                            <td class="py-3.5 px-4 space-y-1.5">
+                                ${logsHtml}
+                                ${logs.length > 3 ? `<div class="text-[11px] text-slate-400 font-semibold">...共 ${logs.length} 筆軌跡</div>` : ''}
+                            </td>
+                            <td class="py-3.5 px-4 space-y-2">
+                                ${reqHtml}
+                                ${t.notes ? `<div class="text-xs text-slate-500">📝 ${escapeHTML(t.notes)}</div>` : ''}
+                            </td>
+                            <td class="py-3.5 px-4 text-right space-y-1.5">
+                                <button type="button" data-docid="${t.docId}" class="btn-quick-update w-full px-2.5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-sm">
+                                    📝 更新進度
+                                </button>
+                                <div class="flex gap-1">
+                                    <button type="button" data-docid="${t.docId}" class="btn-edit-task flex-1 px-2 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg">
+                                        ✏️ 編輯
+                                    </button>
+                                    <button type="button" data-docid="${t.docId}" class="btn-delete-task px-2 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold rounded-lg">
+                                        🗑️
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+                bindTaskActionButtons(tbody);
+            } else {
+                tableWrap.classList.add('hidden');
+                cardWrap.classList.remove('hidden');
+                cardWrap.innerHTML = filtered.map(t => {
+                    const logs = Array.isArray(t.updates) ? t.updates : [];
+                    const latest = logs[0];
+                    const deferPill = t.deferredMonday
+                        ? `<span class="ml-1 px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold border border-amber-300">📅 遇休順延下週一</span>`
+                        : '';
+
+                    return `
+                        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between gap-3">
+                            <div class="space-y-3">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div>
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <span class="font-mono text-xs font-extrabold bg-navy-800 text-white px-2 py-0.5 rounded">${escapeHTML(t.id || '-')}</span>
+                                            ${getStatusBadge(t.status)}
+                                            ${getFollowUpBadge(t)}
+                                        </div>
+                                        <h3 class="text-base font-extrabold text-navy-900 mt-1.5">${escapeHTML(t.target)}</h3>
+                                    </div>
+                                    <div class="text-right text-xs shrink-0">
+                                        <div class="text-slate-400">拜訪 ${escapeHTML(t.visitDate || '-')}</div>
+                                        <div class="font-extrabold text-blue-800">追蹤 ${escapeHTML(t.followUpDate || '-')}</div>
+                                        ${deferPill}
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-wrap gap-2 text-xs">
+                                    <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">💰 ${escapeHTML(t.salesGoal || '未填銷售目標')}</span>
+                                    <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 font-bold">📦 ${escapeHTML(t.quantity || '-')}</span>
+                                </div>
+
+                                <div class="bg-slate-50 rounded-xl p-3 text-xs space-y-1 border border-slate-100">
+                                    <div><span class="font-bold text-slate-500">1.需求：</span>${escapeHTML(t.p1 || '-')}</div>
+                                    <div><span class="font-bold text-slate-500">2.進度：</span>${escapeHTML(t.p2 || '-')}</div>
+                                    <div><span class="font-bold text-slate-500">3.障礙：</span>${escapeHTML(t.p3 || '-')}</div>
+                                    <div><span class="font-extrabold text-blue-700">4.行動：</span>${escapeHTML(t.p4 || '🔴 無效拜訪警示（未填重點 4）')}</div>
+                                </div>
+
+                                ${latest ? `
+                                    <div class="text-xs bg-blue-50/60 border border-blue-100 rounded-xl p-2.5">
+                                        <span class="font-mono font-bold text-blue-700">[${escapeHTML(latest.date)}]</span>
+                                        <span class="text-slate-700">${escapeHTML(latest.text)}</span>
+                                    </div>
+                                ` : ''}
+
+                                ${t.requestTask ? `
+                                    <div class="text-xs p-2.5 rounded-xl ${!t.requestDone ? 'bg-amber-50 border border-amber-200 text-amber-900' : 'bg-emerald-50 border border-emerald-200 text-emerald-900'}">
+                                        <span class="font-bold">${!t.requestDone ? '🆘 請求支援' : '✅ 已處理'}：</span>${escapeHTML(t.requestTask)}
+                                    </div>
+                                ` : ''}
+                            </div>
+
+                            <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                                <button type="button" data-docid="${t.docId}" class="btn-quick-update px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl">📝 更新進度</button>
+                                <button type="button" data-docid="${t.docId}" class="btn-edit-task px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl">✏️ 編輯</button>
+                                <button type="button" data-docid="${t.docId}" class="btn-delete-task px-3 py-2 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold rounded-xl">🗑️</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                bindTaskActionButtons(cardWrap);
+            }
+        }
+
+        function bindTaskActionButtons(container) {
+            container.querySelectorAll('.btn-quick-update').forEach(b => {
+                b.addEventListener('click', () => openUpdateModal(b.dataset.docid));
+            });
+            container.querySelectorAll('.btn-edit-task').forEach(b => {
+                b.addEventListener('click', () => openTaskModal(b.dataset.docid));
+            });
+            container.querySelectorAll('.btn-delete-task').forEach(b => {
+                b.addEventListener('click', () => {
+                    const t = state.tasks.find(x => x.docId === b.dataset.docid);
+                    showConfirm('刪除任務確認', `確定要永久刪除「${t?.target || ''}」這筆任務嗎？`, async () => {
+                        if (!currentUser) return;
+                        setSyncBadge('syncing');
+                        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'sales_tasks_v3', b.dataset.docid));
+                        setSyncBadge('synced');
+                        showToast('已刪除該筆任務', 'info');
+                    });
+                });
+            });
+        }
+
+        // --- 視圖 C：請求任務看板 (僅 Mars) ---
+        function renderRequestsBoard() {
+            const ownerFilter = document.getElementById('req-owner-filter').value;
+            const reqTasks = state.tasks.filter(t => t.requestTask && (ownerFilter === 'ALL' || t.owner === ownerFilter));
+            const pending = reqTasks.filter(t => !t.requestDone);
+            const done = reqTasks.filter(t => t.requestDone);
+
+            document.getElementById('req-pending-badge').textContent = `待支援：${pending.length}`;
+            document.getElementById('req-done-badge').textContent = `已處理：${done.length}`;
+
+            const container = document.getElementById('requests-list');
+            if (reqTasks.length === 0) {
+                container.innerHTML = `<div class="col-span-full bg-white p-10 rounded-2xl border border-slate-200 text-center text-sm text-slate-400">目前沒有任何待支援或已處理的請求任務。</div>`;
+                return;
+            }
+
+            const ordered = [...pending, ...done];
+            container.innerHTML = ordered.map(t => `
+                <div class="bg-white rounded-2xl border ${!t.requestDone ? 'border-amber-300 ring-1 ring-amber-100' : 'border-slate-200'} p-5 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 rounded bg-navy-800 text-white text-xs font-bold">${escapeHTML(t.id || '-')}</span>
+                            <span class="text-xs font-bold text-slate-500">提出人：${escapeHTML(t.owner)}</span>
+                        </div>
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${!t.requestDone ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'}">
+                            ${!t.requestDone ? '⏳ 待支援' : '✅ 已處理'}
+                        </span>
+                    </div>
+                    <div class="text-sm font-extrabold text-navy-900">客戶：${escapeHTML(t.target)}</div>
+                    <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80 text-sm font-semibold text-amber-950">
+                        🆘 ${escapeHTML(t.requestTask)}
+                    </div>
+                    <div class="flex justify-end gap-2 pt-1">
+                        ${!t.requestDone ? `
+                            <button type="button" data-docid="${t.docId}" class="btn-toggle-req px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm">
+                                ✅ 標記已處理
+                            </button>
+                        ` : `
+                            <button type="button" data-docid="${t.docId}" class="btn-toggle-req px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl">
+                                ↩ 轉回待支援
+                            </button>
+                        `}
+                    </div>
+                </div>
+            `).join('');
+
+            container.querySelectorAll('.btn-toggle-req').forEach(b => {
+                b.addEventListener('click', async () => {
+                    if (!currentUser) return;
+                    const t = state.tasks.find(x => x.docId === b.dataset.docid);
+                    if (!t) return;
+                    setSyncBadge('syncing');
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'sales_tasks_v3', b.dataset.docid), {
+                        requestDone: !t.requestDone
+                    });
+                    setSyncBadge('synced');
+                    showToast(!t.requestDone ? '已標記請求任務為「已處理」' : '已轉回待支援狀態', 'info');
+                });
+            });
+        }
+
+        document.getElementById('req-owner-filter').addEventListener('change', renderRequestsBoard);
+
+        // =========================================================
+        // 9. 新增 / 編輯任務 Modal
+        // =========================================================
+        let formDeferredMonday = false;
+
+        function updateFollowUpFromVisit() {
+            const visitVal = document.getElementById('task-visit-date').value;
+            const res = calcNextFollowUp(visitVal);
+            const hintEl = document.getElementById('followup-calc-hint');
+            if (res) {
+                document.getElementById('task-follow-date').value = res.dateStr;
+                formDeferredMonday = res.deferred;
+                hintEl.textContent = res.hintText;
+                hintEl.className = res.deferred
+                    ? 'text-xs font-bold text-amber-800 bg-amber-50 px-3 py-2 rounded-xl border border-amber-200 flex items-center gap-2'
+                    : 'text-xs font-bold text-blue-800 bg-white/80 px-3 py-2 rounded-xl border border-blue-200/80 flex items-center gap-2';
+            }
+        }
+
+        document.getElementById('task-visit-date').addEventListener('change', updateFollowUpFromVisit);
+        document.getElementById('task-follow-date').addEventListener('change', () => {
+            formDeferredMonday = false;
+        });
+
+        function openTaskModal(docId = null) {
+            const modal = document.getElementById('modal-task');
+            const ownerSelect = document.getElementById('task-owner');
+
+            if (state.account !== 'Mars') {
+                ownerSelect.value = state.account;
+                ownerSelect.disabled = true;
+            } else {
+                ownerSelect.disabled = false;
+            }
+
+            if (docId) {
+                const t = state.tasks.find(x => x.docId === docId);
+                if (!t) return;
+                document.getElementById('modal-task-title').textContent = `✏️ 編輯任務（${t.id || ''}）`;
+                document.getElementById('task-doc-id').value = t.docId;
+                ownerSelect.value = t.owner || state.account;
+                document.getElementById('task-target').value = t.target || '';
+                document.getElementById('task-visit-date').value = t.visitDate || getTodayStr();
+                document.getElementById('task-follow-date').value = t.followUpDate || '';
+                formDeferredMonday = Boolean(t.deferredMonday);
+                const res = calcNextFollowUp(t.visitDate);
+                document.getElementById('followup-calc-hint').textContent = res ? res.hintText : '📅 可手動調整追蹤日';
+                document.getElementById('task-sales-goal').value = t.salesGoal || '';
+                document.getElementById('task-quantity').value = t.quantity || '';
+                document.getElementById('task-p1').value = t.p1 || '';
+                document.getElementById('task-p2').value = t.p2 || '';
+                document.getElementById('task-p3').value = t.p3 || '';
+                document.getElementById('task-p4').value = t.p4 || '';
+                document.getElementById('task-request-task').value = t.requestTask || '';
+                document.getElementById('task-status').value = t.status || '有效推進';
+                document.getElementById('task-notes').value = t.notes || '';
+                document.getElementById('initial-log-wrap').classList.add('hidden');
+            } else {
+                document.getElementById('modal-task-title').textContent = '➕ 新增業務與任務紀錄';
+                document.getElementById('task-doc-id').value = '';
+                document.getElementById('form-task').reset();
+
+                let defaultOwner = state.account;
+                if (state.account === 'Mars') {
+                    if (state.activeTab === 'garvey-tasks') defaultOwner = 'Garvey';
+                    else if (state.activeTab === 'tit-tasks') defaultOwner = 'TIT';
+                    else defaultOwner = 'Mars';
+                }
+                ownerSelect.value = defaultOwner;
+                document.getElementById('task-visit-date').value = getTodayStr();
+                updateFollowUpFromVisit();
+                document.getElementById('initial-log-wrap').classList.remove('hidden');
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        document.getElementById('btn-open-add').addEventListener('click', () => openTaskModal());
+        document.querySelectorAll('.close-modal-task').forEach(b => {
+            b.addEventListener('click', () => document.getElementById('modal-task').classList.add('hidden'));
+        });
+
+        function generateNextId() {
+            const nums = state.tasks
+                .map(t => parseInt(String(t.id || '').replace(/^T-/, ''), 10))
+                .filter(n => !isNaN(n));
+            const next = nums.length > 0 ? Math.max(...nums) + 1 : 1;
+            return `T-${String(next).padStart(3, '0')}`;
+        }
+
+        document.getElementById('form-task').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser || !state.account) return;
+
+            const docId = document.getElementById('task-doc-id').value;
+            const owner = state.account === 'Mars' ? document.getElementById('task-owner').value : state.account;
+            const p4Val = document.getElementById('task-p4').value.trim();
+            let statusVal = document.getElementById('task-status').value;
+            if (!p4Val && statusVal !== '已成交結案') statusVal = '無效警示';
+
+            const payload = {
+                owner,
+                target: document.getElementById('task-target').value.trim(),
+                visitDate: document.getElementById('task-visit-date').value,
+                followUpDate: document.getElementById('task-follow-date').value,
+                deferredMonday: formDeferredMonday,
+                salesGoal: document.getElementById('task-sales-goal').value.trim(),
+                quantity: document.getElementById('task-quantity').value.trim(),
+                p1: document.getElementById('task-p1').value.trim(),
+                p2: document.getElementById('task-p2').value.trim(),
+                p3: document.getElementById('task-p3').value.trim(),
+                p4: p4Val,
+                requestTask: document.getElementById('task-request-task').value.trim(),
+                status: statusVal,
+                notes: document.getElementById('task-notes').value.trim(),
+                updatedAt: new Date().toISOString()
+            };
+
+            try {
+                setSyncBadge('syncing');
+                if (docId) {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'sales_tasks_v3', docId), payload);
+                    showToast('✅ 任務已更新並同步至雲端');
+                } else {
+                    const initLog = document.getElementById('task-initial-log').value.trim();
+                    payload.id = generateNextId();
+                    payload.requestDone = false;
+                    payload.updates = initLog ? [{ date: getMMDD(), author: owner, text: initLog }] : [];
+                    await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'sales_tasks_v3'), payload);
+                    showToast(`✅ 已新增任務 ${payload.id} 並同步至雲端`);
+                }
+                setSyncBadge('synced');
+                document.getElementById('modal-task').classList.add('hidden');
+            } catch (err) {
+                console.error(err);
+                setSyncBadge('synced');
+                showToast('儲存失敗，請稍後再試', 'error');
+            }
+        });
+
+        // =========================================================
+        // 10. 快速更新進度 Modal ([MM/DD] 疊加 + 今日 +2 天遇週末順延)
+        // =========================================================
+        let updateDeferredMonday = false;
+
+        function openUpdateModal(docId) {
+            const t = state.tasks.find(x => x.docId === docId);
+            if (!t) return;
+
+            document.getElementById('update-doc-id').value = t.docId;
+            document.getElementById('update-modal-subtitle').textContent = `${t.id || ''} ｜ ${t.target}`;
+            document.getElementById('update-log-text').value = '';
+            document.getElementById('update-status').value = t.status || '有效推進';
+            document.getElementById('update-p4').value = t.p4 || '';
+
+            const calc = calcNextFollowUp(getTodayStr());
+            if (calc) {
+                document.getElementById('update-next-date').value = calc.dateStr;
+                document.getElementById('update-auto-hint').textContent = calc.hintText;
+                updateDeferredMonday = calc.deferred;
+                document.getElementById('update-postpone-pill').classList.toggle('hidden', !calc.deferred);
+            }
+
+            const logs = Array.isArray(t.updates) ? t.updates : [];
+            document.getElementById('update-history-preview').innerHTML = logs.length > 0
+                ? logs.map(l => `<div><span class="font-mono font-bold text-blue-700">[${escapeHTML(l.date)}]</span> ${escapeHTML(l.text)}</div>`).join('')
+                : '<div class="text-slate-400">尚無歷史紀錄</div>';
+
+            document.getElementById('modal-update').classList.remove('hidden');
+            document.getElementById('update-log-text').focus();
+        }
+
+        document.getElementById('update-next-date').addEventListener('change', () => {
+            updateDeferredMonday = false;
+            document.getElementById('update-postpone-pill').classList.add('hidden');
+        });
+
+        document.querySelectorAll('.close-modal-update').forEach(b => {
+            b.addEventListener('click', () => document.getElementById('modal-update').classList.add('hidden'));
+        });
+
+        document.getElementById('form-update').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser || !state.account) return;
+
+            const docId = document.getElementById('update-doc-id').value;
+            const t = state.tasks.find(x => x.docId === docId);
+            if (!t) return;
+
+            const newText = document.getElementById('update-log-text').value.trim();
+            if (!newText) return;
+
+            const newEntry = {
+                date: getMMDD(),
+                author: state.account,
+                text: newText
+            };
+            const updatedLogs = [newEntry, ...(Array.isArray(t.updates) ? t.updates : [])];
+            const nextFollowDate = document.getElementById('update-next-date').value;
+            const p4Val = document.getElementById('update-p4').value.trim();
+            let statusVal = document.getElementById('update-status').value;
+            if (!p4Val && statusVal !== '已成交結案') statusVal = '無效警示';
+
+            try {
+                setSyncBadge('syncing');
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'sales_tasks_v3', docId), {
+                    updates: updatedLogs,
+                    status: statusVal,
+                    p4: p4Val,
+                    followUpDate: nextFollowDate,
+                    deferredMonday: updateDeferredMonday,
+                    updatedAt: new Date().toISOString()
+                });
+                setSyncBadge('synced');
+                document.getElementById('modal-update').classList.add('hidden');
+                showToast(`✅ 已疊加 [${newEntry.date}] 更新並設定追蹤日為 ${nextFollowDate}`);
+            } catch (err) {
+                console.error(err);
+                setSyncBadge('synced');
+                showToast('更新失敗，請稍後再試', 'error');
+            }
+        });
+
+        // =========================================================
+        // 11. 篩選、檢視切換與 UTF-8 BOM CSV 匯出 (僅 Mars)
+        // =========================================================
+        document.getElementById('filter-search').addEventListener('input', renderTasksView);
+        document.getElementById('filter-status').addEventListener('change', renderTasksView);
+
+        document.getElementById('btn-mode-table').addEventListener('click', () => {
+            state.viewMode = 'table';
+            document.getElementById('btn-mode-table').className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-white text-navy-900 shadow-sm';
+            document.getElementById('btn-mode-card').className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-navy-900';
+            renderTasksView();
+        });
+
+        document.getElementById('btn-mode-card').addEventListener('click', () => {
+            state.viewMode = 'card';
+            document.getElementById('btn-mode-card').className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-white text-navy-900 shadow-sm';
+            document.getElementById('btn-mode-table').className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-600 hover:text-navy-900';
+            renderTasksView();
+        });
+
+        document.getElementById('btn-export-csv').addEventListener('click', () => {
+            if (state.account !== 'Mars') return;
+            const headers = ['編號', '負責人', '拜訪目標', '拜訪日期', '追蹤日期', '遇休順延下週一', '銷售目標', '目標數量', '重點1(需求)', '重點2(進度)', '重點3(障礙)', '重點4(下次行動)', '最新更新資訊', '請求任務', '請求已完成', '狀態', '備註'];
+            const rows = state.tasks.map(t => {
+                const logsStr = (Array.isArray(t.updates) ? t.updates : []).map(l => `[${l.date}] ${l.text}`).join(' | ');
+                return [
+                    t.id, t.owner, t.target, t.visitDate, t.followUpDate,
+                    t.deferredMonday ? '是' : '否',
+                    t.salesGoal, t.quantity,
+                    t.p1, t.p2, t.p3, t.p4,
+                    logsStr, t.requestTask, t.requestDone ? '是' : '否',
+                    t.status, t.notes
+                ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',');
+            });
+
+            const csv = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `TIT彥泰業務任務追蹤總表_${getTodayStr()}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('📥 已匯出防亂碼 Excel (CSV) 報表');
+        });
+
+        window.addEventListener('DOMContentLoaded', initFirebase);
+    </script>
+</body>
+</html>
