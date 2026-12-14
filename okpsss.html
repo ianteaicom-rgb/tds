@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>貨櫃出貨與每日生產量計算機</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+    }
+    /* 隱藏數字輸入框預設的上下箭頭（讓版面更乾淨） */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 1;
+    }
+    /* 列印專用樣式 */
+    @media print {
+      body {
+        background-color: #ffffff !important;
+        color: #000000 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-break-inside-avoid {
+        break-inside: avoid;
+      }
+      .print-shadow-none {
+        box-shadow: none !important;
+        border-color: #cbd5e1 !important;
+      }
+      input {
+        border: none !important;
+        background: transparent !important;
+        padding: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen pb-12">
+
+  <!-- 頂部導覽列 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 no-print">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <!-- 貨櫃/箱子圖示 -->
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">貨櫃出貨與每日生產量計算機</h1>
+          <p class="text-xs sm:text-sm text-slate-500">即時估算剩餘產能、每日目標與交期進度（自動儲存於本機）</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 self-end sm:self-auto">
+        <button id="btn-print" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium bg-indigo-50 text-indigo-700 hover:bg-indigo-100 active:scale-95 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+          </svg>
+          列印表格
+        </button>
+        <button id="btn-reset-open" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-medium bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 active:scale-95 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          還原預設範例
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要內容區 -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
+
+    <!-- 列印時顯示的標題 -->
+    <div class="hidden print:block border-b border-slate-300 pb-3 mb-4">
+      <h1 class="text-2xl font-bold text-slate-900">貨櫃出貨與每日生產進度表</h1>
+      <p id="print-subtitle" class="text-sm text-slate-600 mt-1"></p>
+    </div>
+
+    <!-- 區塊 4：即時計算結果儀表板 -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 print-shadow-none print-break-inside-avoid">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+        <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <span class="w-2 h-5 bg-indigo-600 rounded-full inline-block"></span>
+          即時生產進度儀表板
+        </h2>
+        <span id="status-badge" class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 self-start sm:self-auto">
+          計算中...
+        </span>
+      </div>
+
+      <!-- 整體進度條 -->
+      <div class="mb-6">
+        <div class="flex justify-between items-end text-sm mb-2">
+          <div>
+            <span class="font-semibold text-emerald-700">已交貨 <span id="dash-delivered-pct">0%</span></span>
+            <span class="text-slate-400 mx-1.5">|</span>
+            <span class="text-slate-600"><span id="dash-delivered-blocks-inline" class="font-semibold text-slate-800">0</span> / <span id="dash-total-blocks-inline">0</span> 塊</span>
+          </div>
+          <div class="text-right">
+            <span class="font-semibold text-amber-600">剩餘 <span id="dash-remaining-pct">100%</span></span>
+          </div>
+        </div>
+        <div class="w-full h-4 bg-slate-100 rounded-full overflow-hidden flex border border-slate-200/60">
+          <div id="progress-bar-delivered" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+          <div id="progress-bar-remaining" class="h-full bg-amber-400/80 transition-all duration-300" style="width: 100%"></div>
+        </div>
+      </div>
+
+      <!-- 重點 KPI 卡片 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- 卡片 1：每日建議生產目標 (重點放大) -->
+        <div class="sm:col-span-2 bg-gradient-to-br from-indigo-600 to-indigo-700 text-white rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-indigo-100 text-sm font-medium">每日建議生產目標（無條件進位）</span>
+            <span id="dash-daily-exact" class="text-xs bg-white/15 px-2.5 py-1 rounded-lg text-indigo-50">平均 0 塊/天</span>
+          </div>
+          <div class="mt-3 flex items-baseline gap-2 flex-wrap">
+            <span id="dash-daily-blocks" class="text-4xl sm:text-5xl font-extrabold tracking-tight">0</span>
+            <span class="text-lg font-medium text-indigo-100">塊 / 天</span>
+          </div>
+          <div class="mt-3 pt-3 border-t border-white/15 flex flex-wrap gap-x-5 gap-y-1 text-sm text-indigo-100">
+            <span>約 <strong id="dash-daily-kg" class="text-white font-semibold">0</strong> KG / 天</span>
+            <span>約 <strong id="dash-daily-boxes" class="text-white font-semibold">0</strong> 箱 / 天</span>
+          </div>
+        </div>
+
+        <!-- 卡片 2：剩餘需生產量 -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+          <span class="text-slate-500 text-sm font-medium">剩餘需生產量</span>
+          <div class="mt-2">
+            <div class="flex items-baseline gap-1.5">
+              <span id="dash-rem-blocks" class="text-3xl font-bold text-slate-900">0</span>
+              <span class="text-sm text-slate-500 font-medium">塊</span>
+            </div>
+            <p class="text-sm text-slate-600 mt-1">
+              <span id="dash-rem-kg" class="font-semibold text-slate-800">0</span> KG
+            </p>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-200/80 text-xs text-slate-600">
+            約合：<span id="dash-rem-boxes-text" class="font-semibold text-indigo-700">0 箱</span>
+          </div>
+        </div>
+
+        <!-- 卡片 3：剩餘可用生產天數 -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+          <span class="text-slate-500 text-sm font-medium">剩餘可用生產天數</span>
+          <div class="mt-2">
+            <div class="flex items-baseline gap-1.5">
+              <span id="dash-work-days" class="text-3xl font-bold text-slate-900">0</span>
+              <span class="text-sm text-slate-500 font-medium">天</span>
+            </div>
+            <p id="dash-date-range" class="text-xs text-slate-500 mt-1.5">-- 至 --</p>
+          </div>
+          <div id="dash-schedule-note" class="mt-3 pt-2.5 border-t border-slate-200/80 text-xs text-slate-600">
+            --
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 中間雙欄設定區（電腦雙欄、手機單欄） -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 no-print">
+
+      <!-- 左欄：貨櫃規格 + 交期設定 -->
+      <div class="lg:col-span-5 space-y-6">
+
+        <!-- 區塊 1：貨櫃基本規格設定 -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2 mb-4">
+            <span class="w-2 h-5 bg-indigo-600 rounded-full inline-block"></span>
+            1. 貨櫃基本規格設定
+          </h2>
+
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <label for="input-boxes" class="block text-xs font-medium text-slate-600 mb-1">鐵箱數量 (箱)</label>
+              <input id="input-boxes" type="number" min="1" step="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+            </div>
+            <div>
+              <label for="input-blocks-per-box" class="block text-xs font-medium text-slate-600 mb-1">每箱塊數 (塊)</label>
+              <input id="input-blocks-per-box" type="number" min="1" step="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+            </div>
+            <div>
+              <label for="input-kg-per-block" class="block text-xs font-medium text-slate-600 mb-1">每塊重量 (KG)</label>
+              <input id="input-kg-per-block" type="number" min="0.1" step="0.1" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-base font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+            </div>
+          </div>
+
+          <!-- 自動計算規格摘要 -->
+          <div class="mt-4 grid grid-cols-3 gap-2 bg-slate-50 rounded-xl p-3 border border-slate-200/70 text-center">
+            <div>
+              <div class="text-xs text-slate-500">單箱重量</div>
+              <div class="text-sm sm:text-base font-bold text-slate-800 mt-0.5"><span id="spec-box-kg">1,260</span> <span class="text-xs font-normal text-slate-500">KG</span></div>
+            </div>
+            <div class="border-x border-slate-200">
+              <div class="text-xs text-slate-500">貨櫃總塊數</div>
+              <div class="text-sm sm:text-base font-bold text-indigo-700 mt-0.5"><span id="spec-total-blocks">648</span> <span class="text-xs font-normal text-slate-500">塊</span></div>
+            </div>
+            <div>
+              <div class="text-xs text-slate-500">貨櫃總重量</div>
+              <div class="text-sm sm:text-base font-bold text-slate-800 mt-0.5"><span id="spec-total-kg">22,680</span> <span class="text-xs font-normal text-slate-500">KG</span></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 區塊 2：交期與排程設定 -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2 mb-4">
+            <span class="w-2 h-5 bg-indigo-600 rounded-full inline-block"></span>
+            2. 交期與排程設定
+          </h2>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+            <div>
+              <label for="input-start-date" class="block text-xs font-medium text-slate-600 mb-1">起始計算日期</label>
+              <input id="input-start-date" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+            </div>
+            <div>
+              <label for="input-end-date" class="block text-xs font-medium text-slate-600 mb-1">截止日期</label>
+              <input id="input-end-date" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" />
+            </div>
+          </div>
+
+          <!-- 排程模式切換 -->
+          <div class="space-y-2 mb-4">
+            <span class="block text-xs font-medium text-slate-600">截止日排程模式</span>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <label class="relative flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60">
+                <input type="radio" name="schedule-mode" value="before" class="w-4 h-4 text-indigo-600 focus:ring-indigo-500" />
+                <div>
+                  <div class="text-sm font-semibold text-slate-800">提前一天完工</div>
+                  <div class="text-xs text-slate-500">截止日純裝櫃出貨</div>
+                </div>
+              </label>
+              <label class="relative flex items-center gap-2.5 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50 transition has-[:checked]:border-indigo-600 has-[:checked]:bg-indigo-50/60">
+                <input type="radio" name="schedule-mode" value="include" class="w-4 h-4 text-indigo-600 focus:ring-indigo-500" />
+                <div>
+                  <div class="text-sm font-semibold text-slate-800">包含截止日生產</div>
+                  <div class="text-xs text-slate-500">截止日當天仍生產</div>
+                </div>
+              </label>
+            </div>
+          </div>
+
+          <!-- 排除週日選項 -->
+          <label class="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80 cursor-pointer hover:bg-slate-100/70 transition">
+            <input id="input-exclude-sunday" type="checkbox" class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500" />
+            <span class="text-sm font-medium text-slate-700">自動排除週日（工作天數與排程表跳過週日）</span>
+          </label>
+        </section>
+      </div>
+
+      <!-- 右欄：已交貨批次管理 -->
+      <section class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 flex flex-col">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-2 h-5 bg-emerald-500 rounded-full inline-block"></span>
+            3. 已交貨批次管理
+          </h2>
+          <button id="btn-add-batch" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition shadow-sm">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+            </svg>
+            新增交貨批次
+          </button>
+        </div>
+
+        <!-- 批次列表 -->
+        <div id="batches-container" class="space-y-2.5 flex-1">
+          <!-- 由 JS 動態產生 -->
+        </div>
+
+        <!-- 已交貨加總摘要 -->
+        <div class="mt-5 pt-4 border-t border-slate-200 grid grid-cols-3 gap-2 bg-emerald-50/70 rounded-xl p-3.5 border border-emerald-200/60 text-center">
+          <div>
+            <div class="text-xs text-emerald-800/80">已交貨總塊數</div>
+            <div class="text-base sm:text-lg font-bold text-emerald-700 mt-0.5"><span id="sum-delivered-blocks">0</span> <span class="text-xs font-normal">塊</span></div>
+          </div>
+          <div class="border-x border-emerald-200">
+            <div class="text-xs text-emerald-800/80">已交貨總重量</div>
+            <div class="text-base sm:text-lg font-bold text-emerald-700 mt-0.5"><span id="sum-delivered-kg">0</span> <span class="text-xs font-normal">KG</span></div>
+          </div>
+          <div>
+            <div class="text-xs text-emerald-800/80">約合鐵箱數</div>
+            <div class="text-base sm:text-lg font-bold text-emerald-700 mt-0.5"><span id="sum-delivered-boxes">0</span> <span class="text-xs font-normal">箱</span></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 區塊 5：自動產生的每日生產進度表 -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6 print-shadow-none">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-2 h-5 bg-indigo-600 rounded-full inline-block"></span>
+            4. 每日生產進度追蹤表
+          </h2>
+          <p class="text-xs text-slate-500 mt-1 no-print">可直接在「實際完成」欄位輸入每日產出塊數，系統將自動計算差額與累計。</p>
+        </div>
+        <button id="btn-clear-actuals" type="button" class="no-print self-start sm:self-auto text-xs font-medium text-slate-500 hover:text-rose-600 underline underline-offset-2 transition">
+          清空實際完成紀錄
+        </button>
+      </div>
+
+      <!-- 響應式表格容器 -->
+      <div class="overflow-x-auto -mx-5 sm:mx-0">
+        <div class="inline-block min-w-full align-middle px-5 sm:px-0">
+          <table class="min-w-full divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden">
+            <thead class="bg-slate-50">
+              <tr>
+                <th scope="col" class="px-3.5 py-3 text-left text-xs font-semibold text-slate-600 whitespace-nowrap">日期</th>
+                <th scope="col" class="px-3 py-3 text-center text-xs font-semibold text-slate-600 whitespace-nowrap">星期</th>
+                <th scope="col" class="px-3.5 py-3 text-right text-xs font-semibold text-slate-600 whitespace-nowrap">當日目標 (塊)</th>
+                <th scope="col" class="px-3.5 py-3 text-right text-xs font-semibold text-slate-600 whitespace-nowrap">當日目標 (KG)</th>
+                <th scope="col" class="px-3.5 py-3 text-right text-xs font-semibold text-slate-600 whitespace-nowrap">累計應達 (塊)</th>
+                <th scope="col" class="px-3.5 py-3 text-center text-xs font-semibold text-slate-600 whitespace-nowrap w-32">實際完成 (塊)</th>
+                <th scope="col" class="px-3.5 py-3 text-right text-xs font-semibold text-slate-600 whitespace-nowrap">當日差額</th>
+              </tr>
+            </thead>
+            <tbody id="schedule-tbody" class="divide-y divide-slate-200 bg-white text-sm">
+              <!-- 由 JS 動態產生 -->
+            </tbody>
+            <tfoot id="schedule-tfoot" class="bg-slate-50 font-semibold text-sm border-t-2 border-slate-200">
+              <!-- 由 JS 動態產生 -->
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 還原預設確認 Modal（取代 confirm()） -->
+  <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 border border-slate-200">
+      <h3 class="text-lg font-bold text-slate-900">還原預設範例？</h3>
+      <p class="text-sm text-slate-600 mt-2">這將會清除你目前的修改、已交貨批次與每日實際完成紀錄，並恢復成預設的 18 箱貨櫃範例數據。</p>
+      <div class="mt-6 flex justify-end gap-2.5">
+        <button id="btn-reset-cancel" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+          取消
+        </button>
+        <button id="btn-reset-confirm" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 transition">
+          確定還原
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 應用程式邏輯 -->
+  <script>
+    (function () {
+      const STORAGE_KEY = 'container_production_calc_v1';
+
+      // 預設範例資料
+      const DEFAULT_STATE = {
+        boxes: 18,
+        blocksPerBox: 36,
+        kgPerBlock: 35,
+        startDate: '2026-12-14',
+        endDate: '2026-12-17',
+        scheduleMode: 'before', // 'before' (提前一天完工) | 'include' (包含截止日生產)
+        excludeSunday: false,
+        batches: [
+          { id: 'b1', note: '第 1 批交貨', blocks: 60 },
+          { id: 'b2', note: '第 2 批交貨', blocks: 90 },
+          { id: 'b3', note: '第 3 批交貨', blocks: 108 }
+        ],
+        actuals: {} // key: 'YYYY-MM-DD', value: number | ''
+      };
+
+      let state = loadState();
+
+      // 工具函式：千分位格式化
+      function fmtNum(num, maxDecimals = 0) {
+        if (!isFinite(num)) return '0';
+        return Number(num).toLocaleString('zh-TW', {
+          minimumFractionDigits: 0,
+          maximumFractionDigits: maxDecimals
+        });
+      }
+
+      // 工具函式：安全解析 YYYY-MM-DD 為本地日期物件
+      function parseLocalDate(dateStr) {
+        if (!dateStr) return null;
+        const parts = dateStr.split('-').map(Number);
+        if (parts.length !== 3 || parts.some(isNaN)) return null;
+        return new Date(parts[0], parts[1] - 1, parts[2]);
+      }
+
+      // 工具函式：將 Date 轉為 YYYY-MM-DD
+      function formatDateStr(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      // 工具函式：取得中文星期
+      function getWeekdayName(dayIndex) {
+        const names = ['日', '一', '二', '三', '四', '五', '六'];
+        return names[dayIndex] || '';
+      }
+
+      // 讀取 localStorage
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+          const parsed = JSON.parse(raw);
+          return {
+            ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
+            ...parsed,
+            batches: Array.isArray(parsed.batches) ? parsed.batches : JSON.parse(JSON.stringify(DEFAULT_STATE.batches)),
+            actuals: parsed.actuals && typeof parsed.actuals === 'object' ? parsed.actuals : {}
+          };
+        } catch (e) {
+          return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        }
+      }
+
+      // 儲存至 localStorage
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // 忽略私密瀏覽模式等儲存錯誤
+        }
+      }
+
+      // DOM 元素參照
+      const elBoxes = document.getElementById('input-boxes');
+      const elBlocksPerBox = document.getElementById('input-blocks-per-box');
+      const elKgPerBlock = document.getElementById('input-kg-per-block');
+      const elStartDate = document.getElementById('input-start-date');
+      const elEndDate = document.getElementById('input-end-date');
+      const elExcludeSunday = document.getElementById('input-exclude-sunday');
+      const elScheduleRadios = document.querySelectorAll('input[name="schedule-mode"]');
+      const elBatchesContainer = document.getElementById('batches-container');
+      const elScheduleTbody = document.getElementById('schedule-tbody');
+      const elScheduleTfoot = document.getElementById('schedule-tfoot');
+
+      // 將 state 同步到表單輸入框
+      function syncInputsFromState() {
+        elBoxes.value = state.boxes;
+        elBlocksPerBox.value = state.blocksPerBox;
+        elKgPerBlock.value = state.kgPerBlock;
+        elStartDate.value = state.startDate;
+        elEndDate.value = state.endDate;
+        elExcludeSunday.checked = Boolean(state.excludeSunday);
+        elScheduleRadios.forEach(r => {
+          r.checked = (r.value === state.scheduleMode);
+        });
+      }
+
+      // 渲染已交貨批次列表
+      function renderBatches() {
+        elBatchesContainer.innerHTML = '';
+
+        if (state.batches.length === 0) {
+          elBatchesContainer.innerHTML = `
+            <div class="text-center py-8 bg-slate-50 rounded-xl border border-dashed border-slate-300 text-slate-400 text-sm">
+              目前尚未新增任何交貨紀錄，請點擊右上方「新增交貨批次」。
+            </div>
+          `;
+          return;
+        }
+
+        const kgPerBlock = Math.max(0, Number(state.kgPerBlock) || 0);
+
+        state.batches.forEach((batch, index) => {
+          const row = document.createElement('div');
+          row.className = 'flex flex-wrap sm:flex-nowrap items-center gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200/80';
+
+          const batchWeight = (Number(batch.blocks) || 0) * kgPerBlock;
+
+          row.innerHTML = `
+            <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-600 text-xs font-bold flex items-center justify-center shrink-0">${index + 1}</span>
+            <input
+              type="text"
+              data-id="${batch.id}"
+              data-field="note"
+              value="${escapeHtml(batch.note || '')}"
+              placeholder="備註 / 日期"
+              class="flex-1 min-w-[120px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+            <div class="flex items-center gap-1.5 shrink-0">
+              <input
+                type="number"
+                min="0"
+                step="1"
+                data-id="${batch.id}"
+                data-field="blocks"
+                value="${batch.blocks}"
+                class="w-24 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-semibold text-right text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              />
+              <span class="text-xs text-slate-500 font-medium">塊</span>
+            </div>
+            <div class="hidden sm:block w-24 text-right text-xs text-slate-500 shrink-0">
+              ${fmtNum(batchWeight, 1)} KG
+            </div>
+            <button
+              type="button"
+              data-delete-id="${batch.id}"
+              title="刪除此批次"
+              class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition shrink-0"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            </button>
+          `;
+          elBatchesContainer.appendChild(row);
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // 核心計算與畫面更新
+      function calculateAndRender() {
+        const boxes = Math.max(0, Number(state.boxes) || 0);
+        const blocksPerBox = Math.max(1, Number(state.blocksPerBox) || 1);
+        const kgPerBlock = Math.max(0, Number(state.kgPerBlock) || 0);
+
+        const singleBoxKg = blocksPerBox * kgPerBlock;
+        const totalBlocks = boxes * blocksPerBox;
+        const totalKg = totalBlocks * kgPerBlock;
+
+        // 更新規格摘要
+        document.getElementById('spec-box-kg').textContent = fmtNum(singleBoxKg, 1);
+        document.getElementById('spec-total-blocks').textContent = fmtNum(totalBlocks);
+        document.getElementById('spec-total-kg').textContent = fmtNum(totalKg, 1);
+
+        // 計算已交貨總計
+        const deliveredBlocks = state.batches.reduce((sum, b) => sum + Math.max(0, Number(b.blocks) || 0), 0);
+        const deliveredKg = deliveredBlocks * kgPerBlock;
+        const deliveredBoxes = deliveredBlocks / blocksPerBox;
+
+        document.getElementById('sum-delivered-blocks').textContent = fmtNum(deliveredBlocks);
+        document.getElementById('sum-delivered-kg').textContent = fmtNum(deliveredKg, 1);
+        document.getElementById('sum-delivered-boxes').textContent = fmtNum(deliveredBoxes, 2);
+
+        // 計算剩餘量
+        const remainingBlocks = Math.max(0, totalBlocks - deliveredBlocks);
+        const remainingKg = remainingBlocks * kgPerBlock;
+        const remFullBoxes = Math.floor(remainingBlocks / blocksPerBox);
+        const remExtraBlocks = remainingBlocks % blocksPerBox;
+        const remBoxesText = remainingBlocks === 0
+          ? '0 箱（已達標）'
+          : (remExtraBlocks > 0 ? `${fmtNum(remFullBoxes)} 箱又 ${fmtNum(remExtraBlocks)} 塊` : `${fmtNum(remFullBoxes)} 箱`);
+
+        // 進度百分比
+        const deliveredPct = totalBlocks > 0 ? Math.min(100, (deliveredBlocks / totalBlocks) * 100) : 0;
+        const remainingPct = Math.max(0, 100 - deliveredPct);
+
+        document.getElementById('dash-delivered-pct').textContent = `${deliveredPct.toFixed(1)}%`;
+        document.getElementById('dash-remaining-pct').textContent = `${remainingPct.toFixed(1)}%`;
+        document.getElementById('dash-delivered-blocks-inline').textContent = fmtNum(deliveredBlocks);
+        document.getElementById('dash-total-blocks-inline').textContent = fmtNum(totalBlocks);
+        document.getElementById('progress-bar-delivered').style.width = `${deliveredPct}%`;
+        document.getElementById('progress-bar-remaining').style.width = `${remainingPct}%`;
+
+        document.getElementById('dash-rem-blocks').textContent = fmtNum(remainingBlocks);
+        document.getElementById('dash-rem-kg').textContent = fmtNum(remainingKg, 1);
+        document.getElementById('dash-rem-boxes-text').textContent = remBoxesText;
+
+        // 產生日期區間與工作天數
+        const start = parseLocalDate(state.startDate);
+        const end = parseLocalDate(state.endDate);
+        const scheduleRows = [];
+        let workDaysCount = 0;
+
+        if (start && end && start <= end) {
+          const cursor = new Date(start.getTime());
+          while (cursor <= end) {
+            const dateStr = formatDateStr(cursor);
+            const dayOfWeek = cursor.getDay();
+            const isDeadline = (cursor.getTime() === end.getTime());
+            const isSunday = (dayOfWeek === 0);
+
+            let isWorkDay = true;
+            let dayNote = '';
+
+            if (state.scheduleMode === 'before' && isDeadline) {
+              isWorkDay = false;
+              dayNote = '截止日（純出貨）';
+            } else if (state.excludeSunday && isSunday) {
+              isWorkDay = false;
+              dayNote = '週日休假';
+            }
+
+            if (isWorkDay) workDaysCount++;
+
+            scheduleRows.push({
+              dateStr,
+              displayDate: `${cursor.getMonth() + 1}/${cursor.getDate()}`,
+              weekday: getWeekdayName(dayOfWeek),
+              isSunday,
+              isDeadline,
+              isWorkDay,
+              dayNote,
+              targetBlocks: 0,
+              targetKg: 0,
+              cumulativeBlocks: 0
+            });
+
+            cursor.setDate(cursor.getDate() + 1);
+          }
+        }
+
+        // 每日建議生產目標
+        let dailyExact = 0;
+        let dailyCeil = 0;
+        if (workDaysCount > 0 && remainingBlocks > 0) {
+          dailyExact = remainingBlocks / workDaysCount;
+          dailyCeil = Math.ceil(dailyExact);
+        }
+
+        const dailyKg = dailyCeil * kgPerBlock;
+        const dailyBoxes = dailyCeil / blocksPerBox;
+
+        document.getElementById('dash-work-days').textContent = fmtNum(workDaysCount);
+        document.getElementById('dash-date-range').textContent =
+          (state.startDate && state.endDate) ? `${state.startDate} ～ ${state.endDate}` : '請選擇有效日期';
+        document.getElementById('dash-schedule-note').textContent =
+          (state.scheduleMode === 'before' ? '截止日純出貨' : '含截止日生產') +
+          (state.excludeSunday ? '・排除週日' : '・含週日');
+
+        document.getElementById('dash-daily-blocks').textContent = fmtNum(dailyCeil);
+        document.getElementById('dash-daily-exact').textContent = `平均 ${fmtNum(dailyExact, 2)} 塊/天`;
+        document.getElementById('dash-daily-kg').textContent = fmtNum(dailyKg, 1);
+        document.getElementById('dash-daily-boxes').textContent = fmtNum(dailyBoxes, 2);
+
+        // 狀態徽章
+        const statusBadge = document.getElementById('status-badge');
+        if (remainingBlocks === 0 && totalBlocks > 0) {
+          statusBadge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800';
+          statusBadge.textContent = '已完成全部貨櫃目標';
+        } else if (!start || !end || start > end) {
+          statusBadge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-700';
+          statusBadge.textContent = '日期設定有誤（起始日不可晚於截止日）';
+        } else if (workDaysCount === 0) {
+          statusBadge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-700';
+          statusBadge.textContent = '可用生產天數為 0 天，請調整交期設定';
+        } else {
+          statusBadge.className = 'inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700';
+          statusBadge.textContent = `尚需 ${fmtNum(remainingBlocks)} 塊・分配於 ${workDaysCount} 個工作天`;
+        }
+
+        // 列印副標題
+        document.getElementById('print-subtitle').textContent =
+          `總目標：${fmtNum(totalBlocks)} 塊 (${fmtNum(totalKg)} KG) ｜ 已交貨：${fmtNum(deliveredBlocks)} 塊 ｜ 剩餘：${fmtNum(remainingBlocks)} 塊 ｜ 期間：${state.startDate} 至 ${state.endDate}`;
+
+        // 分配每日目標並渲染表格
+        let remainingToAssign = remainingBlocks;
+        let runningCumulative = deliveredBlocks;
+
+        scheduleRows.forEach(row => {
+          if (row.isWorkDay && remainingToAssign > 0) {
+            const assign = Math.min(dailyCeil, remainingToAssign);
+            row.targetBlocks = assign;
+            row.targetKg = assign * kgPerBlock;
+            remainingToAssign -= assign;
+            runningCumulative += assign;
+          }
+          row.cumulativeBlocks = runningCumulative;
+        });
+
+        renderScheduleTable(scheduleRows, remainingBlocks, kgPerBlock);
+      }
+
+      // 渲染每日生產進度表
+      function renderScheduleTable(rows, totalRemainingTarget, kgPerBlock) {
+        elScheduleTbody.innerHTML = '';
+
+        if (rows.length === 0) {
+          elScheduleTbody.innerHTML = `
+            <tr>
+              <td colspan="7" class="px-4 py-8 text-center text-slate-400">
+                請確認「起始計算日期」不大於「截止日期」，以產生每日排程表。
+              </td>
+            </tr>
+          `;
+          elScheduleTfoot.innerHTML = '';
+          return;
+        }
+
+        let totalActualEntered = 0;
+        let hasAnyActual = false;
+
+        rows.forEach(row => {
+          const tr = document.createElement('tr');
+          if (!row.isWorkDay) {
+            tr.className = 'bg-slate-50/80 text-slate-400';
+          } else {
+            tr.className = 'hover:bg-indigo-50/30 transition';
+          }
+
+          const rawActual = state.actuals[row.dateStr];
+          const hasActual = rawActual !== undefined && rawActual !== '' && !isNaN(Number(rawActual));
+          const actualVal = hasActual ? Number(rawActual) : '';
+
+          if (hasActual) {
+            totalActualEntered += actualVal;
+            hasAnyActual = true;
+          }
+
+          let diffHtml = '<span class="text-slate-300">--</span>';
+          if (hasActual) {
+            const diff = actualVal - row.targetBlocks;
+            if (diff >= 0) {
+              diffHtml = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-emerald-100 text-emerald-700">+${fmtNum(diff)}</span>`;
+            } else {
+              diffHtml = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-rose-100 text-rose-700">${fmtNum(diff)}</span>`;
+            }
+          }
+
+          const targetText = row.isWorkDay
+            ? `<span class="font-semibold text-slate-900">${fmtNum(row.targetBlocks)}</span>`
+            : `<span class="text-xs px-2 py-0.5 rounded bg-slate-200/70 text-slate-500">${row.dayNote}</span>`;
+
+          tr.innerHTML = `
+            <td class="px-3.5 py-2.5 whitespace-nowrap font-medium ${row.isWorkDay ? 'text-slate-800' : 'text-slate-400'}">
+              ${row.dateStr}
+            </td>
+            <td class="px-3 py-2.5 whitespace-nowrap text-center">
+              <span class="inline-block w-6 h-6 leading-6 rounded-full text-xs font-semibold ${row.isSunday ? 'bg-rose-50 text-rose-600' : 'bg-slate-100 text-slate-600'}">
+                ${row.weekday}
+              </span>
+            </td>
+            <td class="px-3.5 py-2.5 whitespace-nowrap text-right">${targetText}</td>
+            <td class="px-3.5 py-2.5 whitespace-nowrap text-right ${row.isWorkDay ? 'text-slate-600' : 'text-slate-400'}">
+              ${fmtNum(row.targetKg, 1)}
+            </td>
+            <td class="px-3.5 py-2.5 whitespace-nowrap text-right font-medium ${row.isWorkDay ? 'text-indigo-700' : 'text-slate-400'}">
+              ${fmtNum(row.cumulativeBlocks)}
+            </td>
+            <td class="px-3.5 py-2 whitespace-nowrap text-center">
+              <input
+                type="number"
+                min="0"
+                step="1"
+                data-actual-date="${row.dateStr}"
+                value="${actualVal}"
+                placeholder="輸入塊數"
+                class="w-24 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-sm text-right font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </td>
+            <td class="px-3.5 py-2.5 whitespace-nowrap text-right">
+              ${diffHtml}
+            </td>
+          `;
+          elScheduleTbody.appendChild(tr);
+        });
+
+        // 統計列（Footer）
+        const totalGap = totalActualEntered - totalRemainingTarget;
+        let gapBadge = '<span class="text-slate-400 font-normal">尚未輸入實際產量</span>';
+        if (hasAnyActual) {
+          if (totalGap >= 0) {
+            gapBadge = `<span class="text-emerald-700 font-bold">已達標 (+${fmtNum(totalGap)} 塊)</span>`;
+          } else {
+            gapBadge = `<span class="text-rose-600 font-bold">尚差 ${fmtNum(Math.abs(totalGap))} 塊</span>`;
+          }
+        }
+
+        elScheduleTfoot.innerHTML = `
+          <tr>
+            <td colspan="2" class="px-3.5 py-3 text-slate-700">排程合計</td>
+            <td class="px-3.5 py-3 text-right text-slate-900">${fmtNum(totalRemainingTarget)} 塊</td>
+            <td class="px-3.5 py-3 text-right text-slate-700">${fmtNum(totalRemainingTarget * kgPerBlock, 1)} KG</td>
+            <td class="px-3.5 py-3 text-right text-slate-500 text-xs font-normal">實際已填寫總計 →</td>
+            <td class="px-3.5 py-3 text-center text-indigo-700">${hasAnyActual ? fmtNum(totalActualEntered) + ' 塊' : '--'}</td>
+            <td class="px-3.5 py-3 text-right">${gapBadge}</td>
+          </tr>
+        `;
+      }
+
+      // 綁定事件監聽
+      function bindEvents() {
+        // 規格輸入
+        [
+          [elBoxes, 'boxes'],
+          [elBlocksPerBox, 'blocksPerBox'],
+          [elKgPerBlock, 'kgPerBlock']
+        ].forEach(([el, key]) => {
+          el.addEventListener('input', () => {
+            state[key] = el.value === '' ? 0 : Number(el.value);
+            saveState();
+            renderBatches(); // 更新批次的 KG 顯示
+            calculateAndRender();
+          });
+        });
+
+        // 日期與排程設定
+        elStartDate.addEventListener('change', () => {
+          state.startDate = elStartDate.value;
+          saveState();
+          calculateAndRender();
+        });
+
+        elEndDate.addEventListener('change', () => {
+          state.endDate = elEndDate.value;
+          saveState();
+          calculateAndRender();
+        });
+
+        elScheduleRadios.forEach(radio => {
+          radio.addEventListener('change', () => {
+            if (radio.checked) {
+              state.scheduleMode = radio.value;
+              saveState();
+              calculateAndRender();
+            }
+          });
+        });
+
+        elExcludeSunday.addEventListener('change', () => {
+          state.excludeSunday = elExcludeSunday.checked;
+          saveState();
+          calculateAndRender();
+        });
+
+        // 新增批次
+        document.getElementById('btn-add-batch').addEventListener('click', () => {
+          const nextNum = state.batches.length + 1;
+          state.batches.push({
+            id: 'b_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            note: `第 ${nextNum} 批交貨`,
+            blocks: 0
+          });
+          saveState();
+          renderBatches();
+          calculateAndRender();
+        });
+
+        // 批次輸入與刪除（事件委派）
+        elBatchesContainer.addEventListener('input', (e) => {
+          const target = e.target;
+          const id = target.getAttribute('data-id');
+          const field = target.getAttribute('data-field');
+          if (!id || !field) return;
+
+          const batch = state.batches.find(b => b.id === id);
+          if (!batch) return;
+
+          if (field === 'blocks') {
+            batch.blocks = target.value === '' ? 0 : Math.max(0, Number(target.value));
+            // 更新同一列的重量顯示（避免重繪導致游標跳掉）
+            const row = target.closest('div.flex');
+            if (row) {
+              const kgDiv = row.querySelector('div.w-24');
+              if (kgDiv) {
+                kgDiv.textContent = `${fmtNum(batch.blocks * (Number(state.kgPerBlock) || 0), 1)} KG`;
+              }
+            }
+          } else {
+            batch.note = target.value;
+          }
+
+          saveState();
+          calculateAndRender();
+        });
+
+        elBatchesContainer.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-delete-id]');
+          if (!btn) return;
+          const id = btn.getAttribute('data-delete-id');
+          state.batches = state.batches.filter(b => b.id !== id);
+          saveState();
+          renderBatches();
+          calculateAndRender();
+        });
+
+        // 每日實際完成輸入（事件委派）
+        elScheduleTbody.addEventListener('input', (e) => {
+          const input = e.target;
+          const dateStr = input.getAttribute('data-actual-date');
+          if (!dateStr) return;
+
+          if (input.value === '') {
+            delete state.actuals[dateStr];
+          } else {
+            state.actuals[dateStr] = Math.max(0, Number(input.value));
+          }
+          saveState();
+
+          // 為了不中斷輸入焦點，只更新當日差額與表尾統計，或重新渲染後恢復焦點
+          const activeDate = dateStr;
+          calculateAndRender();
+          const nextInput = elScheduleTbody.querySelector(`input[data-actual-date="${activeDate}"]`);
+          if (nextInput) {
+            nextInput.focus();
+            const valLen = String(nextInput.value).length;
+            try { nextInput.setSelectionRange(valLen, valLen); } catch (_) {}
+          }
+        });
+
+        // 清空實際完成紀錄
+        document.getElementById('btn-clear-actuals').addEventListener('click', () => {
+          state.actuals = {};
+          saveState();
+          calculateAndRender();
+        });
+
+        // 列印
+        document.getElementById('btn-print').addEventListener('click', () => {
+          window.print();
+        });
+
+        // 還原預設 Modal 控制
+        const modal = document.getElementById('reset-modal');
+        document.getElementById('btn-reset-open').addEventListener('click', () => {
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+        });
+        document.getElementById('btn-reset-cancel').addEventListener('click', () => {
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        });
+        document.getElementById('btn-reset-confirm').addEventListener('click', () => {
+          state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+          saveState();
+          syncInputsFromState();
+          renderBatches();
+          calculateAndRender();
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+        });
+      }
+
+      // 初始化
+      syncInputsFromState();
+      renderBatches();
+      calculateAndRender();
+      bindEvents();
+    })();
+  </script>
+</body>
+</html>
