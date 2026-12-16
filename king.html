@@ -3,26 +3,30 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>人生與管理・每日執行儀表板</title>
+<title>人生與管理・每日執行 RPG 儀表板</title>
 <style>
   :root {
+    --teal-950: #052e32;
     --teal-900: #094146;
     --teal-800: #0d5c63;
     --teal-700: #0f766e;
     --teal-600: #14b8a6;
     --teal-100: #ccfbf1;
     --teal-50: #f0fdfa;
+    --gold-600: #b45309;
+    --gold-500: #d97706;
+    --gold-400: #f59e0b;
+    --gold-300: #fbbf24;
+    --gold-100: #fef3c7;
+    --gold-50: #fffbeb;
     --emerald-600: #059669;
     --emerald-500: #10b981;
     --emerald-100: #d1fae5;
     --emerald-50: #ecfdf5;
-    --amber-600: #d97706;
-    --amber-500: #f59e0b;
-    --amber-100: #fef3c7;
-    --amber-50: #fffbeb;
     --rose-600: #e11d48;
     --rose-100: #ffe4e6;
     --slate-900: #0f172a;
+    --slate-800: #1e293b;
     --slate-700: #334155;
     --slate-600: #475569;
     --slate-500: #64748b;
@@ -32,1200 +36,642 @@
     --slate-100: #f1f5f9;
     --slate-50: #f8fafc;
     --white: #ffffff;
-    --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-    --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.07), 0 2px 4px rgba(15, 23, 42, 0.04);
-    --shadow-lg: 0 10px 25px rgba(15, 23, 42, 0.12);
+    --shadow-sm: 0 1px 3px rgba(15,23,42,0.06), 0 1px 2px rgba(15,23,42,0.04);
+    --shadow-md: 0 4px 14px rgba(15,23,42,0.08);
+    --shadow-lg: 0 12px 28px rgba(15,23,42,0.16);
     --radius-sm: 8px;
     --radius-md: 12px;
     --radius-lg: 16px;
     --radius-full: 9999px;
   }
 
-  * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
 
   body {
     font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
-    background-color: var(--slate-100);
+    background: var(--slate-100);
     color: var(--slate-900);
     line-height: 1.5;
     min-height: 100vh;
-    padding-bottom: 84px;
+    padding-bottom: 90px;
     -webkit-font-smoothing: antialiased;
   }
 
-  /* Header & Navigation */
+  /* ==================== PIN LOCK OVERLAY ==================== */
+  .pin-overlay {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(135deg, var(--teal-950), var(--teal-900));
+    z-index: 999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .pin-overlay.active { display: flex; }
+  .pin-card {
+    background: var(--white);
+    border-radius: 20px;
+    padding: 28px 24px;
+    width: 100%;
+    max-width: 380px;
+    text-align: center;
+    box-shadow: var(--shadow-lg);
+  }
+  .pin-card h2 { color: var(--teal-900); font-size: 1.25rem; margin-bottom: 6px; }
+  .pin-card p { color: var(--slate-500); font-size: 0.86rem; margin-bottom: 18px; }
+  .pin-input {
+    width: 100%;
+    text-align: center;
+    font-size: 1.5rem;
+    letter-spacing: 0.35em;
+    padding: 12px;
+    border: 2px solid var(--slate-300);
+    border-radius: var(--radius-md);
+    margin-bottom: 12px;
+    outline: none;
+  }
+  .pin-input:focus { border-color: var(--teal-700); }
+  .pin-error { color: var(--rose-600); font-size: 0.84rem; font-weight: 700; min-height: 20px; margin-bottom: 10px; }
+
+  /* ==================== HEADER & HERO RPG HUD ==================== */
   .app-header {
-    background: linear-gradient(135deg, var(--teal-900) 0%, var(--teal-800) 55%, var(--teal-700) 100%);
+    background: linear-gradient(135deg, var(--teal-950) 0%, var(--teal-900) 48%, var(--teal-800) 100%);
     color: var(--white);
-    padding: 16px 20px 0;
+    padding: 14px 16px 0;
     position: sticky;
     top: 0;
     z-index: 40;
-    box-shadow: 0 4px 14px rgba(13, 92, 99, 0.22);
+    box-shadow: 0 4px 18px rgba(5, 46, 50, 0.28);
   }
-
-  .header-inner {
-    max-width: 1120px;
-    margin: 0 auto;
-  }
+  .header-inner { max-width: 1140px; margin: 0 auto; }
 
   .header-top {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    padding-bottom: 14px;
+    gap: 10px;
+    padding-bottom: 12px;
   }
-
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .brand-icon {
-    width: 40px;
-    height: 40px;
-    border-radius: var(--radius-md);
-    background: rgba(255, 255, 255, 0.16);
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .brand-badge {
+    width: 42px; height: 42px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--gold-400), var(--gold-500));
+    color: var(--teal-950);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.35rem; font-weight: 900;
+    box-shadow: 0 3px 10px rgba(245, 158, 11, 0.35);
     flex-shrink: 0;
   }
+  .brand h1 { font-size: 1.18rem; font-weight: 800; letter-spacing: 0.02em; }
+  .brand p { font-size: 0.78rem; color: rgba(255,255,255,0.78); }
 
-  .brand h1 {
-    font-size: 1.25rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-  }
-
-  .brand p {
-    font-size: 0.8rem;
-    color: rgba(255, 255, 255, 0.8);
-  }
-
-  .header-status {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .save-badge {
-    font-size: 0.78rem;
-    background: rgba(255, 255, 255, 0.14);
-    padding: 5px 11px;
+  .sync-pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.18);
+    padding: 5px 12px;
     border-radius: var(--radius-full);
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .save-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #34d399;
-    display: inline-block;
-  }
-
-  .nav-tabs {
-    display: flex;
-    gap: 6px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .nav-tabs::-webkit-scrollbar {
-    display: none;
-  }
-
-  .tab-btn {
-    appearance: none;
-    border: none;
-    background: transparent;
-    color: rgba(255, 255, 255, 0.78);
-    font-family: inherit;
-    font-size: 0.94rem;
-    font-weight: 600;
-    padding: 11px 18px;
-    border-radius: 10px 10px 0 0;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    white-space: nowrap;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .tab-btn:hover {
+    font-size: 0.78rem; font-weight: 600;
     color: var(--white);
-    background: rgba(255, 255, 255, 0.1);
+    cursor: pointer;
+    transition: background 0.16s;
+  }
+  .sync-pill:hover { background: rgba(255,255,255,0.2); }
+  .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #34d399; display: inline-block; }
+  .sync-dot.local { background: #fbbf24; }
+  .sync-dot.err { background: #fb7185; }
+
+  /* Hero RPG HUD Bar */
+  .rpg-hud {
+    background: rgba(5, 46, 50, 0.55);
+    border: 1px solid rgba(251, 191, 36, 0.28);
+    border-radius: var(--radius-md);
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 12px;
+    align-items: center;
+  }
+  @media (max-width: 768px) {
+    .rpg-hud { grid-template-columns: 1fr; gap: 8px; }
+  }
+  .hud-player { display: flex; flex-direction: column; gap: 5px; }
+  .hud-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .lv-badge {
+    background: linear-gradient(135deg, var(--gold-300), var(--gold-500));
+    color: var(--teal-950);
+    font-size: 0.76rem; font-weight: 900;
+    padding: 2px 9px; border-radius: var(--radius-full);
+  }
+  .player-rank { font-size: 0.96rem; font-weight: 800; color: #fef3c7; }
+  .exp-meta { font-size: 0.74rem; color: rgba(255,255,255,0.78); margin-left: auto; }
+  .hud-exp-track {
+    width: 100%; height: 8px;
+    background: rgba(255,255,255,0.16);
+    border-radius: var(--radius-full);
+    overflow: hidden;
+  }
+  .hud-exp-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #fbbf24, #34d399);
+    border-radius: var(--radius-full);
+    transition: width 0.4s ease;
   }
 
-  .tab-btn.active {
-    background: var(--slate-100);
-    color: var(--teal-800);
+  .hud-stats {
+    display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap;
   }
-
-  /* Main Container */
-  .main-container {
-    max-width: 1120px;
-    margin: 20px auto 0;
-    padding: 0 16px;
+  @media (max-width: 768px) {
+    .hud-stats { justify-content: flex-start; }
   }
-
-  .tab-panel {
-    display: none;
+  .hud-stat-chip {
+    background: rgba(255,255,255,0.1);
+    border-radius: var(--radius-sm);
+    padding: 5px 10px;
+    font-size: 0.78rem;
+    display: inline-flex; align-items: center; gap: 5px;
   }
+  .hud-stat-chip strong { color: var(--gold-300); font-size: 0.9rem; }
 
-  .tab-panel.active {
-    display: block;
-    animation: fadeIn 0.22s ease;
+  /* Nav Tabs */
+  .nav-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .nav-tabs::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    appearance: none; border: none; background: transparent;
+    color: rgba(255,255,255,0.78);
+    font-family: inherit; font-size: 0.92rem; font-weight: 700;
+    padding: 10px 16px; border-radius: 10px 10px 0 0;
+    cursor: pointer; white-space: nowrap; transition: all 0.18s;
   }
+  .tab-btn:hover { color: var(--white); background: rgba(255,255,255,0.1); }
+  .tab-btn.active { background: var(--slate-100); color: var(--teal-900); }
 
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(4px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
+  /* ==================== MAIN LAYOUT ==================== */
+  .main-container { max-width: 1140px; margin: 18px auto 0; padding: 0 14px; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
-  /* Cards */
   .card {
     background: var(--white);
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-sm);
     border: 1px solid var(--slate-200);
-    padding: 20px;
-    margin-bottom: 18px;
+    box-shadow: var(--shadow-sm);
+    padding: 18px;
+    margin-bottom: 16px;
   }
 
-  /* Date Bar */
-  .date-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 18px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid var(--slate-200);
-  }
-
-  .date-nav {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
+  /* Buttons */
   .btn {
     appearance: none;
     border: 1px solid var(--slate-300);
     background: var(--white);
     color: var(--slate-700);
-    font-family: inherit;
-    font-size: 0.88rem;
-    font-weight: 600;
-    padding: 8px 14px;
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-    transition: all 0.16s ease;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
+    font-family: inherit; font-size: 0.86rem; font-weight: 700;
+    padding: 8px 13px; border-radius: var(--radius-sm);
+    cursor: pointer; transition: all 0.15s;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     min-height: 38px;
   }
+  .btn:hover { background: var(--slate-50); border-color: var(--slate-400); }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--teal-800); border-color: var(--teal-800); color: var(--white); }
+  .btn-primary:hover { background: var(--teal-700); border-color: var(--teal-700); }
+  .btn-gold { background: linear-gradient(135deg, var(--gold-400), var(--gold-500)); border-color: var(--gold-500); color: var(--white); }
+  .btn-gold:hover { filter: brightness(1.05); }
+  .btn-emerald { background: var(--emerald-500); border-color: var(--emerald-500); color: var(--white); }
+  .btn-emerald:hover { background: var(--emerald-600); }
+  .btn-amber-soft { background: var(--gold-50); border-color: var(--gold-400); color: var(--gold-600); }
+  .btn-amber-soft:hover { background: var(--gold-100); }
+  .btn-danger { background: var(--white); border-color: #fda4af; color: var(--rose-600); }
+  .btn-danger:hover { background: var(--rose-100); }
+  .btn-sm { padding: 5px 10px; font-size: 0.8rem; min-height: 32px; }
 
-  .btn:hover {
-    background: var(--slate-50);
-    border-color: var(--slate-400);
+  /* Date Bar */
+  .date-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 10px; padding-bottom: 14px; margin-bottom: 16px;
+    border-bottom: 1px solid var(--slate-200);
   }
-
-  .btn:active {
-    transform: scale(0.98);
-  }
-
-  .btn-primary {
-    background: var(--teal-800);
-    border-color: var(--teal-800);
-    color: var(--white);
-  }
-
-  .btn-primary:hover {
-    background: var(--teal-700);
-    border-color: var(--teal-700);
-  }
-
-  .btn-emerald {
-    background: var(--emerald-500);
-    border-color: var(--emerald-500);
-    color: var(--white);
-  }
-
-  .btn-emerald:hover {
-    background: var(--emerald-600);
-    border-color: var(--emerald-600);
-  }
-
-  .btn-amber {
-    background: var(--amber-50);
-    border-color: var(--amber-500);
-    color: var(--amber-600);
-  }
-
-  .btn-amber:hover {
-    background: var(--amber-100);
-  }
-
-  .btn-danger {
-    background: var(--white);
-    border-color: #fda4af;
-    color: var(--rose-600);
-  }
-
-  .btn-danger:hover {
-    background: var(--rose-100);
-  }
-
-  .btn-sm {
-    padding: 5px 10px;
-    font-size: 0.8rem;
-    min-height: 32px;
-  }
-
+  .date-nav { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
   .date-input-wrap {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    background: var(--slate-50);
-    border: 1px solid var(--slate-300);
-    border-radius: var(--radius-sm);
-    padding: 4px 12px;
-    min-height: 38px;
+    display: inline-flex; align-items: center; gap: 7px;
+    background: var(--slate-50); border: 1px solid var(--slate-300);
+    border-radius: var(--radius-sm); padding: 4px 10px; min-height: 38px;
   }
-
   .date-input-wrap input[type="date"] {
-    border: none;
-    background: transparent;
-    font-family: inherit;
-    font-size: 0.92rem;
-    font-weight: 700;
-    color: var(--slate-900);
-    outline: none;
-    cursor: pointer;
+    border: none; background: transparent; font-family: inherit;
+    font-size: 0.9rem; font-weight: 700; color: var(--slate-900); outline: none;
   }
-
   .weekday-tag {
-    font-size: 0.82rem;
-    font-weight: 700;
-    color: var(--teal-800);
-    background: var(--teal-100);
-    padding: 2px 8px;
-    border-radius: var(--radius-full);
+    font-size: 0.78rem; font-weight: 700; color: var(--teal-800);
+    background: var(--teal-100); padding: 2px 8px; border-radius: var(--radius-full);
   }
 
-  /* Dashboard Hero Grid */
-  .hero-grid {
+  /* Hero Score Breakdown */
+  .score-hero {
     display: grid;
-    grid-template-columns: 240px 1fr;
-    gap: 20px;
+    grid-template-columns: 200px 1fr;
+    gap: 18px;
     align-items: center;
   }
+  @media (max-width: 768px) { .score-hero { grid-template-columns: 1fr; } }
 
-  @media (max-width: 768px) {
-    .hero-grid {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  .ring-box {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 8px;
-  }
-
-  .ring-wrap {
-    position: relative;
-    width: 176px;
-    height: 176px;
-  }
-
+  .ring-box { display: flex; flex-direction: column; align-items: center; }
+  .ring-wrap { position: relative; width: 168px; height: 168px; }
   .ring-center {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
   }
-
-  .ring-score {
-    font-size: 2rem;
-    font-weight: 800;
-    color: var(--teal-900);
-    line-height: 1.1;
-  }
-
-  .ring-sub {
-    font-size: 0.82rem;
-    color: var(--slate-500);
-    font-weight: 600;
-    margin-top: 2px;
-  }
-
+  .ring-score { font-size: 2rem; font-weight: 900; color: var(--teal-900); line-height: 1.05; }
+  .ring-sub { font-size: 0.76rem; color: var(--slate-500); font-weight: 700; margin-top: 2px; }
   .ring-pct {
-    font-size: 0.9rem;
-    font-weight: 700;
-    color: var(--emerald-600);
-    margin-top: 4px;
-    background: var(--emerald-50);
-    padding: 2px 10px;
-    border-radius: var(--radius-full);
+    font-size: 0.82rem; font-weight: 800; color: var(--emerald-600);
+    background: var(--emerald-50); padding: 2px 10px; border-radius: var(--radius-full); margin-top: 4px;
   }
 
-  .hero-right {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  .mode-switch-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    background: var(--slate-50);
-    padding: 10px 14px;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--slate-200);
-  }
-
-  .mode-label {
-    font-size: 0.84rem;
-    font-weight: 700;
-    color: var(--slate-700);
-  }
-
-  .segmented {
-    display: inline-flex;
-    background: var(--slate-200);
-    padding: 3px;
-    border-radius: var(--radius-sm);
-    gap: 3px;
-    flex-wrap: wrap;
-  }
-
-  .seg-btn {
-    appearance: none;
-    border: none;
-    background: transparent;
-    color: var(--slate-600);
-    font-family: inherit;
-    font-size: 0.8rem;
-    font-weight: 600;
-    padding: 6px 12px;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: all 0.16s ease;
-  }
-
-  .seg-btn.active {
-    background: var(--white);
-    color: var(--teal-800);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
-  }
-
-  .kpi-row {
+  .power-formula {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
+    gap: 10px;
+    margin-bottom: 12px;
   }
-
-  @media (max-width: 640px) {
-    .kpi-row {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  .kpi-card {
+  @media (max-width: 600px) { .power-formula { grid-template-columns: 1fr; } }
+  .formula-box {
     background: var(--slate-50);
     border: 1px solid var(--slate-200);
     border-radius: var(--radius-md);
-    padding: 12px 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+    padding: 11px 13px;
   }
+  .formula-box.bonus-box { background: var(--gold-50); border-color: #fde68a; }
+  .formula-box.total-box { background: var(--teal-50); border-color: #99f6e4; }
+  .formula-label { font-size: 0.76rem; font-weight: 700; color: var(--slate-500); }
+  .formula-val { font-size: 1.35rem; font-weight: 900; color: var(--slate-900); margin-top: 2px; }
+  .formula-box.bonus-box .formula-val { color: var(--gold-600); }
+  .formula-box.total-box .formula-val { color: var(--teal-900); }
+  .formula-sub { font-size: 0.74rem; color: var(--slate-500); }
 
-  .kpi-title {
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: var(--slate-500);
+  .mode-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; background: var(--slate-50); padding: 9px 12px;
+    border-radius: var(--radius-md); border: 1px solid var(--slate-200);
   }
-
-  .kpi-val {
-    font-size: 1.35rem;
-    font-weight: 800;
-    color: var(--slate-900);
+  .segmented { display: inline-flex; background: var(--slate-200); padding: 3px; border-radius: 8px; gap: 3px; flex-wrap: wrap; }
+  .seg-btn {
+    appearance: none; border: none; background: transparent; color: var(--slate-600);
+    font-family: inherit; font-size: 0.78rem; font-weight: 700;
+    padding: 5px 11px; border-radius: 6px; cursor: pointer;
   }
+  .seg-btn.active { background: var(--white); color: var(--teal-900); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
 
-  .kpi-sub {
-    font-size: 0.76rem;
-    color: var(--slate-500);
-  }
-
-  .xp-bar-bg {
-    width: 100%;
-    height: 7px;
-    background: var(--slate-200);
-    border-radius: var(--radius-full);
-    overflow: hidden;
-    margin-top: 4px;
-  }
-
-  .xp-bar-fill {
-    height: 100%;
-    background: linear-gradient(90deg, var(--teal-600), var(--emerald-500));
-    border-radius: var(--radius-full);
-    transition: width 0.35s ease;
-  }
-
-  /* Filter & Tools Bar */
-  .filter-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 16px;
-  }
-
-  .pill-group {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .pill {
-    appearance: none;
-    border: 1px solid var(--slate-300);
-    background: var(--white);
-    color: var(--slate-600);
-    font-family: inherit;
-    font-size: 0.84rem;
-    font-weight: 600;
-    padding: 7px 14px;
-    border-radius: var(--radius-full);
-    cursor: pointer;
-    transition: all 0.16s ease;
-  }
-
-  .pill:hover {
-    border-color: var(--teal-700);
-    color: var(--teal-800);
-  }
-
-  .pill.active {
-    background: var(--teal-800);
-    border-color: var(--teal-800);
-    color: var(--white);
-  }
-
-  .pill.amber-active {
-    background: var(--amber-500);
-    border-color: var(--amber-500);
-    color: var(--white);
-  }
-
-  /* Category Group */
-  .cat-group {
-    background: var(--white);
+  /* ==================== EXTRA BONUS TASK CARD ==================== */
+  .bonus-card {
+    background: linear-gradient(135deg, #fffdf5 0%, #fffbeb 100%);
+    border: 1.5px solid #fcd34d;
     border-radius: var(--radius-lg);
-    border: 1px solid var(--slate-200);
-    box-shadow: var(--shadow-sm);
+    padding: 18px;
     margin-bottom: 16px;
-    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(245, 158, 11, 0.1);
   }
-
-  .cat-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 13px 18px;
-    background: var(--slate-50);
-    border-bottom: 1px solid var(--slate-200);
+  .bonus-header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; margin-bottom: 12px;
   }
-
-  .cat-title-wrap {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+  .bonus-title { font-size: 1.05rem; font-weight: 800; color: var(--gold-600); display: flex; align-items: center; gap: 7px; }
+  .quick-fill-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .quick-fill-btn {
+    appearance: none; border: 1px dashed var(--gold-400); background: var(--white);
+    color: var(--slate-700); font-family: inherit; font-size: 0.78rem; font-weight: 700;
+    padding: 5px 10px; border-radius: var(--radius-full); cursor: pointer; transition: all 0.15s;
   }
+  .quick-fill-btn:hover { background: var(--gold-100); color: var(--gold-600); border-style: solid; }
 
-  .cat-badge {
-    font-size: 0.82rem;
-    font-weight: 700;
-    padding: 4px 12px;
-    border-radius: var(--radius-full);
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .cat-score {
-    font-size: 0.88rem;
-    font-weight: 700;
-    color: var(--teal-800);
-  }
-
-  /* Task Item */
-  .task-item {
-    padding: 16px 18px;
-    border-bottom: 1px solid var(--slate-100);
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    transition: background 0.15s ease;
-  }
-
-  .task-item:last-child {
-    border-bottom: none;
-  }
-
-  .task-item.done-row {
-    background: #f7fdfb;
-  }
-
-  .task-top {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-  }
-
-  .task-info {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-
-  .status-tag {
-    font-size: 0.74rem;
-    font-weight: 700;
-    padding: 3px 9px;
-    border-radius: var(--radius-full);
-    white-space: nowrap;
-  }
-
-  .status-done {
-    background: var(--emerald-100);
-    color: var(--emerald-600);
-  }
-
-  .status-partial {
-    background: var(--amber-100);
-    color: var(--amber-600);
-  }
-
-  .status-todo {
-    background: var(--slate-200);
-    color: var(--slate-600);
-  }
-
-  .task-name {
-    font-size: 1rem;
-    font-weight: 700;
-    color: var(--slate-900);
-  }
-
-  .task-item.done-row .task-name {
-    color: var(--teal-900);
-  }
-
-  .task-points {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.82rem;
-    font-weight: 700;
-  }
-
-  .weight-badge {
-    background: var(--slate-100);
-    color: var(--slate-600);
-    padding: 3px 9px;
-    border-radius: 6px;
-  }
-
-  .earned-badge {
-    padding: 3px 9px;
-    border-radius: 6px;
-    background: var(--slate-100);
-    color: var(--slate-400);
-  }
-
-  .earned-badge.has-pts {
-    background: var(--emerald-100);
-    color: var(--emerald-600);
-  }
-
-  /* Interactive Controls */
-  .task-controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .chip-btn {
-    appearance: none;
-    border: 1.5px solid var(--slate-300);
-    background: var(--white);
-    color: var(--slate-700);
-    font-family: inherit;
-    font-size: 0.86rem;
-    font-weight: 600;
-    padding: 7px 14px;
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-    transition: all 0.14s ease;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    min-height: 38px;
-  }
-
-  .chip-btn:hover {
-    border-color: var(--teal-700);
-    background: var(--teal-50);
-  }
-
-  .chip-btn.checked {
-    background: var(--emerald-500);
-    border-color: var(--emerald-500);
-    color: var(--white);
-    box-shadow: 0 2px 6px rgba(16, 185, 129, 0.25);
-  }
-
-  .single-btn {
-    appearance: none;
-    border: 1.5px solid var(--teal-700);
-    background: var(--white);
-    color: var(--teal-800);
-    font-family: inherit;
-    font-size: 0.9rem;
-    font-weight: 700;
-    padding: 9px 20px;
-    border-radius: var(--radius-sm);
-    cursor: pointer;
-    transition: all 0.16s ease;
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 40px;
-  }
-
-  .single-btn:hover {
-    background: var(--teal-50);
-  }
-
-  .single-btn.checked {
-    background: var(--emerald-500);
-    border-color: var(--emerald-500);
-    color: var(--white);
-    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.28);
-  }
-
-  /* Counter Control */
-  .counter-wrap {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    width: 100%;
-    max-width: 520px;
-  }
-
-  .counter-bar-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .counter-bar-bg {
-    flex: 1;
-    height: 12px;
-    background: var(--slate-200);
-    border-radius: var(--radius-full);
-    overflow: hidden;
-  }
-
-  .counter-bar-fill {
-    height: 100%;
-    background: linear-gradient(90deg, #0ea5e9, var(--emerald-500));
-    border-radius: var(--radius-full);
-    transition: width 0.25s ease;
-  }
-
-  .counter-text {
-    font-size: 0.88rem;
-    font-weight: 700;
-    color: var(--teal-800);
-    min-width: 115px;
-    text-align: right;
-  }
-
-  .counter-btns {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  /* Inline Note */
-  .note-input {
-    width: 100%;
-    max-width: 600px;
-    padding: 8px 12px;
-    border: 1px solid var(--slate-300);
-    border-radius: var(--radius-sm);
-    font-family: inherit;
-    font-size: 0.86rem;
-    color: var(--slate-800);
-    background: var(--slate-50);
-    transition: border-color 0.15s ease, background 0.15s ease;
-  }
-
-  .note-input:focus {
-    outline: none;
-    border-color: var(--teal-700);
-    background: var(--white);
-  }
-
-  /* Floating Rest Timer */
-  .timer-widget {
-    position: fixed;
-    bottom: 18px;
-    right: 18px;
-    background: var(--teal-900);
-    color: var(--white);
-    border-radius: var(--radius-lg);
-    padding: 10px 14px;
-    box-shadow: var(--shadow-lg);
-    z-index: 50;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.16);
-  }
-
-  .timer-display {
-    font-size: 1.2rem;
-    font-weight: 800;
-    font-variant-numeric: tabular-nums;
-    min-width: 56px;
-    text-align: center;
-    color: #5eead4;
-  }
-
-  .timer-btn {
-    appearance: none;
-    border: none;
-    background: rgba(255, 255, 255, 0.16);
-    color: var(--white);
-    font-family: inherit;
-    font-size: 0.8rem;
-    font-weight: 700;
-    padding: 6px 10px;
-    border-radius: 6px;
-    cursor: pointer;
-    transition: background 0.15s ease;
-  }
-
-  .timer-btn:hover {
-    background: rgba(255, 255, 255, 0.28);
-  }
-
-  .timer-btn.active-run {
-    background: var(--amber-500);
-    color: var(--slate-900);
-  }
-
-  /* Tab 2: Cumulative & Heatmap */
-  .section-title {
-    font-size: 1.08rem;
-    font-weight: 800;
-    color: var(--teal-900);
-    margin-bottom: 14px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .asset-grid {
+  .bonus-form-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 12px;
-  }
-
-  @media (max-width: 900px) {
-    .asset-grid { grid-template-columns: repeat(2, 1fr); }
-  }
-
-  @media (max-width: 480px) {
-    .asset-grid { grid-template-columns: 1fr; }
-  }
-
-  .asset-card {
-    background: var(--slate-50);
-    border: 1px solid var(--slate-200);
-    border-radius: var(--radius-md);
-    padding: 14px 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  .asset-label {
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--slate-500);
-  }
-
-  .asset-value {
-    font-size: 1.45rem;
-    font-weight: 800;
-    color: var(--teal-900);
-  }
-
-  .asset-sub {
-    font-size: 0.76rem;
-    color: var(--slate-500);
-  }
-
-  /* Heatmap */
-  .heatmap-grid {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: 160px 1fr auto;
     gap: 8px;
-    max-width: 560px;
+    margin-bottom: 10px;
   }
-
-  .heat-cell {
-    aspect-ratio: 1 / 1;
-    border-radius: 8px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-size: 0.74rem;
-    font-weight: 700;
-    cursor: pointer;
-    border: 2px solid transparent;
-    transition: transform 0.14s ease, box-shadow 0.14s ease;
-    position: relative;
-  }
-
-  .heat-cell:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-md);
-  }
-
-  .heat-0 { background: var(--slate-200); color: var(--slate-500); }
-  .heat-1 { background: #99f6e4; color: var(--teal-900); }
-  .heat-2 { background: #34d399; color: #064e3b; }
-  .heat-3 { background: #059669; color: var(--white); }
-  .heat-4 { background: #10b981; color: var(--white); border-color: #f59e0b; box-shadow: 0 0 0 1px #f59e0b; }
-
-  .heat-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 14px;
-    font-size: 0.78rem;
-    color: var(--slate-600);
-  }
-
-  .legend-item {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .legend-dot {
-    width: 14px;
-    height: 14px;
-    border-radius: 4px;
-    display: inline-block;
-  }
-
-  /* Balance Bars */
-  .balance-list {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-
-  .balance-row {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-
-  .balance-name {
-    width: 82px;
-    font-size: 0.88rem;
-    font-weight: 700;
-    color: var(--slate-700);
-    flex-shrink: 0;
-  }
-
-  .balance-track {
-    flex: 1;
-    height: 14px;
-    background: var(--slate-200);
-    border-radius: var(--radius-full);
-    overflow: hidden;
-  }
-
-  .balance-fill {
-    height: 100%;
-    border-radius: var(--radius-full);
-    transition: width 0.35s ease;
-  }
-
-  .balance-pct {
-    width: 54px;
-    text-align: right;
-    font-size: 0.86rem;
-    font-weight: 700;
-    color: var(--slate-700);
-  }
-
-  .insight-box {
-    margin-top: 14px;
-    padding: 12px 14px;
-    border-radius: var(--radius-md);
-    background: var(--teal-50);
-    border: 1px solid var(--teal-100);
-    font-size: 0.86rem;
-    color: var(--teal-900);
-  }
-
-  /* Tab 3: Task Manager & Data */
-  .mgr-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.88rem;
-  }
-
-  .mgr-table th, .mgr-table td {
-    padding: 10px 12px;
-    text-align: left;
-    border-bottom: 1px solid var(--slate-200);
-  }
-
-  .mgr-table th {
-    background: var(--slate-50);
-    color: var(--slate-600);
-    font-weight: 700;
-    font-size: 0.8rem;
-  }
-
-  .mgr-actions {
-    display: flex;
-    gap: 4px;
-    flex-wrap: wrap;
-  }
-
-  .template-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    padding: 12px 14px;
-    background: var(--amber-50);
-    border: 1px solid #fde68a;
-    border-radius: var(--radius-md);
-    margin-bottom: 16px;
-  }
-
-  .data-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 14px;
-  }
-
-  @media (max-width: 640px) {
-    .data-grid { grid-template-columns: 1fr; }
-  }
-
-  .data-box {
-    background: var(--slate-50);
-    border: 1px solid var(--slate-200);
-    border-radius: var(--radius-md);
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  /* Modal & Toast */
-  .modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(15, 23, 42, 0.52);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    z-index: 100;
-  }
-
-  .modal-backdrop.open {
-    display: flex;
-  }
-
-  .modal-card {
-    background: var(--white);
-    border-radius: var(--radius-lg);
-    width: 100%;
-    max-width: 520px;
-    max-height: 90vh;
-    overflow-y: auto;
-    box-shadow: var(--shadow-lg);
-    padding: 22px;
-  }
-
-  .modal-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 16px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid var(--slate-200);
-  }
-
-  .form-group {
-    margin-bottom: 14px;
-  }
-
-  .form-label {
-    display: block;
-    font-size: 0.84rem;
-    font-weight: 700;
-    color: var(--slate-700);
-    margin-bottom: 5px;
-  }
+  @media (max-width: 720px) { .bonus-form-grid { grid-template-columns: 1fr; } }
 
   .form-control {
-    width: 100%;
-    padding: 9px 12px;
-    border: 1px solid var(--slate-300);
-    border-radius: var(--radius-sm);
-    font-family: inherit;
-    font-size: 0.9rem;
-    color: var(--slate-900);
-    background: var(--white);
-  }
-
-  .form-control:focus {
+    width: 100%; padding: 9px 11px;
+    border: 1px solid var(--slate-300); border-radius: var(--radius-sm);
+    font-family: inherit; font-size: 0.88rem; color: var(--slate-900); background: var(--white);
     outline: none;
-    border-color: var(--teal-700);
+  }
+  .form-control:focus { border-color: var(--teal-700); }
+
+  .pts-picker-row {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px;
+  }
+  .pts-chip {
+    appearance: none; border: 1.5px solid #fcd34d; background: var(--white);
+    color: var(--gold-600); font-family: inherit; font-size: 0.8rem; font-weight: 700;
+    padding: 5px 11px; border-radius: var(--radius-full); cursor: pointer; transition: all 0.15s;
+  }
+  .pts-chip.active { background: var(--gold-500); border-color: var(--gold-500); color: var(--white); }
+
+  .bonus-list { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
+  .bonus-item {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--white); border: 1px solid #fde68a; border-radius: var(--radius-sm);
+    padding: 9px 12px;
+  }
+  .bonus-item-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .bonus-cat-tag { font-size: 0.74rem; font-weight: 700; background: var(--gold-100); color: var(--gold-600); padding: 2px 8px; border-radius: var(--radius-full); }
+  .bonus-pts-pill { font-size: 0.8rem; font-weight: 800; background: var(--emerald-100); color: var(--emerald-600); padding: 2px 9px; border-radius: var(--radius-full); }
+
+  /* Floating +X Animation */
+  .float-pop {
+    position: fixed;
+    left: 50%; top: 38%;
+    transform: translate(-50%, 0);
+    background: linear-gradient(135deg, var(--gold-400), var(--emerald-500));
+    color: var(--white);
+    font-size: 1.25rem; font-weight: 900;
+    padding: 10px 22px; border-radius: var(--radius-full);
+    box-shadow: var(--shadow-lg);
+    z-index: 200; pointer-events: none;
+    animation: floatUpPop 1.35s ease forwards;
+  }
+  @keyframes floatUpPop {
+    0% { opacity: 0; transform: translate(-50%, 16px) scale(0.85); }
+    20% { opacity: 1; transform: translate(-50%, 0) scale(1.06); }
+    80% { opacity: 1; transform: translate(-50%, -26px) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -44px) scale(0.95); }
   }
 
-  .form-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
+  /* ==================== FILTERS & CORE TASKS ==================== */
+  .filter-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .pill-group { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pill {
+    appearance: none; border: 1px solid var(--slate-300); background: var(--white); color: var(--slate-600);
+    font-family: inherit; font-size: 0.82rem; font-weight: 700;
+    padding: 6px 13px; border-radius: var(--radius-full); cursor: pointer; transition: all 0.15s;
+  }
+  .pill:hover { border-color: var(--teal-700); color: var(--teal-800); }
+  .pill.active { background: var(--teal-800); border-color: var(--teal-800); color: var(--white); }
+  .pill.gold-active { background: var(--gold-500); border-color: var(--gold-500); color: var(--white); }
+
+  .cat-group {
+    background: var(--white); border-radius: var(--radius-lg); border: 1px solid var(--slate-200);
+    box-shadow: var(--shadow-sm); margin-bottom: 14px; overflow: hidden;
+  }
+  .cat-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; background: var(--slate-50); border-bottom: 1px solid var(--slate-200);
+  }
+  .cat-badge { font-size: 0.82rem; font-weight: 800; padding: 4px 12px; border-radius: var(--radius-full); }
+  .cat-score { font-size: 0.86rem; font-weight: 800; color: var(--teal-800); }
+
+  .task-item {
+    padding: 14px 16px; border-bottom: 1px solid var(--slate-100);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .task-item:last-child { border-bottom: none; }
+  .task-item.done-row { background: #f6fdfb; }
+  .task-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .task-info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .status-tag { font-size: 0.72rem; font-weight: 800; padding: 2px 9px; border-radius: var(--radius-full); }
+  .status-done { background: var(--emerald-100); color: var(--emerald-600); }
+  .status-partial { background: var(--gold-100); color: var(--gold-600); }
+  .status-todo { background: var(--slate-200); color: var(--slate-600); }
+  .task-name { font-size: 0.96rem; font-weight: 700; color: var(--slate-900); }
+
+  .task-points { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 700; }
+  .weight-badge { background: var(--slate-100); color: var(--slate-600); padding: 2px 8px; border-radius: 6px; }
+  .earned-badge { background: var(--slate-100); color: var(--slate-400); padding: 2px 8px; border-radius: 6px; }
+  .earned-badge.has-pts { background: var(--emerald-100); color: var(--emerald-600); }
+
+  .task-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+  .chip-btn {
+    appearance: none; border: 1.5px solid var(--slate-300); background: var(--white); color: var(--slate-700);
+    font-family: inherit; font-size: 0.84rem; font-weight: 700;
+    padding: 6px 13px; border-radius: var(--radius-sm); cursor: pointer; min-height: 36px; transition: all 0.14s;
+  }
+  .chip-btn:hover { border-color: var(--teal-700); background: var(--teal-50); }
+  .chip-btn.checked { background: var(--emerald-500); border-color: var(--emerald-500); color: var(--white); }
+
+  .single-btn {
+    appearance: none; border: 1.5px solid var(--teal-700); background: var(--white); color: var(--teal-800);
+    font-family: inherit; font-size: 0.88rem; font-weight: 800;
+    padding: 8px 18px; border-radius: var(--radius-sm); cursor: pointer; min-height: 38px;
+  }
+  .single-btn.checked { background: var(--emerald-500); border-color: var(--emerald-500); color: var(--white); }
+
+  .counter-wrap { display: flex; flex-direction: column; gap: 7px; width: 100%; max-width: 520px; }
+  .counter-bar-row { display: flex; align-items: center; gap: 10px; }
+  .counter-bar-bg { flex: 1; height: 11px; background: var(--slate-200); border-radius: var(--radius-full); overflow: hidden; }
+  .counter-bar-fill { height: 100%; background: linear-gradient(90deg, #0ea5e9, var(--emerald-500)); transition: width 0.25s; }
+  .counter-text { font-size: 0.85rem; font-weight: 800; color: var(--teal-800); min-width: 110px; text-align: right; }
+
+  .dual-notes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 620px; }
+  @media (max-width: 560px) { .dual-notes { grid-template-columns: 1fr; } }
+  .note-input {
+    width: 100%; max-width: 620px; padding: 7px 11px;
+    border: 1px solid var(--slate-300); border-radius: var(--radius-sm);
+    font-family: inherit; font-size: 0.84rem; background: var(--slate-50); outline: none;
+  }
+  .note-input:focus { border-color: var(--teal-700); background: var(--white); }
+
+  /* ==================== TAB 2: STREAK GAME & ASSETS ==================== */
+  .section-title { font-size: 1.06rem; font-weight: 800; color: var(--teal-900); margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+
+  .milestone-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+  .milestone-card {
+    border-radius: var(--radius-md);
+    border: 1.5px solid var(--slate-200);
+    background: var(--slate-50);
+    padding: 15px;
+    display: flex; flex-direction: column; gap: 9px;
+    position: relative;
+  }
+  .milestone-card.unlocked {
+    background: linear-gradient(135deg, #fffdf5, #fef3c7);
+    border-color: var(--gold-400);
+    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.16);
+  }
+  .ms-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .ms-badge { font-size: 1.8rem; line-height: 1; }
+  .ms-status { font-size: 0.74rem; font-weight: 800; padding: 3px 9px; border-radius: var(--radius-full); background: var(--slate-200); color: var(--slate-600); }
+  .milestone-card.unlocked .ms-status { background: var(--gold-500); color: var(--white); }
+  .ms-title { font-size: 1rem; font-weight: 800; color: var(--teal-950); }
+  .ms-exp { font-size: 0.78rem; font-weight: 800; color: var(--gold-600); }
+  .ms-copy { font-size: 0.82rem; color: var(--slate-600); }
+  .ms-bar-bg { width: 100%; height: 8px; background: var(--slate-200); border-radius: var(--radius-full); overflow: hidden; }
+  .ms-bar-fill { height: 100%; background: linear-gradient(90deg, var(--gold-400), var(--emerald-500)); transition: width 0.35s; }
+  .ms-reward-input {
+    width: 100%; padding: 7px 10px; border: 1px solid var(--slate-300); border-radius: 6px;
+    font-family: inherit; font-size: 0.8rem; background: var(--white);
+  }
+
+  .asset-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  @media (max-width: 900px) { .asset-grid { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 480px) { .asset-grid { grid-template-columns: 1fr; } }
+  .asset-card { background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: var(--radius-md); padding: 13px 14px; }
+  .asset-label { font-size: 0.78rem; font-weight: 700; color: var(--slate-500); }
+  .asset-val { font-size: 1.35rem; font-weight: 900; color: var(--teal-900); margin-top: 2px; }
+  .asset-sub { font-size: 0.74rem; color: var(--slate-500); }
+
+  .heatmap-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px; max-width: 540px; }
+  .heat-cell {
+    aspect-ratio: 1/1; border-radius: 8px; border: 2px solid transparent;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-size: 0.72rem; font-weight: 800; cursor: pointer; transition: transform 0.14s;
+  }
+  .heat-cell:hover { transform: translateY(-2px); }
+  .heat-0 { background: var(--slate-200); color: var(--slate-500); }
+  .heat-1 { background: #99f6e4; color: var(--teal-950); }
+  .heat-2 { background: #34d399; color: #064e3b; }
+  .heat-3 { background: #059669; color: var(--white); }
+  .heat-4 { background: #10b981; color: var(--white); border-color: #f59e0b; }
+
+  .balance-list { display: flex; flex-direction: column; gap: 10px; }
+  .balance-row { display: flex; align-items: center; gap: 10px; }
+  .balance-name { width: 80px; font-size: 0.84rem; font-weight: 700; color: var(--slate-700); flex-shrink: 0; }
+  .balance-track { flex: 1; height: 12px; background: var(--slate-200); border-radius: var(--radius-full); overflow: hidden; }
+  .balance-fill { height: 100%; border-radius: var(--radius-full); transition: width 0.35s; }
+  .balance-pct { width: 48px; text-align: right; font-size: 0.84rem; font-weight: 800; color: var(--slate-700); }
+
+  /* ==================== TAB 3: CLOUD & SETTINGS ==================== */
+  .settings-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  @media (max-width: 768px) { .settings-grid { grid-template-columns: 1fr; } }
+  .setting-box {
+    background: var(--slate-50); border: 1px solid var(--slate-200);
+    border-radius: var(--radius-md); padding: 15px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .mgr-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+  .mgr-table th, .mgr-table td { padding: 9px 10px; text-align: left; border-bottom: 1px solid var(--slate-200); }
+  .mgr-table th { background: var(--slate-50); color: var(--slate-600); font-size: 0.78rem; }
+
+  /* ==================== FLOATING TIMER ==================== */
+  .timer-widget {
+    position: fixed; bottom: 16px; right: 16px;
+    background: var(--teal-950); color: var(--white);
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    border-radius: var(--radius-lg); padding: 9px 13px;
+    box-shadow: var(--shadow-lg); z-index: 50;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+  }
+  .timer-display { font-size: 1.15rem; font-weight: 900; font-variant-numeric: tabular-nums; color: #5eead4; min-width: 52px; text-align: center; }
+  .timer-btn {
+    appearance: none; border: none; background: rgba(255,255,255,0.16); color: var(--white);
+    font-family: inherit; font-size: 0.78rem; font-weight: 700;
+    padding: 5px 9px; border-radius: 6px; cursor: pointer;
+  }
+  .timer-btn.running { background: var(--gold-400); color: var(--teal-950); }
+
+  /* ==================== MODALS & CELEBRATION ==================== */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.58);
+    display: none; align-items: center; justify-content: center; padding: 16px; z-index: 100;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    background: var(--white); border-radius: var(--radius-lg);
+    width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+    padding: 20px; box-shadow: var(--shadow-lg); position: relative; z-index: 102;
+  }
+  .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--slate-200); }
+
+  #celebrationCanvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 101;
+  }
+  .celebrate-card {
+    background: linear-gradient(160deg, #052e32 0%, #0d5c63 100%);
+    color: var(--white);
+    border: 2px solid var(--gold-300);
+    text-align: center;
+    padding: 28px 22px;
+  }
+  .celebrate-icon { font-size: 4rem; line-height: 1.1; margin-bottom: 10px; animation: bounceIn 0.6s ease; }
+  @keyframes bounceIn {
+    0% { transform: scale(0.3); opacity: 0; }
+    60% { transform: scale(1.15); opacity: 1; }
+    100% { transform: scale(1); }
+  }
+  .celebrate-reward-box {
+    background: rgba(255,255,255,0.12);
+    border: 1px dashed var(--gold-300);
+    border-radius: var(--radius-md);
+    padding: 12px; margin: 14px 0;
+    font-size: 0.9rem; color: #fef3c7;
   }
 
   .toast {
-    position: fixed;
-    top: 84px;
-    left: 50%;
-    transform: translateX(-50%) translateY(-16px);
-    background: var(--teal-900);
-    color: var(--white);
-    padding: 11px 20px;
-    border-radius: var(--radius-full);
-    font-size: 0.9rem;
-    font-weight: 700;
-    box-shadow: var(--shadow-lg);
-    opacity: 0;
-    pointer-events: none;
-    transition: all 0.25s ease;
-    z-index: 120;
-    text-align: center;
-    max-width: 90vw;
+    position: fixed; top: 80px; left: 50%; transform: translateX(-50%) translateY(-16px);
+    background: var(--teal-950); color: var(--white);
+    padding: 10px 20px; border-radius: var(--radius-full);
+    font-size: 0.88rem; font-weight: 700; box-shadow: var(--shadow-lg);
+    opacity: 0; pointer-events: none; transition: all 0.24s; z-index: 250; text-align: center;
   }
-
-  .toast.show {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-  }
-
-  .toast.celebrate {
-    background: linear-gradient(135deg, #059669, #0d5c63);
-    border: 2px solid #fbbf24;
-  }
-
-  .empty-state {
-    text-align: center;
-    padding: 36px 20px;
-    color: var(--slate-500);
-    font-size: 0.94rem;
-  }
-
-  .table-scroll {
-    overflow-x: auto;
-  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.gold { background: linear-gradient(135deg, var(--gold-500), var(--teal-800)); border: 1.5px solid var(--gold-300); }
 </style>
 </head>
 <body>
 
-<!-- Embedded Data Container for Standalone HTML Export -->
+<!-- Embedded App State & Firebase Config for Standalone HTML Export -->
 <script id="embedded-app-data" type="application/json">null</script>
+<script id="embedded-firebase-config" type="application/json">null</script>
 
-<!-- Header -->
+<!-- PIN Lock Screen -->
+<div class="pin-overlay" id="pinOverlay">
+  <div class="pin-card">
+    <div style="font-size:2.4rem; margin-bottom:8px;">🔒</div>
+    <h2>個人隱私密碼鎖</h2>
+    <p>此儀表板已開啟隱私保護，請輸入您的個人密碼</p>
+    <input type="password" id="pinUnlockInput" class="pin-input" maxlength="8" placeholder="••••" inputmode="numeric">
+    <div class="pin-error" id="pinUnlockError"></div>
+    <button class="btn btn-primary" id="pinUnlockBtn" style="width:100%;">解鎖進入儀表板</button>
+  </div>
+</div>
+
+<!-- Header & RPG HUD -->
 <header class="app-header">
   <div class="header-inner">
     <div class="header-top">
       <div class="brand">
-        <div class="brand-icon" aria-hidden="true">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
-            <path d="M2 17l10 5 10-5"></path>
-            <path d="M2 12l10 5 10-5"></path>
-          </svg>
-        </div>
+        <div class="brand-badge">⚔️</div>
         <div>
-          <h1>人生與管理・每日執行儀表板</h1>
-          <p>告別錯位表格・看見每日完成度與人生累積資產</p>
+          <h1>人生與管理・每日執行 RPG 儀表板</h1>
+          <p>18 項核心任務 × 自主額外加分 × 連勝里程碑 × 雲端跨裝置同步</p>
         </div>
       </div>
-      <div class="header-status">
-        <span class="save-badge" id="saveStatusBadge">
-          <span class="save-dot"></span>
-          <span id="saveStatusText">已自動存檔於本機</span>
-        </span>
+      <button class="sync-pill" id="headerSyncPill" title="點擊前往雲端同步設定">
+        <span class="sync-dot local" id="syncDot"></span>
+        <span id="syncStatusText">本機安全存檔中</span>
+      </button>
+    </div>
+
+    <!-- Hero RPG HUD -->
+    <div class="rpg-hud">
+      <div class="hud-player">
+        <div class="hud-title-row">
+          <span class="lv-badge" id="hudLvBadge">LV.1</span>
+          <span class="player-rank" id="hudRankTitle">初心自律者</span>
+          <span class="exp-meta" id="hudExpMeta">0 / 500 EXP</span>
+        </div>
+        <div class="hud-exp-track"><div class="hud-exp-fill" id="hudExpFill" style="width:0%;"></div></div>
+      </div>
+      <div class="hud-stats">
+        <span class="hud-stat-chip">🔥 連勝 <strong id="hudStreak">0</strong> 天</span>
+        <span class="hud-stat-chip">🏆 最高 <strong id="hudBestStreak">0</strong> 天</span>
+        <span class="hud-stat-chip">🎖️ 勳章 <strong id="hudBadges">0 / 5</strong></span>
       </div>
     </div>
+
     <nav class="nav-tabs" role="tablist">
-      <button class="tab-btn active" data-tab="today" role="tab">📋 今日執行看板</button>
-      <button class="tab-btn" data-tab="insights" role="tab">🏆 累積度與人生資產</button>
-      <button class="tab-btn" data-tab="manage" role="tab">⚙️ 任務與資料管理</button>
+      <button class="tab-btn active" data-tab="today">📋 今日執行看板</button>
+      <button class="tab-btn" data-tab="game">🏆 連勝遊戲館＆人生累積資產</button>
+      <button class="tab-btn" data-tab="settings">⚙️ 雲端同步與任務管理</button>
     </nav>
   </div>
 </header>
@@ -1234,74 +680,107 @@
   <!-- ==================== TAB 1: TODAY ==================== -->
   <section id="tab-today" class="tab-panel active">
     <div class="card">
-      <!-- Date Navigator -->
       <div class="date-bar">
         <div class="date-nav">
-          <button class="btn btn-sm" id="prevDayBtn">◀ 前一天</button>
+          <button class="btn btn-sm" id="prevDayBtn">◀ 昨天</button>
           <div class="date-input-wrap">
             <input type="date" id="datePicker" aria-label="選擇日期">
-            <span class="weekday-tag" id="weekdayLabel">週六</span>
+            <span class="weekday-tag" id="weekdayLabel">週三</span>
           </div>
           <button class="btn btn-sm" id="nextDayBtn">後一天 ▶</button>
           <button class="btn btn-sm btn-primary" id="todayBtn">回到今天</button>
         </div>
         <div id="screenshotSyncWrap">
-          <button class="btn btn-sm btn-amber" id="importScreenshotBtn" title="一鍵套用您原本表格截圖中已勾選的項目">
-            ✨ 帶入截圖目前進度 (43分)
-          </button>
+          <button class="btn btn-sm btn-amber-soft" id="importScreenshotBtn">✨ 帶入截圖目前進度 (43分)</button>
         </div>
       </div>
 
-      <!-- Hero Dashboard -->
-      <div class="hero-grid">
+      <div class="score-hero">
         <div class="ring-box">
           <div class="ring-wrap">
-            <svg width="176" height="176" viewBox="0 0 176 176">
-              <circle cx="88" cy="88" r="74" fill="none" stroke="#e2e8f0" stroke-width="14"></circle>
-              <circle id="progressRing" cx="88" cy="88" r="74" fill="none" stroke="#10b981" stroke-width="14" stroke-linecap="round"
-                stroke-dasharray="464.96" stroke-dashoffset="464.96" transform="rotate(-90 88 88)"
+            <svg width="168" height="168" viewBox="0 0 168 168">
+              <circle cx="84" cy="84" r="70" fill="none" stroke="#e2e8f0" stroke-width="13"></circle>
+              <circle id="progressRing" cx="84" cy="84" r="70" fill="none" stroke="#10b981" stroke-width="13" stroke-linecap="round"
+                stroke-dasharray="439.82" stroke-dashoffset="439.82" transform="rotate(-90 84 84)"
                 style="transition: stroke-dashoffset 0.4s ease, stroke 0.3s ease;"></circle>
             </svg>
             <div class="ring-center">
-              <div class="ring-score" id="ringScore">0</div>
-              <div class="ring-sub" id="ringTotal">/ 100 分</div>
+              <div class="ring-score" id="ringTotalPower">0</div>
+              <div class="ring-sub">今日總戰力</div>
               <div class="ring-pct" id="ringPct">0%</div>
             </div>
           </div>
         </div>
 
-        <div class="hero-right">
-          <div class="mode-switch-row">
-            <span class="mode-label">計分模式：</span>
-            <div class="segmented" id="scoringModeToggle">
-              <button class="seg-btn active" data-mode="strict">原表計分（整項達標給分）</button>
-              <button class="seg-btn" data-mode="partial">鼓勵計分（按比例即時給分）</button>
+        <div>
+          <div class="power-formula">
+            <div class="formula-box">
+              <div class="formula-label">📋 基礎核心任務分</div>
+              <div class="formula-val" id="valBaseScore">0</div>
+              <div class="formula-sub" id="subBaseWeight">滿分 100 分</div>
+            </div>
+            <div class="formula-box bonus-box">
+              <div class="formula-label">⚡ 額外任務加分</div>
+              <div class="formula-val" id="valBonusScore">+0</div>
+              <div class="formula-sub" id="subBonusCount">今日 0 項戰功</div>
+            </div>
+            <div class="formula-box total-box">
+              <div class="formula-label">🔥 連勝達標判定</div>
+              <div class="formula-val" id="valStreakStatus">差 60 分</div>
+              <div class="formula-sub" id="subThresholdText">門檻 ≥ 60 分即延續連勝</div>
             </div>
           </div>
 
-          <div class="kpi-row">
-            <div class="kpi-card">
-              <span class="kpi-title">🔥 連續達標天數</span>
-              <span class="kpi-val" id="kpiStreak">0 天</span>
-              <span class="kpi-sub" id="kpiStreakSub">達標門檻：60 分</span>
-            </div>
-            <div class="kpi-card">
-              <span class="kpi-title">✅ 今日已完成項數</span>
-              <span class="kpi-val" id="kpiDoneCount">0 / 18 項</span>
-              <span class="kpi-sub" id="kpiPartialCount">進行中：0 項</span>
-            </div>
-            <div class="kpi-card">
-              <span class="kpi-title">🎖️ 人生累積等級</span>
-              <span class="kpi-val" id="kpiLevel">LV.1 啟動期</span>
-              <div class="xp-bar-bg"><div class="xp-bar-fill" id="kpiXpBar" style="width: 0%;"></div></div>
-              <span class="kpi-sub" id="kpiXpSub">累計 0 XP</span>
+          <div class="mode-row">
+            <span style="font-size:0.8rem; font-weight:700; color:var(--slate-700);">計分模式：</span>
+            <div class="segmented" id="scoringModeToggle">
+              <button class="seg-btn active" data-mode="strict">原表計分（全勾才得分）</button>
+              <button class="seg-btn" data-mode="partial">鼓勵計分（按比例即時給分）</button>
             </div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Filter & Executive Busy-Day Bar -->
+    <!-- Extra Completed Tasks & Auto Bonus Card -->
+    <div class="bonus-card">
+      <div class="bonus-header">
+        <div class="bonus-title">⚡ 額外完成任務・自主加分區（突破 100 分上限！）</div>
+        <span style="font-size:0.78rem; font-weight:700; color:var(--gold-600);">每 1 分 ＝ +10 RPG EXP</span>
+      </div>
+
+      <div class="quick-fill-row">
+        <button class="quick-fill-btn" data-cat="🏢 公司管理" data-title="解決廠務／公司急件" data-pts="10">🏢 解決廠務／公司急件 +10</button>
+        <button class="quick-fill-btn" data-cat="💼 業務突破" data-title="額外客戶跟進／報價" data-pts="5">💼 額外客戶跟進／報價 +5</button>
+        <button class="quick-fill-btn" data-cat="🏠 生活整理" data-title="額外清理環境／斷捨離" data-pts="5">🧹 額外清理環境／斷捨離 +5</button>
+        <button class="quick-fill-btn" data-cat="💪 健康自律" data-title="額外學習／閱讀 30 分鐘" data-pts="5">📖 額外學習／閱讀 30 分鐘 +5</button>
+      </div>
+
+      <div class="bonus-form-grid">
+        <select id="bonusCatSelect" class="form-control">
+          <option value="🏢 公司管理">🏢 公司管理</option>
+          <option value="💼 業務突破">💼 業務突破</option>
+          <option value="💪 健康自律">💪 健康自律</option>
+          <option value="🏠 生活整理">🏠 生活整理</option>
+          <option value="⭐ 其他戰功">⭐ 其他戰功</option>
+        </select>
+        <input type="text" id="bonusTitleInput" class="form-control" placeholder="輸入您剛完成的額外任務（例：完成廠務協調、多談成一張單...）">
+        <button class="btn btn-gold" id="addBonusBtn">＋ 記錄並加分</button>
+      </div>
+
+      <div class="pts-picker-row">
+        <span style="font-size:0.78rem; font-weight:700; color:var(--slate-600);">加分額度：</span>
+        <button class="pts-chip" data-pts="3">小確幸 +3分</button>
+        <button class="pts-chip active" data-pts="5">一般任務 +5分</button>
+        <button class="pts-chip" data-pts="10">重要突破 +10分</button>
+        <button class="pts-chip" data-pts="20">大魔王任務 +20分</button>
+        <input type="number" id="bonusCustomPts" class="form-control" style="width:92px; padding:5px 8px; font-size:0.82rem;" min="1" max="100" value="5" title="自訂分數">
+      </div>
+
+      <div class="bonus-list" id="bonusList"></div>
+    </div>
+
+    <!-- Filter Bar -->
     <div class="filter-bar">
       <div class="pill-group" id="categoryFilterBar"></div>
       <div class="pill-group">
@@ -1310,89 +789,99 @@
       </div>
     </div>
 
-    <!-- Grouped Tasks Container -->
+    <!-- 18 Core Tasks -->
     <div id="tasksContainer"></div>
   </section>
 
-  <!-- ==================== TAB 2: INSIGHTS ==================== -->
-  <section id="tab-insights" class="tab-panel">
+  <!-- ==================== TAB 2: STREAK GAME & ASSETS ==================== -->
+  <section id="tab-game" class="tab-panel">
+    <div class="card">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
+        <div class="section-title" style="margin-bottom:0;">🎖️ 連續完成五大里程碑（10 / 50 / 100 / 200 / 365 天）</div>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; background:var(--teal-50); padding:6px 12px; border-radius:var(--radius-sm); border:1px solid var(--teal-100);">
+          <span style="font-size:0.8rem; font-weight:700; color:var(--teal-900);">舊表起算校正：先前已連續</span>
+          <input type="number" id="streakOffsetInput" class="form-control" style="width:74px; padding:4px 8px; font-size:0.84rem;" min="0" max="1000" value="0">
+          <span style="font-size:0.8rem; font-weight:700; color:var(--teal-900);">天</span>
+          <button class="btn btn-sm btn-primary" id="saveOffsetBtn">套用接續</button>
+        </div>
+      </div>
+      <div class="milestone-grid" id="milestoneGrid"></div>
+    </div>
+
     <div class="card">
       <div class="section-title">🏆 人生累積資產（全期間真實累計）</div>
       <div class="asset-grid" id="assetGrid"></div>
     </div>
 
     <div class="card">
-      <div class="section-title">📅 近 35 天完成度熱力圖（點擊日期可快速切換檢視）</div>
+      <div class="section-title">📅 近 35 天完成度熱力圖（點擊日期可切換補登）</div>
       <div class="heatmap-grid" id="heatmapGrid"></div>
-      <div class="heat-legend">
-        <span class="legend-item"><span class="legend-dot heat-0"></span> 0 分</span>
-        <span class="legend-item"><span class="legend-dot heat-1"></span> 1~59 分</span>
-        <span class="legend-item"><span class="legend-dot heat-2"></span> 60~79 分（達標）</span>
-        <span class="legend-item"><span class="legend-dot heat-3"></span> 80~99 分（優秀）</span>
-        <span class="legend-item"><span class="legend-dot heat-4"></span> 100 分（滿分）</span>
-      </div>
     </div>
 
     <div class="card">
-      <div class="section-title">📊 各領域平均完成度分析</div>
+      <div class="section-title">📊 各領域平均完成度平衡圖</div>
       <div class="balance-list" id="balanceList"></div>
-      <div class="insight-box" id="balanceInsight">開始記錄後，系統將自動為您分析最強優勢領域與需要關注的項目。</div>
     </div>
   </section>
 
-  <!-- ==================== TAB 3: MANAGE ==================== -->
-  <section id="tab-manage" class="tab-panel">
+  <!-- ==================== TAB 3: CLOUD SYNC & SETTINGS ==================== -->
+  <section id="tab-settings" class="tab-panel">
     <div class="card">
-      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:14px;">
-        <div>
-          <div class="section-title" style="margin-bottom:2px;">⚙️ 每日任務清單管理</div>
-          <div style="font-size:0.86rem; color:var(--slate-600);" id="totalWeightLabel">目前總比重：100 分</div>
+      <div class="section-title">☁️ 固定存在網路＆跨裝置雲端同步中心</div>
+      <div class="settings-grid">
+        <!-- Firebase Cloud Binding -->
+        <div class="setting-box">
+          <div style="font-weight:800; color:var(--teal-900);">1. 綁定個人 Firebase 雲端資料庫（永久跨裝置即時同步）</div>
+          <p style="font-size:0.8rem; color:var(--slate-600);">
+            直接貼上您既有的 <code>firebaseConfig</code>（純 JSON 或 <code>const firebaseConfig = {...};</code> 皆可自動解析）。系統將獨立存放於 <code>daily_life_rpg_v1 / main</code>，絕不影響您原本的庫存或產品資料。
+          </p>
+          <textarea id="firebaseConfigInput" class="form-control" rows="4" placeholder='貼上您的 firebaseConfig，例如：{ "apiKey": "...", "projectId": "..." }'></textarea>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button class="btn btn-sm btn-primary" id="testFirebaseBtn">🔗 測試連線並合併上傳本機資料</button>
+            <button class="btn btn-sm btn-gold" id="downloadBoundHtmlBtn">📦 下載已綁定雲端的網頁檔 (.html)</button>
+          </div>
+          <div id="firebaseMsg" style="font-size:0.8rem; font-weight:700; color:var(--teal-800);"></div>
         </div>
-        <button class="btn btn-primary" id="openAddTaskBtn">＋ 新增任務</button>
-      </div>
 
-      <div class="template-row">
-        <span style="font-size:0.84rem; font-weight:700; color:var(--amber-600);">🏢 公司管理快速範本：</span>
-        <button class="btn btn-sm" id="addExecTpl1Btn">＋ 核心任務進度確認 (比重 6)</button>
-        <button class="btn btn-sm" id="addExecTpl2Btn">＋ 降庫存／廠務關鍵檢核 (比重 6)</button>
-      </div>
-
-      <div class="table-scroll">
-        <table class="mgr-table">
-          <thead>
-            <tr>
-              <th>序</th>
-              <th>類別</th>
-              <th>任務名稱</th>
-              <th>類型與細項</th>
-              <th>比重</th>
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody id="mgrTaskList"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="section-title">💾 目標設定與資料備份</div>
-      <div class="data-grid">
-        <div class="data-box">
-          <div style="font-weight:700; color:var(--slate-800);">🔥 連續達標門檻設定</div>
-          <p style="font-size:0.82rem; color:var(--slate-500);">每日得分達到此門檻即計入「連續達標天數」。</p>
-          <div style="display:flex; align-items:center; gap:8px;">
-            <input type="number" id="passThresholdInput" class="form-control" style="max-width:110px;" min="10" max="200" value="60">
-            <span style="font-weight:700; font-size:0.88rem;">分</span>
-            <button class="btn btn-primary btn-sm" id="saveThresholdBtn">儲存門檻</button>
+        <!-- PIN Lock & Streak Threshold -->
+        <div class="setting-box">
+          <div style="font-weight:800; color:var(--teal-900);">2. 個人隱私密碼鎖（上傳公開網址必備）＆連勝門檻</div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span style="font-size:0.82rem; font-weight:700;">連勝達標門檻：</span>
+            <select id="thresholdSelect" class="form-control" style="width:140px; padding:6px 10px;">
+              <option value="40">40 分（超忙保底）</option>
+              <option value="50">50 分（忙碌保底）</option>
+              <option value="60">60 分（標準達標）</option>
+              <option value="80">80 分（高標挑戰）</option>
+            </select>
+            <button class="btn btn-sm btn-primary" id="saveThresholdBtn">儲存</button>
+          </div>
+          <hr style="border:none; border-top:1px solid var(--slate-200);">
+          <div style="font-size:0.82rem; font-weight:700; color:var(--slate-700);">🔒 個人隱私密碼鎖（目前狀態：<span id="pinStatusLabel">已關閉</span>）</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <input type="password" id="newPinInput" class="form-control" style="max-width:160px;" maxlength="8" placeholder="設定 4~8 碼密碼">
+            <button class="btn btn-sm btn-primary" id="enablePinBtn">開啟／更新密碼鎖</button>
+            <button class="btn btn-sm btn-danger" id="disablePinBtn">關閉密碼鎖</button>
           </div>
         </div>
 
-        <div class="data-box">
-          <div style="font-weight:700; color:var(--slate-800);">📊 報表與跨裝置同步</div>
-          <p style="font-size:0.82rem; color:var(--slate-500);">所有匯出檔案皆含 UTF-8 BOM，Windows / Excel 開啟絕不亂碼。</p>
-          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        <!-- 3s LINE Sync Code -->
+        <div class="setting-box">
+          <div style="font-weight:800; color:var(--teal-900);">3. 💬 3 秒 LINE 同步代碼（免設定跨電腦／手機秒傳）</div>
+          <p style="font-size:0.8rem; color:var(--slate-600);">點「複製同步代碼」傳到自己的 LINE，在另一台裝置貼上即可瞬間同步全部進度。</p>
+          <textarea id="lineSyncCodeArea" class="form-control" rows="2" placeholder="貼上從另一台裝置複製的同步代碼..."></textarea>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-sm btn-emerald" id="copyLineCodeBtn">📋 一鍵複製完整同步代碼</button>
+            <button class="btn btn-sm btn-primary" id="applyLineCodeBtn">📥 貼上並還原資料</button>
+          </div>
+        </div>
+
+        <!-- CSV / JSON Export -->
+        <div class="setting-box">
+          <div style="font-weight:800; color:var(--teal-900);">4. 📊 Excel 報表與完整備份（強制 UTF-8 BOM 防亂碼）</div>
+          <p style="font-size:0.8rem; color:var(--slate-600);">隨時匯出 Excel 每日戰力報表，或下載 JSON 完整備份檔留底。</p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button class="btn btn-sm btn-emerald" id="exportCsvBtn">📥 匯出 Excel 報表 (.csv)</button>
-            <button class="btn btn-sm btn-primary" id="exportHtmlBtn">📦 下載含資料的獨立網頁 (.html)</button>
             <button class="btn btn-sm" id="exportJsonBtn">💾 匯出備份 (.json)</button>
             <label class="btn btn-sm" style="cursor:pointer;">
               📂 匯入還原 (.json)
@@ -1401,96 +890,82 @@
           </div>
         </div>
       </div>
+    </div>
 
-      <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--slate-200); display:flex; justify-content:flex-end;">
-        <button class="btn btn-danger btn-sm" id="resetDefaultTasksBtn">🔄 恢復預設 18 項任務</button>
+    <!-- Custom Core Tasks Manager -->
+    <div class="card">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+        <div>
+          <div class="section-title" style="margin-bottom:2px;">📝 自訂核心任務管理</div>
+          <div style="font-size:0.82rem; color:var(--slate-600);" id="totalWeightLabel">目前共 18 項核心任務｜總比重：100 分</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-sm btn-primary" id="openAddTaskBtn">＋ 新增核心任務</button>
+          <button class="btn btn-sm btn-danger" id="resetDefaultTasksBtn">🔄 恢復預設 18 項</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="mgr-table">
+          <thead>
+            <tr><th>序</th><th>類別</th><th>任務名稱</th><th>控制類型</th><th>比重</th><th>操作</th></tr>
+          </thead>
+          <tbody id="mgrTaskList"></tbody>
+        </table>
       </div>
     </div>
   </section>
 </main>
 
 <!-- Floating 60s Rest Timer -->
-<div class="timer-widget" id="timerWidget">
-  <span style="font-size:0.82rem; font-weight:700;">⏱️ 組間休息</span>
+<div class="timer-widget">
+  <span style="font-size:0.8rem; font-weight:700;">⏱️ 組間休息</span>
   <span class="timer-display" id="timerDisplay">01:00</span>
   <button class="timer-btn" id="timerStartBtn">開始 60s</button>
   <button class="timer-btn" id="timerResetBtn">重設</button>
+  <button class="timer-btn" id="timerSoundBtn" title="切換提示音">🔊</button>
 </div>
 
 <!-- Task Add/Edit Modal -->
 <div class="modal-backdrop" id="taskModal">
   <div class="modal-card">
     <div class="modal-header">
-      <h3 id="taskModalTitle" style="font-size:1.05rem; color:var(--teal-900);">新增每日任務</h3>
+      <h3 id="taskModalTitle" style="font-size:1.05rem; color:var(--teal-900);">新增核心任務</h3>
       <button class="btn btn-sm" id="closeTaskModalBtn">✕</button>
     </div>
     <form id="taskForm">
       <input type="hidden" id="editTaskId">
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label" for="taskCatInput">類別</label>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px;">
+        <div>
+          <label style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px;">類別</label>
           <select id="taskCatInput" class="form-control">
-            <option value="手錶">手錶</option>
-            <option value="APP">APP</option>
-            <option value="健康">健康</option>
-            <option value="肌力">肌力</option>
-            <option value="自律">自律</option>
-            <option value="業務">業務</option>
+            <option value="手錶">手錶</option><option value="APP">APP</option><option value="健康">健康</option>
+            <option value="肌力">肌力</option><option value="自律">自律</option><option value="業務">業務</option>
             <option value="公司管理">公司管理</option>
           </select>
         </div>
-        <div class="form-group">
-          <label class="form-label" for="taskWeightInput">比重分數 (1~20)</label>
+        <div>
+          <label style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px;">比重分數</label>
           <input type="number" id="taskWeightInput" class="form-control" min="1" max="20" value="5" required>
         </div>
       </div>
-
-      <div class="form-group">
-        <label class="form-label" for="taskTitleInput">任務名稱</label>
-        <input type="text" id="taskTitleInput" class="form-control" placeholder="例如：核心專案進度確認" required>
+      <div style="margin-bottom:12px;">
+        <label style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px;">任務名稱</label>
+        <input type="text" id="taskTitleInput" class="form-control" required>
       </div>
-
-      <div class="form-group">
-        <label class="form-label" for="taskTypeInput">執行控制類型</label>
+      <div style="margin-bottom:12px;">
+        <label style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px;">互動類型</label>
         <select id="taskTypeInput" class="form-control">
-          <option value="single">單次勾選（完成 / 未完成）</option>
-          <option value="chips">多標籤勾選（裝置、時段、件數）</option>
+          <option value="single">單次完成按鈕</option>
+          <option value="chips">多標籤切換（裝置／時段／件數）</option>
           <option value="sets">肌力組數（附 60 秒計時器）</option>
-          <option value="counter">數值累計（如喝水 cc）</option>
+          <option value="counter">數值進度條（如喝水 cc）</option>
         </select>
       </div>
-
-      <div class="form-group" id="chipsFieldWrap" style="display:none;">
-        <label class="form-label" for="taskSubItemsInput">細項標籤（以逗號分隔）</label>
-        <input type="text" id="taskSubItemsInput" class="form-control" placeholder="例如：13, 15, 小平 或 早, 中, 晚">
+      <div id="chipsFieldWrap" style="margin-bottom:12px; display:none;">
+        <label style="display:block; font-size:0.8rem; font-weight:700; margin-bottom:4px;">細項標籤（以逗號分隔）</label>
+        <input type="text" id="taskSubItemsInput" class="form-control" placeholder="例如：13, 15, 小平">
       </div>
-
-      <div class="form-group" id="setsFieldWrap" style="display:none;">
-        <label class="form-label" for="taskRepsInput">每組下數</label>
-        <input type="number" id="taskRepsInput" class="form-control" min="1" value="20">
-      </div>
-
-      <div class="form-row" id="counterFieldWrap" style="display:none;">
-        <div class="form-group">
-          <label class="form-label" for="taskTargetInput">目標數值</label>
-          <input type="number" id="taskTargetInput" class="form-control" min="1" value="2500">
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="taskStepInput">每次增減單位</label>
-          <input type="number" id="taskStepInput" class="form-control" min="1" value="250">
-        </div>
-        <div class="form-group">
-          <label class="form-label" for="taskUnitInput">顯示單位</label>
-          <input type="text" id="taskUnitInput" class="form-control" value="cc">
-        </div>
-      </div>
-
-      <div class="form-group" style="display:flex; align-items:center; gap:8px;">
-        <input type="checkbox" id="taskHasNoteInput" style="width:18px; height:18px;">
-        <label for="taskHasNoteInput" style="font-size:0.88rem; font-weight:600; cursor:pointer;">開啟每日備註輸入欄（記錄單字、斷捨離項目等）</label>
-      </div>
-
-      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:18px;">
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px;">
         <button type="button" class="btn" id="cancelTaskModalBtn">取消</button>
         <button type="submit" class="btn btn-primary">儲存任務</button>
       </div>
@@ -1498,13 +973,11 @@
   </div>
 </div>
 
-<!-- Confirm Modal (No native confirm/alert) -->
+<!-- Confirm Modal -->
 <div class="modal-backdrop" id="confirmModal">
   <div class="modal-card" style="max-width:400px;">
-    <div class="modal-header">
-      <h3 id="confirmTitle" style="font-size:1.02rem; color:var(--teal-900);">確認操作</h3>
-    </div>
-    <p id="confirmMessage" style="font-size:0.9rem; color:var(--slate-700); margin-bottom:18px;"></p>
+    <div class="modal-header"><h3 id="confirmTitle" style="font-size:1rem; color:var(--teal-900);">確認操作</h3></div>
+    <p id="confirmMessage" style="font-size:0.88rem; color:var(--slate-700); margin-bottom:16px;"></p>
     <div style="display:flex; justify-content:flex-end; gap:8px;">
       <button class="btn" id="confirmCancelBtn">取消</button>
       <button class="btn btn-primary" id="confirmOkBtn">確定</button>
@@ -1512,14 +985,31 @@
   </div>
 </div>
 
-<!-- Toast Notification -->
+<!-- Fullscreen Celebration Modal & Canvas -->
+<canvas id="celebrationCanvas" style="display:none;"></canvas>
+<div class="modal-backdrop" id="celebrationModal">
+  <div class="modal-card celebrate-card">
+    <div class="celebrate-icon" id="celIcon">👑</div>
+    <div style="font-size:0.85rem; font-weight:800; color:#fbbf24; letter-spacing:0.08em;">MILESTONE UNLOCKED</div>
+    <h2 id="celTitle" style="font-size:1.5rem; margin:6px 0;">連續 10 天・破冰啟動者</h2>
+    <div id="celExp" style="display:inline-block; background:rgba(251,191,36,0.22); color:#fde68a; padding:3px 12px; border-radius:999px; font-weight:800; font-size:0.86rem; margin-bottom:12px;">+200 RPG EXP</div>
+    <p id="celMessage" style="font-size:0.92rem; line-height:1.65; color:rgba(255,255,255,0.92);"></p>
+    <div class="celebrate-reward-box">
+      <div style="font-size:0.78rem; opacity:0.85; margin-bottom:3px;">🎁 您的專屬達標犒賞：</div>
+      <div id="celReward" style="font-size:1.05rem; font-weight:800;">吃一頓犒賞自己的好料！</div>
+    </div>
+    <button class="btn btn-gold" id="closeCelebrateBtn" style="width:100%; font-size:0.98rem;">收下榮耀，繼續前進！</button>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
 (function() {
   'use strict';
 
-  const STORAGE_KEY = 'yantai_life_exec_dashboard_v1';
+  const STORAGE_KEY = 'yantai_daily_life_rpg_v1';
+  const FB_CFG_KEY = 'yantai_daily_life_rpg_fb_cfg_v1';
 
   const CATEGORY_META = {
     '手錶': { icon: '⌚', bg: '#e0f2fe', color: '#0369a1', bar: '#0284c7' },
@@ -1531,109 +1021,194 @@
     '公司管理': { icon: '🏢', bg: '#fee2e2', color: '#b91c1c', bar: '#ef4444' }
   };
 
+  const MILESTONES = [
+    { days: 10, icon: '🔥', title: '破冰啟動者', exp: 200, defaultReward: '吃一頓犒賞自己的好料！', msg: '萬事起頭難，您已經撐過最容易放棄的前 10 天！在管理公司之餘依然守住節奏，這份自律正在悄悄改變您的人生軌跡。' },
+    { days: 50, icon: '⚡', title: '鋼鐵節奏師', exp: 1000, defaultReward: '買一件質感好物或安排半日放鬆', msg: '連續 50 天！這已經不是一時的衝動，而是刻進骨子裡的習慣。您證明了自己能同時駕馭事業與個人成長！' },
+    { days: 100, icon: '🥇', title: '百日傳奇領袖', exp: 2500, defaultReward: '買一雙好鞋或升級裝備', msg: '百日達陣！99% 的人都倒在中途，而您用 100 天的累積堆疊出肉眼可見的複利。今天的您，已經遠超 100 天前的自己！' },
+    { days: 200, icon: '💎', title: '雙百破局大師', exp: 5000, defaultReward: '安排一趟兩天一夜高質感小旅行', msg: '連續 200 天的鋼鐵意志！無論公司再忙、突發狀況再多，您始終沒有斷線，這份定力就是最強的領導者底氣！' },
+    { days: 365, icon: '👑', title: '年度滿貫・人生掌舵王', exp: 10000, defaultReward: '安排一趟夢寐以求的出國旅遊！', msg: '一整年 365 天不間斷的傳奇！您不只管理了一間公司，更完美掌舵了自己的人生。請為自己致上最高敬意，好好享受這份榮耀！' }
+  ];
+
+  const RPG_LEVELS = [
+    { lv: 1, title: '初心自律者', minExp: 0 },
+    { lv: 2, title: '穩健執行者', minExp: 500 },
+    { lv: 3, title: '節奏掌控師', minExp: 1500 },
+    { lv: 4, title: '鋼鐵管理者', minExp: 3500 },
+    { lv: 5, title: '破局領袖', minExp: 7000 },
+    { lv: 6, title: '傳奇人生掌舵王', minExp: 15000 }
+  ];
+
   function getDefaultTasks() {
     return [
-      { id: 't1', category: '手錶', title: '重開機(手錶、手機)', type: 'chips', subItems: ['13', '15'], weight: 4, metricType: 'none', hasNote: false },
-      { id: 't2', category: '手錶', title: '手錶充電(80%以上)', type: 'chips', subItems: ['13', '15'], weight: 4, metricType: 'none', hasNote: false },
-      { id: 't3', category: 'APP', title: '小豬', type: 'chips', subItems: ['13', '15', '小平', '大平', '新平板'], weight: 5, metricType: 'none', hasNote: false },
-      { id: 't4', category: 'APP', title: 'H 2整', type: 'chips', subItems: ['13', '15'], weight: 5, metricType: 'none', hasNote: false },
-      { id: 't5', category: 'APP', title: 'SW', type: 'chips', subItems: ['13', '15'], weight: 4, metricType: 'none', hasNote: false },
-      { id: 't6', category: 'APP', title: '奇摩', type: 'chips', subItems: ['13', '15'], weight: 4, metricType: 'none', hasNote: false },
-      { id: 't7', category: 'APP', title: 'AH', type: 'chips', subItems: ['13', '15', '小平'], weight: 4, metricType: 'none', hasNote: false },
-      { id: 't8', category: '健康', title: '7500步', type: 'single', weight: 8, metricType: 'steps', metricValue: 7500, hasNote: false },
-      { id: 't9', category: '健康', title: '慢跑距離 每日55min', type: 'single', weight: 8, metricType: 'jog_min', metricValue: 55, hasNote: false },
-      { id: 't10', category: '健康', title: '喝水計畫 2500C', type: 'counter', target: 2500, step: 250, unit: 'cc', weight: 5, metricType: 'water_cc', hasNote: false },
-      { id: 't11', category: '健康', title: '吃藥 整套', type: 'chips', subItems: ['早', '中', '晚'], weight: 5, metricType: 'none', hasNote: false },
-      { id: 't12', category: '肌力', title: '腿部內夾訓練器 20下一組 共5組', type: 'sets', subItems: ['第1組', '第2組', '第3組', '第4組', '第5組'], repsPerSet: 20, restSec: 60, weight: 7, metricType: 'strength_reps', hasNote: false },
-      { id: 't13', category: '肌力', title: '俯臥撐 20*5組 休息60秒', type: 'sets', subItems: ['第1組', '第2組', '第3組', '第4組', '第5組'], repsPerSet: 20, restSec: 60, weight: 7, metricType: 'strength_reps', hasNote: false },
-      { id: 't14', category: '肌力', title: '每天左右跨步訓練各20下', type: 'sets', subItems: ['第1組', '第2組', '第3組', '第4組', '第5組'], repsPerSet: 20, restSec: 60, weight: 7, metricType: 'strength_reps', hasNote: false },
-      { id: 't15', category: '自律', title: '整理五樣 (斷捨離)', type: 'chips', subItems: ['第1樣', '第2樣', '第3樣', '第4樣', '第5樣'], hasNote: true, defaultNote: '垃圾25袋、產品', notePlaceholder: '記錄今天斷捨離的項目（如：垃圾、產品）...', weight: 5, metricType: 'declutter' },
-      { id: 't16', category: '業務', title: '業務報價5件', type: 'chips', subItems: ['第1件', '第2件', '第3件', '第4件', '第5件'], weight: 6, metricType: 'quotes', hasNote: false },
-      { id: 't17', category: '業務', title: '英文單字4字', type: 'chips', subItems: ['字1', '字2', '字3', '字4'], hasNote: true, notePlaceholder: '隨手記下今天背的 4 個英文單字...', weight: 6, metricType: 'vocab' },
-      { id: 't18', category: '業務', title: '方格子 更新', type: 'single', hasNote: true, notePlaceholder: '記錄今天的寫作主題或進度...', weight: 6, metricType: 'vocus' }
+      { id: 't1', category: '手錶', title: '重開機(手錶、手機)', type: 'chips', subItems: ['13', '15'], weight: 4, metricType: 'none' },
+      { id: 't2', category: '手錶', title: '手錶充電(80%以上)', type: 'chips', subItems: ['13', '15'], weight: 4, metricType: 'none' },
+      { id: 't3', category: 'APP', title: '小豬', type: 'chips', subItems: ['13', '15', '小平', '大平', '新平板'], weight: 5, metricType: 'none' },
+      { id: 't4', category: 'APP', title: 'H 2整', type: 'chips', subItems: ['13', '15'], weight: 5, metricType: 'none' },
+      { id: 't5', category: 'APP', title: 'SW', type: 'chips', subItems: ['13', '15'], weight: 4, metricType: 'none' },
+      { id: 't6', category: 'APP', title: '奇摩', type: 'chips', subItems: ['13', '15'], weight: 4, metricType: 'none' },
+      { id: 't7', category: 'APP', title: 'AH', type: 'chips', subItems: ['13', '15', '小平'], weight: 4, metricType: 'none' },
+      { id: 't8', category: '健康', title: '7500步', type: 'single', weight: 8, metricType: 'steps', metricValue: 7500 },
+      { id: 't9', category: '健康', title: '慢跑距離 每日55min', type: 'single', weight: 8, metricType: 'jog_min', metricValue: 55 },
+      { id: 't10', category: '健康', title: '喝水計畫 2500C', type: 'counter', target: 2500, step: 250, unit: 'cc', weight: 5, metricType: 'water_cc' },
+      { id: 't11', category: '健康', title: '吃藥 整套', type: 'chips', subItems: ['早', '中', '晚'], weight: 5, metricType: 'none' },
+      { id: 't12', category: '肌力', title: '腿部內夾訓練器 20下一組 共5組', type: 'sets', subItems: ['第1組', '第2組', '第3組', '第4組', '第5組'], repsPerSet: 20, restSec: 60, weight: 7, metricType: 'strength_reps' },
+      { id: 't13', category: '肌力', title: '俯臥撐 20*5組 休息60秒', type: 'sets', subItems: ['第1組', '第2組', '第3組', '第4組', '第5組'], repsPerSet: 20, restSec: 60, weight: 7, metricType: 'strength_reps' },
+      { id: 't14', category: '肌力', title: '每天左右跨步訓練各20下', type: 'sets', subItems: ['第1組', '第2組', '第3組', '第4組', '第5組'], repsPerSet: 20, restSec: 60, weight: 7, metricType: 'strength_reps' },
+      { id: 't15', category: '自律', title: '整理五樣 (斷捨離)', type: 'single', dualNotes: true, notePlaceholder1: '垃圾25袋', notePlaceholder2: '產品', weight: 5, metricType: 'declutter' },
+      { id: 't16', category: '業務', title: '業務報價5件', type: 'chips', subItems: ['第1件', '第2件', '第3件', '第4件', '第5件'], weight: 6, metricType: 'quotes' },
+      { id: 't17', category: '業務', title: '英文單字4字', type: 'single', hasNote: true, notePlaceholder: '記錄今天背的 4 個英文單字...', weight: 6, metricType: 'vocab' },
+      { id: 't18', category: '業務', title: '方格子 更新', type: 'single', weight: 6, metricType: 'vocus' }
     ];
   }
 
   function formatDate(d) {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   }
-
-  function parseDate(str) {
-    const parts = str.split('-').map(Number);
-    return new Date(parts[0], parts[1] - 1, parts[2]);
-  }
-
-  function getWeekdayZh(dateStr) {
-    const days = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
-    return days[parseDate(dateStr).getDay()];
-  }
+  function parseDate(s) { const p = s.split('-').map(Number); return new Date(p[0], p[1]-1, p[2]); }
+  function getWeekdayZh(s) { return ['週日','週一','週二','週三','週四','週五','週六'][parseDate(s).getDay()]; }
+  function escapeHtml(s) { return String(s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
 
   function loadState() {
-    let embedded = null;
+    let emb = null, loc = null;
     try {
       const el = document.getElementById('embedded-app-data');
-      if (el && el.textContent && el.textContent.trim() !== 'null') {
-        embedded = JSON.parse(el.textContent);
-      }
-    } catch (e) {}
-
-    let local = null;
+      if (el && el.textContent.trim() !== 'null') emb = JSON.parse(el.textContent);
+    } catch(e){}
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) local = JSON.parse(raw);
-    } catch (e) {}
-
-    let chosen = null;
-    if (embedded && local) {
-      chosen = (embedded.updatedAt || 0) > (local.updatedAt || 0) ? embedded : local;
-    } else {
-      chosen = local || embedded;
-    }
-
+      if (raw) loc = JSON.parse(raw);
+    } catch(e){}
+    let chosen = (emb && loc) ? ((emb.updatedAt||0) > (loc.updatedAt||0) ? emb : loc) : (loc || emb);
     if (!chosen || !Array.isArray(chosen.tasks)) {
-      return {
+      chosen = {
         updatedAt: Date.now(),
         tasks: getDefaultTasks(),
         logs: {},
-        settings: {
-          scoringMode: 'strict',
-          passThreshold: 60
-        }
+        bonusLogs: {},
+        rewards: {},
+        celebratedMilestones: [],
+        settings: { scoringMode: 'strict', passThreshold: 60, streakOffset: 0, pinCode: '' }
       };
     }
     if (!chosen.logs) chosen.logs = {};
-    if (!chosen.settings) chosen.settings = { scoringMode: 'strict', passThreshold: 60 };
+    if (!chosen.bonusLogs) chosen.bonusLogs = {};
+    if (!chosen.rewards) chosen.rewards = {};
+    if (!chosen.celebratedMilestones) chosen.celebratedMilestones = [];
+    if (!chosen.settings) chosen.settings = { scoringMode: 'strict', passThreshold: 60, streakOffset: 0, pinCode: '' };
     return chosen;
   }
 
+  function loadFirebaseConfig() {
+    try {
+      const el = document.getElementById('embedded-firebase-config');
+      if (el && el.textContent.trim() !== 'null') return JSON.parse(el.textContent);
+    } catch(e){}
+    try {
+      const raw = localStorage.getItem(FB_CFG_KEY);
+      if (raw) return JSON.parse(raw);
+    } catch(e){}
+    return null;
+  }
+
   let appState = loadState();
+  let fbConfig = loadFirebaseConfig();
+  let fbDb = null;
+  let fbDocRef = null;
+  let fbConnected = false;
+
   let currentDate = formatDate(new Date());
   let activeCategory = '全部';
   let filterTodoOnly = false;
   let filterBusyMode = false;
-  let lastCelebratedMilestone = {};
+  let selectedBonusPts = 5;
 
-  function saveState() {
-    appState.updatedAt = Date.now();
+  // ==================== CLOUD SYNC (FIREBASE OPTIONAL) ====================
+  function updateSyncBadge(status, text) {
+    const dot = document.getElementById('syncDot');
+    const txt = document.getElementById('syncStatusText');
+    dot.className = 'sync-dot' + (status === 'cloud' ? '' : (status === 'err' ? ' err' : ' local'));
+    txt.textContent = text;
+  }
+
+  async function initFirebase(cfg, isManualTest = false) {
+    if (!cfg || !cfg.apiKey || !cfg.projectId) {
+      updateSyncBadge('local', '本機安全存檔中（可點此綁定雲端）');
+      return false;
+    }
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
-      const now = new Date();
-      const hh = String(now.getHours()).padStart(2, '0');
-      const mm = String(now.getMinutes()).padStart(2, '0');
-      const ss = String(now.getSeconds()).padStart(2, '0');
-      document.getElementById('saveStatusText').textContent = `已自動存檔 (${hh}:${mm}:${ss})`;
-    } catch (e) {
-      document.getElementById('saveStatusText').textContent = '本機儲存受限';
+      updateSyncBadge('local', '雲端連線中...');
+      const [{ initializeApp, getApps }, { getFirestore, doc, getDoc, setDoc, onSnapshot }] = await Promise.all([
+        import('https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js'),
+        import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js')
+      ]);
+      const appName = 'daily_life_rpg_app_' + cfg.projectId;
+      const existing = getApps().find(a => a.name === appName);
+      const fbApp = existing || initializeApp(cfg, appName);
+      fbDb = getFirestore(fbApp);
+      fbDocRef = doc(fbDb, 'daily_life_rpg_v1', 'main');
+
+      const snap = await getDoc(fbDocRef);
+      if (snap.exists()) {
+        const cloudData = snap.data();
+        if ((cloudData.updatedAt || 0) > (appState.updatedAt || 0) && !isManualTest) {
+          appState = Object.assign(appState, cloudData);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+          renderAll();
+        } else {
+          // Merge logs & push
+          appState.logs = Object.assign({}, cloudData.logs || {}, appState.logs);
+          appState.bonusLogs = Object.assign({}, cloudData.bonusLogs || {}, appState.bonusLogs);
+          await setDoc(fbDocRef, appState, { merge: true });
+        }
+      } else {
+        await setDoc(fbDocRef, appState);
+      }
+
+      fbConnected = true;
+      updateSyncBadge('cloud', '🟢 雲端資料庫即時同步中');
+
+      onSnapshot(fbDocRef, (docSnap) => {
+        if (docSnap.exists()) {
+          const d = docSnap.data();
+          if ((d.updatedAt || 0) > (appState.updatedAt || 0)) {
+            appState = Object.assign(appState, d);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            renderAll();
+          }
+        }
+      }, () => {
+        fbConnected = false;
+        updateSyncBadge('local', '本機模式（雲端暫離線）');
+      });
+      return true;
+    } catch (err) {
+      fbConnected = false;
+      updateSyncBadge('local', '本機安全存檔中');
+      if (isManualTest) {
+        document.getElementById('firebaseMsg').textContent = '⚠️ 連線失敗，請確認 Config 格式或 Firestore 權限規則。';
+      }
+      return false;
     }
   }
 
-  function getDayLog(dateStr) {
-    if (!appState.logs[dateStr]) appState.logs[dateStr] = {};
-    return appState.logs[dateStr];
+  let cloudPushTimer = null;
+  function saveState() {
+    appState.updatedAt = Date.now();
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch(e){}
+    if (fbConnected && fbDocRef) {
+      clearTimeout(cloudPushTimer);
+      cloudPushTimer = setTimeout(async () => {
+        try {
+          const { setDoc } = await import('https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js');
+          await setDoc(fbDocRef, appState, { merge: true });
+        } catch(e){}
+      }, 450);
+    }
   }
+
+  // ==================== SCORING & RPG LOGIC ====================
+  function getDayLog(ds) { if (!appState.logs[ds]) appState.logs[ds] = {}; return appState.logs[ds]; }
+  function getDayBonus(ds) { if (!appState.bonusLogs[ds]) appState.bonusLogs[ds] = []; return appState.bonusLogs[ds]; }
 
   function getTaskProgress(task, entry) {
     if (!entry) return { ratio: 0, isDone: false, isPartial: false };
@@ -1644,210 +1219,278 @@
     if (task.type === 'chips' || task.type === 'sets') {
       const total = (task.subItems || []).length || 1;
       const checked = Array.isArray(entry.checked) ? entry.checked.length : 0;
-      const ratio = Math.min(1, checked / total);
-      return { ratio, isDone: checked >= total, isPartial: checked > 0 && checked < total };
+      return { ratio: Math.min(1, checked / total), isDone: checked >= total, isPartial: checked > 0 && checked < total };
     }
     if (task.type === 'counter') {
       const target = task.target || 2500;
       const val = Number(entry.value) || 0;
-      const ratio = Math.min(1, val / target);
-      return { ratio, isDone: val >= target, isPartial: val > 0 && val < target };
+      return { ratio: Math.min(1, val / target), isDone: val >= target, isPartial: val > 0 && val < target };
     }
     return { ratio: 0, isDone: false, isPartial: false };
   }
 
   function calcTaskScore(task, entry, mode) {
-    const prog = getTaskProgress(task, entry);
-    if (mode === 'partial') {
-      return Math.round(task.weight * prog.ratio * 10) / 10;
-    }
-    return prog.isDone ? task.weight : 0;
+    const p = getTaskProgress(task, entry);
+    return mode === 'partial' ? Math.round(task.weight * p.ratio * 10) / 10 : (p.isDone ? task.weight : 0);
   }
 
-  function calcDaySummary(dateStr, mode) {
-    const dayLog = appState.logs[dateStr] || {};
-    let score = 0;
-    let totalWeight = 0;
-    let doneCount = 0;
-    let partialCount = 0;
+  function calcDaySummary(ds) {
+    const mode = appState.settings.scoringMode || 'strict';
+    const dayLog = appState.logs[ds] || {};
+    let baseScore = 0, totalWeight = 0, doneCount = 0;
     appState.tasks.forEach(t => {
       totalWeight += Number(t.weight) || 0;
-      const entry = dayLog[t.id];
-      const prog = getTaskProgress(t, entry);
-      if (prog.isDone) doneCount++;
-      else if (prog.isPartial) partialCount++;
-      score += calcTaskScore(t, entry, mode);
+      const e = dayLog[t.id];
+      if (getTaskProgress(t, e).isDone) doneCount++;
+      baseScore += calcTaskScore(t, e, mode);
     });
-    score = Math.round(score * 10) / 10;
-    return { score, totalWeight, doneCount, partialCount, totalTasks: appState.tasks.length };
+    baseScore = Math.round(baseScore * 10) / 10;
+    const bonuses = appState.bonusLogs[ds] || [];
+    const bonusScore = bonuses.reduce((acc, b) => acc + (Number(b.pts) || 0), 0);
+    const totalPower = Math.round((baseScore + bonusScore) * 10) / 10;
+    return { baseScore, totalWeight, bonusScore, bonusCount: bonuses.length, totalPower, doneCount };
   }
 
-  function calcStreak() {
+  function calcStreaks() {
     const threshold = Number(appState.settings.passThreshold) || 60;
-    const mode = appState.settings.scoringMode || 'strict';
-    let streak = 0;
+    const offset = Number(appState.settings.streakOffset) || 0;
+    let cur = 0;
     const d = new Date();
     const todayStr = formatDate(d);
-    if (calcDaySummary(todayStr, mode).score >= threshold) {
-      streak++;
+    if (calcDaySummary(todayStr).totalPower >= threshold) {
+      cur++;
       d.setDate(d.getDate() - 1);
     } else {
       d.setDate(d.getDate() - 1);
     }
-    for (let i = 0; i < 365; i++) {
-      const ds = formatDate(d);
-      if (calcDaySummary(ds, mode).score >= threshold) {
-        streak++;
+    for (let i = 0; i < 400; i++) {
+      if (calcDaySummary(formatDate(d)).totalPower >= threshold) {
+        cur++;
         d.setDate(d.getDate() - 1);
-      } else {
+      } else break;
+    }
+    const effectiveCur = cur + offset;
+
+    // Best streak
+    const allDates = Array.from(new Set([...Object.keys(appState.logs), ...Object.keys(appState.bonusLogs)])).sort();
+    let best = effectiveCur, run = 0, prevDate = null;
+    allDates.forEach(ds => {
+      if (calcDaySummary(ds).totalPower >= threshold) {
+        if (prevDate) {
+          const diff = Math.round((parseDate(ds) - parseDate(prevDate)) / 86400000);
+          run = (diff === 1) ? run + 1 : 1;
+        } else run = 1;
+        prevDate = ds;
+        if (run + offset > best) best = run + offset;
+      } else { run = 0; prevDate = null; }
+    });
+    return { current: effectiveCur, best };
+  }
+
+  function calcRpgStats() {
+    const allDates = new Set([...Object.keys(appState.logs), ...Object.keys(appState.bonusLogs)]);
+    let scoreExp = 0;
+    allDates.forEach(ds => { scoreExp += calcDaySummary(ds).totalPower * 10; });
+    const streaks = calcStreaks();
+    let milestoneExp = 0, unlockedCount = 0;
+    MILESTONES.forEach(m => {
+      if (streaks.best >= m.days) { milestoneExp += m.exp; unlockedCount++; }
+    });
+    const totalExp = Math.round(scoreExp + milestoneExp);
+    let curLv = RPG_LEVELS[0], nextLv = RPG_LEVELS[1];
+    for (let i = 0; i < RPG_LEVELS.length; i++) {
+      if (totalExp >= RPG_LEVELS[i].minExp) {
+        curLv = RPG_LEVELS[i];
+        nextLv = RPG_LEVELS[i + 1] || null;
+      }
+    }
+    const pct = nextLv ? Math.min(100, Math.round(((totalExp - curLv.minExp) / (nextLv.minExp - curLv.minExp)) * 100)) : 100;
+    return { totalExp, curLv, nextLv, pct, streaks, unlockedCount };
+  }
+
+  function checkNewMilestones() {
+    const { current } = calcStreaks();
+    for (const m of MILESTONES) {
+      if (current >= m.days && !appState.celebratedMilestones.includes(m.days)) {
+        appState.celebratedMilestones.push(m.days);
+        saveState();
+        triggerCelebration(m);
         break;
       }
     }
-    return streak;
   }
 
-  function calcTotalXpAndLevel() {
-    const mode = appState.settings.scoringMode || 'strict';
-    let totalXp = 0;
-    Object.keys(appState.logs).forEach(ds => {
-      totalXp += calcDaySummary(ds, mode).score;
-    });
-    totalXp = Math.round(totalXp);
-    const levels = [
-      { min: 0, lv: 1, title: '啟動期' },
-      { min: 300, lv: 2, title: '節奏建立' },
-      { min: 800, lv: 3, title: '自律掌控' },
-      { min: 1500, lv: 4, title: '高效執行' },
-      { min: 2500, lv: 5, title: '企業舵手' },
-      { min: 4000, lv: 6, title: '長期主義者' },
-      { min: 6000, lv: 7, title: '人生大師' }
-    ];
-    let cur = levels[0];
-    let next = levels[1];
-    for (let i = 0; i < levels.length; i++) {
-      if (totalXp >= levels[i].min) {
-        cur = levels[i];
-        next = levels[i + 1] || null;
-      }
-    }
-    const pct = next ? Math.min(100, Math.round(((totalXp - cur.min) / (next.min - cur.min)) * 100)) : 100;
-    return { totalXp, lv: cur.lv, title: cur.title, pct, nextMin: next ? next.min : null };
-  }
-
-  // Toast helper
+  // ==================== UI HELPERS ====================
   let toastTimer = null;
-  function showToast(msg, isCelebrate = false) {
+  function showToast(msg, gold = false) {
     const el = document.getElementById('toast');
     el.textContent = msg;
-    el.className = 'toast show' + (isCelebrate ? ' celebrate' : '');
+    el.className = 'toast show' + (gold ? ' gold' : '');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => {
-      el.classList.remove('show');
-    }, 2800);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
   }
 
-  function checkMilestoneCelebration(score, totalWeight) {
-    if (totalWeight <= 0) return;
-    const prev = lastCelebratedMilestone[currentDate] || 0;
-    const pct = (score / totalWeight) * 100;
-    if (pct >= 100 && prev < 100) {
-      lastCelebratedMilestone[currentDate] = 100;
-      showToast('🎉 太強了！今日達成 100% 完美滿分！', true);
-    } else if (pct >= 80 && prev < 80) {
-      lastCelebratedMilestone[currentDate] = 80;
-      showToast('🌟 突破 80 分優秀門檻！保持這股節奏！', true);
-    } else if (score >= (appState.settings.passThreshold || 60) && prev < 60) {
-      lastCelebratedMilestone[currentDate] = 60;
-      showToast('🔥 恭喜達標！今日已成功守住連續紀錄！', true);
-    }
+  function showFloatPop(text) {
+    const div = document.createElement('div');
+    div.className = 'float-pop';
+    div.textContent = text;
+    document.body.appendChild(div);
+    setTimeout(() => div.remove(), 1400);
   }
 
-  // Confirm modal helper
-  let confirmCallback = null;
-  function openConfirm(title, message, onOk) {
+  let confirmCb = null;
+  function openConfirm(title, msg, cb) {
     document.getElementById('confirmTitle').textContent = title;
-    document.getElementById('confirmMessage').textContent = message;
-    confirmCallback = onOk;
+    document.getElementById('confirmMessage').textContent = msg;
+    confirmCb = cb;
     document.getElementById('confirmModal').classList.add('open');
   }
+  document.getElementById('confirmCancelBtn').addEventListener('click', () => { document.getElementById('confirmModal').classList.remove('open'); confirmCb = null; });
+  document.getElementById('confirmOkBtn').addEventListener('click', () => { document.getElementById('confirmModal').classList.remove('open'); if (confirmCb) confirmCb(); confirmCb = null; });
 
-  document.getElementById('confirmCancelBtn').addEventListener('click', () => {
-    document.getElementById('confirmModal').classList.remove('open');
-    confirmCallback = null;
-  });
-  document.getElementById('confirmOkBtn').addEventListener('click', () => {
-    document.getElementById('confirmModal').classList.remove('open');
-    if (confirmCallback) confirmCallback();
-    confirmCallback = null;
+  // ==================== CELEBRATION CANVAS ====================
+  let confettiAnim = null;
+  function triggerCelebration(m) {
+    document.getElementById('celIcon').textContent = m.icon;
+    document.getElementById('celTitle').textContent = `連續 ${m.days} 天・${m.title}`;
+    document.getElementById('celExp').textContent = `+${m.exp.toLocaleString()} RPG EXP`;
+    document.getElementById('celMessage').textContent = m.msg;
+    document.getElementById('celReward').textContent = appState.rewards[m.days] || m.defaultReward;
+    document.getElementById('celebrationModal').classList.add('open');
+
+    const canvas = document.getElementById('celebrationCanvas');
+    canvas.style.display = 'block';
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const ctx = canvas.getContext('2d');
+    const colors = ['#fbbf24', '#34d399', '#38bdf8', '#f472b6', '#ffffff', '#f59e0b'];
+    const particles = Array.from({ length: 130 }, () => ({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height - canvas.height,
+      w: Math.random() * 10 + 5,
+      h: Math.random() * 6 + 4,
+      vx: (Math.random() - 0.5) * 4,
+      vy: Math.random() * 4 + 2.5,
+      rot: Math.random() * 360,
+      vrot: (Math.random() - 0.5) * 10,
+      color: colors[Math.floor(Math.random() * colors.length)]
+    }));
+
+    cancelAnimationFrame(confettiAnim);
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach(p => {
+        p.x += p.vx; p.y += p.vy; p.rot += p.vrot;
+        if (p.y > canvas.height + 20) { p.y = -20; p.x = Math.random() * canvas.width; }
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot * Math.PI / 180);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w/2, -p.h/2, p.w, p.h);
+        ctx.restore();
+      });
+      confettiAnim = requestAnimationFrame(draw);
+    }
+    draw();
+  }
+
+  document.getElementById('closeCelebrateBtn').addEventListener('click', () => {
+    document.getElementById('celebrationModal').classList.remove('open');
+    document.getElementById('celebrationCanvas').style.display = 'none';
+    cancelAnimationFrame(confettiAnim);
   });
 
-  // ==================== RENDER TAB 1 ====================
+  // ==================== RENDER HUD ====================
+  function renderHud() {
+    const rpg = calcRpgStats();
+    document.getElementById('hudLvBadge').textContent = `LV.${rpg.curLv.lv}`;
+    document.getElementById('hudRankTitle').textContent = rpg.curLv.title;
+    document.getElementById('hudExpMeta').textContent = rpg.nextLv
+      ? `${rpg.totalExp.toLocaleString()} / ${rpg.nextLv.minExp.toLocaleString()} EXP`
+      : `${rpg.totalExp.toLocaleString()} EXP (滿級)`;
+    document.getElementById('hudExpFill').style.width = `${rpg.pct}%`;
+    document.getElementById('hudStreak').textContent = rpg.streaks.current;
+    document.getElementById('hudBestStreak').textContent = rpg.streaks.best;
+    document.getElementById('hudBadges').textContent = `${rpg.unlockedCount} / ${MILESTONES.length}`;
+  }
+
+  // ==================== RENDER TAB 1: TODAY ====================
   function renderTodayTab() {
+    renderHud();
     document.getElementById('datePicker').value = currentDate;
     document.getElementById('weekdayLabel').textContent = getWeekdayZh(currentDate);
 
-    const mode = appState.settings.scoringMode || 'strict';
-    const summary = calcDaySummary(currentDate, mode);
-    const pct = summary.totalWeight > 0 ? Math.min(100, Math.round((summary.score / summary.totalWeight) * 100)) : 0;
+    const sum = calcDaySummary(currentDate);
+    const threshold = Number(appState.settings.passThreshold) || 60;
+    const pct = sum.totalWeight > 0 ? Math.round((sum.totalPower / sum.totalWeight) * 100) : 0;
 
-    // Show/hide screenshot sync button if current day has 0 score
-    document.getElementById('screenshotSyncWrap').style.display = summary.score === 0 ? 'block' : 'none';
+    document.getElementById('screenshotSyncWrap').style.display = sum.baseScore === 0 ? 'block' : 'none';
 
-    // Ring
-    const circumference = 2 * Math.PI * 74;
-    const offset = circumference * (1 - pct / 100);
+    const circ = 2 * Math.PI * 70;
     const ring = document.getElementById('progressRing');
-    ring.style.strokeDashoffset = offset;
-    ring.style.stroke = pct >= 100 ? '#f59e0b' : (pct >= 60 ? '#10b981' : '#0f766e');
+    ring.style.strokeDashoffset = circ * (1 - Math.min(100, pct) / 100);
+    ring.style.stroke = pct >= 100 ? '#f59e0b' : (sum.totalPower >= threshold ? '#10b981' : '#0f766e');
 
-    document.getElementById('ringScore').textContent = summary.score;
-    document.getElementById('ringTotal').textContent = `/ ${summary.totalWeight} 分`;
+    document.getElementById('ringTotalPower').textContent = sum.totalPower;
     document.getElementById('ringPct').textContent = `${pct}%`;
 
-    // Mode buttons
-    document.querySelectorAll('#scoringModeToggle .seg-btn').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.mode === mode);
-    });
+    document.getElementById('valBaseScore').textContent = sum.baseScore;
+    document.getElementById('subBaseWeight').textContent = `基礎滿分 ${sum.totalWeight} 分`;
+    document.getElementById('valBonusScore').textContent = `+${sum.bonusScore}`;
+    document.getElementById('subBonusCount').textContent = `今日 ${sum.bonusCount} 項額外戰功`;
 
-    // KPIs
-    const streak = calcStreak();
-    document.getElementById('kpiStreak').textContent = `${streak} 天`;
-    document.getElementById('kpiStreakSub').textContent = `達標門檻：${appState.settings.passThreshold || 60} 分`;
-    document.getElementById('kpiDoneCount').textContent = `${summary.doneCount} / ${summary.totalTasks} 項`;
-    document.getElementById('kpiPartialCount').textContent = `進行中：${summary.partialCount} 項`;
+    const stEl = document.getElementById('valStreakStatus');
+    if (sum.totalPower >= threshold) {
+      stEl.textContent = '✅ 已達標';
+      stEl.style.color = '#059669';
+    } else {
+      stEl.textContent = `差 ${Math.ceil(threshold - sum.totalPower)} 分`;
+      stEl.style.color = '#b45309';
+    }
+    document.getElementById('subThresholdText').textContent = `門檻 ≥ ${threshold} 分即延續連勝`;
 
-    const xpInfo = calcTotalXpAndLevel();
-    document.getElementById('kpiLevel').textContent = `LV.${xpInfo.lv} ${xpInfo.title}`;
-    document.getElementById('kpiXpBar').style.width = `${xpInfo.pct}%`;
-    document.getElementById('kpiXpSub').textContent = xpInfo.nextMin
-      ? `累計 ${xpInfo.totalXp} XP（距下級還差 ${xpInfo.nextMin - xpInfo.totalXp}）`
-      : `累計 ${xpInfo.totalXp} XP（最高等級）`;
+    const mode = appState.settings.scoringMode || 'strict';
+    document.querySelectorAll('#scoringModeToggle .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.mode === mode));
 
-    // Category filter pills
-    const existingCats = [];
-    appState.tasks.forEach(t => {
-      if (!existingCats.includes(t.category)) existingCats.push(t.category);
-    });
-    if (activeCategory !== '全部' && !existingCats.includes(activeCategory)) activeCategory = '全部';
+    // Render Bonus List
+    const bonusList = document.getElementById('bonusList');
+    const bonuses = getDayBonus(currentDate);
+    if (bonuses.length === 0) {
+      bonusList.innerHTML = '<div style="font-size:0.8rem; color:var(--slate-500); text-align:center; padding:6px;">今天還沒有額外加分任務，隨時輸入您完成的大小戰功吧！</div>';
+    } else {
+      bonusList.innerHTML = bonuses.map((b, i) => `
+        <div class="bonus-item">
+          <div class="bonus-item-left">
+            <span class="bonus-cat-tag">${escapeHtml(b.category)}</span>
+            <strong style="font-size:0.9rem;">${escapeHtml(b.title)}</strong>
+            <span style="font-size:0.74rem; color:var(--slate-400);">${escapeHtml(b.time || '')}</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="bonus-pts-pill">+${b.pts} 分</span>
+            <button class="btn btn-sm btn-danger" data-del-bonus="${i}" style="min-height:28px; padding:2px 8px;">刪除</button>
+          </div>
+        </div>
+      `).join('');
+    }
 
+    // Category filter bar
+    const cats = [];
+    appState.tasks.forEach(t => { if (!cats.includes(t.category)) cats.push(t.category); });
+    if (activeCategory !== '全部' && !cats.includes(activeCategory)) activeCategory = '全部';
     const catBar = document.getElementById('categoryFilterBar');
     catBar.innerHTML = '';
-    ['全部', ...existingCats].forEach(cat => {
+    ['全部', ...cats].forEach(c => {
       const btn = document.createElement('button');
-      btn.className = 'pill' + (activeCategory === cat ? ' active' : '');
-      const meta = CATEGORY_META[cat];
-      btn.textContent = meta ? `${meta.icon} ${cat}` : cat;
-      btn.addEventListener('click', () => {
-        activeCategory = cat;
-        renderTodayTab();
-      });
+      btn.className = 'pill' + (activeCategory === c ? ' active' : '');
+      btn.textContent = CATEGORY_META[c] ? `${CATEGORY_META[c].icon} ${c}` : c;
+      btn.addEventListener('click', () => { activeCategory = c; renderTodayTab(); });
       catBar.appendChild(btn);
     });
 
     document.getElementById('toggleTodoOnlyBtn').classList.toggle('active', filterTodoOnly);
-    document.getElementById('toggleBusyModeBtn').classList.toggle('amber-active', filterBusyMode);
+    document.getElementById('toggleBusyModeBtn').classList.toggle('gold-active', filterBusyMode);
 
-    // Filter tasks
+    // Core tasks
     const dayLog = getDayLog(currentDate);
     const filtered = appState.tasks.filter(t => {
       if (activeCategory !== '全部' && t.category !== activeCategory) return false;
@@ -1858,13 +1501,11 @@
 
     const container = document.getElementById('tasksContainer');
     container.innerHTML = '';
-
     if (filtered.length === 0) {
-      container.innerHTML = '<div class="card empty-state">🎉 這個篩選條件下已經沒有未完成的任務囉！</div>';
+      container.innerHTML = '<div class="card" style="text-align:center; color:var(--slate-500); padding:32px;">🎉 此篩選條件下已無未完成任務！</div>';
       return;
     }
 
-    // Group by category preserving order
     const groups = new Map();
     filtered.forEach(t => {
       if (!groups.has(t.category)) groups.set(t.category, []);
@@ -1872,56 +1513,45 @@
     });
 
     groups.forEach((tasks, catName) => {
-      const meta = CATEGORY_META[catName] || { icon: '📌', bg: '#e2e8f0', color: '#334155', bar: '#64748b' };
-      let catEarned = 0;
-      let catTotal = 0;
-      tasks.forEach(t => {
-        catTotal += t.weight;
-        catEarned += calcTaskScore(t, dayLog[t.id], mode);
-      });
+      const meta = CATEGORY_META[catName] || { icon: '📌', bg: '#e2e8f0', color: '#334155' };
+      let catEarned = 0, catTotal = 0;
+      tasks.forEach(t => { catTotal += t.weight; catEarned += calcTaskScore(t, dayLog[t.id], mode); });
       catEarned = Math.round(catEarned * 10) / 10;
 
       const groupEl = document.createElement('div');
       groupEl.className = 'cat-group';
-
-      const headerEl = document.createElement('div');
-      headerEl.className = 'cat-header';
-      headerEl.innerHTML = `
-        <div class="cat-title-wrap">
+      groupEl.innerHTML = `
+        <div class="cat-header">
           <span class="cat-badge" style="background:${meta.bg}; color:${meta.color};">${meta.icon} ${catName}</span>
+          <span class="cat-score">${catEarned} / ${catTotal} 分</span>
         </div>
-        <span class="cat-score">${catEarned} / ${catTotal} 分</span>
       `;
-      groupEl.appendChild(headerEl);
 
       tasks.forEach(task => {
         const entry = dayLog[task.id] || {};
         const prog = getTaskProgress(task, entry);
         const earned = calcTaskScore(task, entry, mode);
 
-        const itemEl = document.createElement('div');
-        itemEl.className = 'task-item' + (prog.isDone ? ' done-row' : '');
+        const item = document.createElement('div');
+        item.className = 'task-item' + (prog.isDone ? ' done-row' : '');
+        const stCls = prog.isDone ? 'status-done' : (prog.isPartial ? 'status-partial' : 'status-todo');
+        const stTxt = prog.isDone ? '已完成' : (prog.isPartial ? '進行中' : '未完成');
 
-        const statusClass = prog.isDone ? 'status-done' : (prog.isPartial ? 'status-partial' : 'status-todo');
-        const statusText = prog.isDone ? '已完成' : (prog.isPartial ? '進行中' : '未完成');
-
-        const topEl = document.createElement('div');
-        topEl.className = 'task-top';
-        topEl.innerHTML = `
-          <div class="task-info">
-            <span class="status-tag ${statusClass}">${statusText}</span>
-            <span class="task-name">${escapeHtml(task.title)}</span>
-          </div>
-          <div class="task-points">
-            <span class="weight-badge">比重 ${task.weight}</span>
-            <span class="earned-badge ${earned > 0 ? 'has-pts' : ''}">+${earned} 分</span>
+        item.innerHTML = `
+          <div class="task-top">
+            <div class="task-info">
+              <span class="status-tag ${stCls}">${stTxt}</span>
+              <span class="task-name">${escapeHtml(task.title)}</span>
+            </div>
+            <div class="task-points">
+              <span class="weight-badge">比重 ${task.weight}</span>
+              <span class="earned-badge ${earned > 0 ? 'has-pts' : ''}">+${earned} 分</span>
+            </div>
           </div>
         `;
-        itemEl.appendChild(topEl);
 
-        // Controls
-        const ctrlEl = document.createElement('div');
-        ctrlEl.className = 'task-controls';
+        const ctrl = document.createElement('div');
+        ctrl.className = 'task-controls';
 
         if (task.type === 'single') {
           const btn = document.createElement('button');
@@ -1932,26 +1562,24 @@
             dayLog[task.id].done = !dayLog[task.id].done;
             onLogChanged();
           });
-          ctrlEl.appendChild(btn);
+          ctrl.appendChild(btn);
         } else if (task.type === 'chips' || task.type === 'sets') {
           const checkedList = Array.isArray(entry.checked) ? entry.checked : [];
-          (task.subItems || []).forEach(label => {
-            const isChecked = checkedList.includes(label);
+          (task.subItems || []).forEach(lbl => {
+            const isChk = checkedList.includes(lbl);
             const chip = document.createElement('button');
-            chip.className = 'chip-btn' + (isChecked ? ' checked' : '');
-            chip.textContent = (isChecked ? '✓ ' : '') + label;
+            chip.className = 'chip-btn' + (isChk ? ' checked' : '');
+            chip.textContent = (isChk ? '✓ ' : '') + lbl;
             chip.addEventListener('click', () => {
               if (!dayLog[task.id]) dayLog[task.id] = {};
               const arr = Array.isArray(dayLog[task.id].checked) ? [...dayLog[task.id].checked] : [];
-              const idx = arr.indexOf(label);
-              if (idx >= 0) arr.splice(idx, 1);
-              else arr.push(label);
+              const idx = arr.indexOf(lbl);
+              if (idx >= 0) arr.splice(idx, 1); else arr.push(lbl);
               dayLog[task.id].checked = arr;
               onLogChanged();
             });
-            ctrlEl.appendChild(chip);
+            ctrl.appendChild(chip);
           });
-
           const allBtn = document.createElement('button');
           allBtn.className = 'btn btn-sm';
           allBtn.textContent = prog.isDone ? '清除' : '全選';
@@ -1960,657 +1588,594 @@
             dayLog[task.id].checked = prog.isDone ? [] : [...(task.subItems || [])];
             onLogChanged();
           });
-          ctrlEl.appendChild(allBtn);
+          ctrl.appendChild(allBtn);
 
           if (task.type === 'sets') {
             const restBtn = document.createElement('button');
-            restBtn.className = 'btn btn-sm btn-amber';
-            restBtn.textContent = `⏱️ 休${task.restSec || 60}秒`;
-            restBtn.addEventListener('click', () => startRestTimer(task.restSec || 60));
-            ctrlEl.appendChild(restBtn);
+            restBtn.className = 'btn btn-sm btn-amber-soft';
+            restBtn.textContent = '⏱️ 休60秒';
+            restBtn.addEventListener('click', () => startRestTimer(60));
+            ctrl.appendChild(restBtn);
           }
         } else if (task.type === 'counter') {
           const val = Number(entry.value) || 0;
           const target = task.target || 2500;
-          const step = task.step || 250;
-          const unit = task.unit || 'cc';
           const barPct = Math.min(100, Math.round((val / target) * 100));
-
           const wrap = document.createElement('div');
           wrap.className = 'counter-wrap';
           wrap.innerHTML = `
             <div class="counter-bar-row">
               <div class="counter-bar-bg"><div class="counter-bar-fill" style="width:${barPct}%;"></div></div>
-              <span class="counter-text">${val} / ${target} ${escapeHtml(unit)}</span>
+              <span class="counter-text">${val} / ${target} cc</span>
             </div>
           `;
           const btns = document.createElement('div');
-          btns.className = 'counter-btns';
-
-          const addStep = (delta) => {
+          btns.style.cssText = 'display:flex; flex-wrap:wrap; gap:6px;';
+          const addW = (delta) => {
             if (!dayLog[task.id]) dayLog[task.id] = {};
             dayLog[task.id].value = Math.max(0, (Number(dayLog[task.id].value) || 0) + delta);
             onLogChanged();
           };
-
-          const bMinus = document.createElement('button');
-          bMinus.className = 'btn btn-sm';
-          bMinus.textContent = `-${step}${unit}`;
-          bMinus.addEventListener('click', () => addStep(-step));
-
-          const bPlus1 = document.createElement('button');
-          bPlus1.className = 'btn btn-sm btn-primary';
-          bPlus1.textContent = `+${step}${unit}`;
-          bPlus1.addEventListener('click', () => addStep(step));
-
-          const bPlus2 = document.createElement('button');
-          bPlus2.className = 'btn btn-sm btn-primary';
-          bPlus2.textContent = `+${step * 2}${unit}`;
-          bPlus2.addEventListener('click', () => addStep(step * 2));
-
-          const bFull = document.createElement('button');
-          bFull.className = 'btn btn-sm btn-emerald';
-          bFull.textContent = '✓ 達標';
-          bFull.addEventListener('click', () => {
-            if (!dayLog[task.id]) dayLog[task.id] = {};
-            dayLog[task.id].value = target;
-            onLogChanged();
+          [
+            { t: '+250cc', cls: 'btn-primary', fn: () => addW(250) },
+            { t: '+500cc', cls: 'btn-primary', fn: () => addW(500) },
+            { t: '滿標 2500cc', cls: 'btn-emerald', fn: () => { if (!dayLog[task.id]) dayLog[task.id] = {}; dayLog[task.id].value = target; onLogChanged(); } },
+            { t: '重設', cls: '', fn: () => { if (!dayLog[task.id]) dayLog[task.id] = {}; dayLog[task.id].value = 0; onLogChanged(); } }
+          ].forEach(cfg => {
+            const b = document.createElement('button');
+            b.className = `btn btn-sm ${cfg.cls}`;
+            b.textContent = cfg.t;
+            b.addEventListener('click', cfg.fn);
+            btns.appendChild(b);
           });
-
-          btns.append(bMinus, bPlus1, bPlus2, bFull);
           wrap.appendChild(btns);
-          ctrlEl.appendChild(wrap);
+          ctrl.appendChild(wrap);
         }
 
-        itemEl.appendChild(ctrlEl);
+        item.appendChild(ctrl);
 
-        // Optional inline note
-        if (task.hasNote) {
-          const noteInput = document.createElement('input');
-          noteInput.type = 'text';
-          noteInput.className = 'note-input';
-          noteInput.placeholder = task.notePlaceholder || '輸入今日備註...';
-          noteInput.value = entry.note !== undefined ? entry.note : (task.defaultNote || '');
-          noteInput.addEventListener('change', (e) => {
-            if (!dayLog[task.id]) dayLog[task.id] = {};
-            dayLog[task.id].note = e.target.value;
-            saveState();
-          });
-          itemEl.appendChild(noteInput);
+        // Dual notes (Declutter) or Single note (Vocab)
+        if (task.dualNotes) {
+          const dn = document.createElement('div');
+          dn.className = 'dual-notes';
+          const n1 = document.createElement('input');
+          n1.className = 'note-input';
+          n1.placeholder = `備註 1（例：${task.notePlaceholder1 || '垃圾25袋'}）`;
+          n1.value = entry.note1 || '';
+          n1.addEventListener('change', e => { if (!dayLog[task.id]) dayLog[task.id] = {}; dayLog[task.id].note1 = e.target.value; saveState(); });
+
+          const n2 = document.createElement('input');
+          n2.className = 'note-input';
+          n2.placeholder = `備註 2（例：${task.notePlaceholder2 || '產品'}）`;
+          n2.value = entry.note2 || '';
+          n2.addEventListener('change', e => { if (!dayLog[task.id]) dayLog[task.id] = {}; dayLog[task.id].note2 = e.target.value; saveState(); });
+
+          dn.append(n1, n2);
+          item.appendChild(dn);
+        } else if (task.hasNote) {
+          const ni = document.createElement('input');
+          ni.className = 'note-input';
+          ni.placeholder = task.notePlaceholder || '輸入備註...';
+          ni.value = entry.note || '';
+          ni.addEventListener('change', e => { if (!dayLog[task.id]) dayLog[task.id] = {}; dayLog[task.id].note = e.target.value; saveState(); });
+          item.appendChild(ni);
         }
 
-        groupEl.appendChild(itemEl);
+        groupEl.appendChild(item);
       });
-
       container.appendChild(groupEl);
     });
   }
 
   function onLogChanged() {
     saveState();
-    const mode = appState.settings.scoringMode || 'strict';
-    const sum = calcDaySummary(currentDate, mode);
-    checkMilestoneCelebration(sum.score, sum.totalWeight);
+    checkNewMilestones();
     renderTodayTab();
   }
 
-  // ==================== RENDER TAB 2: INSIGHTS ====================
-  function renderInsightsTab() {
-    const mode = appState.settings.scoringMode || 'strict';
-    const dates = Object.keys(appState.logs);
-    let totalScore = 0;
-    let activeDays = 0;
-    let totalWaterCc = 0;
-    let totalSteps = 0;
-    let totalJogMin = 0;
-    let totalStrengthReps = 0;
-    let totalDeclutter = 0;
-    let totalQuotes = 0;
-    let totalVocab = 0;
-    let totalVocus = 0;
+  // ==================== RENDER TAB 2: GAME & ASSETS ====================
+  function renderGameTab() {
+    renderHud();
+    const { current, best } = calcStreaks();
+    document.getElementById('streakOffsetInput').value = appState.settings.streakOffset || 0;
 
-    const catStats = {};
-    appState.tasks.forEach(t => {
-      if (!catStats[t.category]) catStats[t.category] = { earned: 0, possible: 0 };
+    const msGrid = document.getElementById('milestoneGrid');
+    msGrid.innerHTML = '';
+    MILESTONES.forEach(m => {
+      const unlocked = best >= m.days;
+      const pct = Math.min(100, Math.round((current / m.days) * 100));
+      const remain = Math.max(0, m.days - current);
+
+      const card = document.createElement('div');
+      card.className = 'milestone-card' + (unlocked ? ' unlocked' : '');
+      card.innerHTML = `
+        <div class="ms-top">
+          <span class="ms-badge">${m.icon}</span>
+          <span class="ms-status">${unlocked ? '✓ 已解鎖' : `還差 ${remain} 天`}</span>
+        </div>
+        <div class="ms-title">連續 ${m.days} 天｜${m.title}</div>
+        <div class="ms-exp">獎勵：+${m.exp.toLocaleString()} EXP</div>
+        <div class="ms-bar-bg"><div class="ms-bar-fill" style="width:${pct}%;"></div></div>
+        <div class="ms-copy">${m.msg}</div>
+        <div>
+          <label style="font-size:0.74rem; font-weight:700; color:var(--gold-600); display:block; margin-bottom:3px;">🎁 我的達標犒賞獎品：</label>
+          <input type="text" class="ms-reward-input" data-ms-days="${m.days}" value="${escapeHtml(appState.rewards[m.days] || m.defaultReward)}">
+        </div>
+        <button class="btn btn-sm ${unlocked ? 'btn-gold' : 'btn-amber-soft'}" data-preview-ms="${m.days}">🎉 預覽慶祝特效</button>
+      `;
+      msGrid.appendChild(card);
     });
 
-    dates.forEach(ds => {
+    // Cumulative Assets
+    let water = 0, reps = 0, declutter = 0, quotes = 0, vocab = 0, bonusTotal = 0;
+    const catStats = {};
+    appState.tasks.forEach(t => { if (!catStats[t.category]) catStats[t.category] = { earned: 0, possible: 0 }; });
+    const mode = appState.settings.scoringMode || 'strict';
+
+    const allDates = new Set([...Object.keys(appState.logs), ...Object.keys(appState.bonusLogs)]);
+    allDates.forEach(ds => {
       const dayLog = appState.logs[ds] || {};
-      const sum = calcDaySummary(ds, mode);
-      if (sum.score > 0) {
-        activeDays++;
-        totalScore += sum.score;
-      }
-
+      const sum = calcDaySummary(ds);
+      bonusTotal += (appState.bonusLogs[ds] || []).length;
       appState.tasks.forEach(t => {
-        const entry = dayLog[t.id];
-        if (!entry) return;
-        const prog = getTaskProgress(t, entry);
-
-        if (sum.score > 0 && catStats[t.category]) {
+        const e = dayLog[t.id];
+        if (sum.totalPower > 0 && catStats[t.category]) {
           catStats[t.category].possible += t.weight;
-          catStats[t.category].earned += calcTaskScore(t, entry, mode);
+          catStats[t.category].earned += calcTaskScore(t, e, mode);
         }
-
-        if (t.metricType === 'water_cc') totalWaterCc += Number(entry.value) || 0;
-        if (t.metricType === 'steps' && prog.isDone) totalSteps += t.metricValue || 7500;
-        if (t.metricType === 'jog_min' && prog.isDone) totalJogMin += t.metricValue || 55;
-        if (t.metricType === 'strength_reps') {
-          const setsDone = Array.isArray(entry.checked) ? entry.checked.length : 0;
-          totalStrengthReps += setsDone * (t.repsPerSet || 20);
-        }
-        if (t.metricType === 'declutter') totalDeclutter += Array.isArray(entry.checked) ? entry.checked.length : 0;
-        if (t.metricType === 'quotes') totalQuotes += Array.isArray(entry.checked) ? entry.checked.length : 0;
-        if (t.metricType === 'vocab') totalVocab += Array.isArray(entry.checked) ? entry.checked.length : 0;
-        if (t.metricType === 'vocus' && prog.isDone) totalVocus += 1;
+        if (!e) return;
+        const p = getTaskProgress(t, e);
+        if (t.metricType === 'water_cc') water += Number(e.value) || 0;
+        if (t.metricType === 'strength_reps') reps += (Array.isArray(e.checked) ? e.checked.length : 0) * (t.repsPerSet || 20);
+        if (t.metricType === 'declutter' && p.isDone) declutter += 1;
+        if (t.metricType === 'quotes') quotes += Array.isArray(e.checked) ? e.checked.length : 0;
+        if (t.metricType === 'vocab' && p.isDone) vocab += 4;
       });
     });
 
     const assets = [
-      { label: '🏆 累計總得分', val: `${Math.round(totalScore)} 分`, sub: `共記錄 ${activeDays} 天` },
-      { label: '💧 累計喝水量', val: `${(totalWaterCc / 1000).toFixed(1)} L`, sub: `${totalWaterCc.toLocaleString()} cc` },
-      { label: '🏃 健走 / 慢跑', val: `${totalJogMin} 分鐘`, sub: `累計健走 ${totalSteps.toLocaleString()} 步` },
-      { label: '💪 累計肌力總下數', val: `${totalStrengthReps.toLocaleString()} 下`, sub: '含內夾、俯臥撐、跨步' },
-      { label: '🧹 累計斷捨離', val: `${totalDeclutter} 樣`, sub: '空間與心靈持續精簡' },
-      { label: '💼 累計業務報價', val: `${totalQuotes} 件`, sub: '穩定推進公司業績' },
-      { label: '🔤 累計英文單字', val: `${totalVocab} 字`, sub: '每天一點點累積語感' },
-      { label: '✍️ 方格子更新', val: `${totalVocus} 篇`, sub: '個人品牌與思考沉澱' }
+      { l: '💧 累計喝水量', v: `${(water/1000).toFixed(1)} L`, s: `${water.toLocaleString()} cc` },
+      { l: '💪 累計肌力總下數', v: `${reps.toLocaleString()} 下`, s: '內夾／俯臥撐／跨步' },
+      { l: '🧹 累計斷捨離次數', v: `${declutter} 次`, s: `約 ${declutter*5} 樣物品` },
+      { l: '💼 累計業務報價', v: `${quotes} 件`, s: '穩定推進業績' },
+      { l: '🔤 累計英文單字', v: `${vocab} 字`, s: '持續累積語感' },
+      { l: '⚡ 額外加分戰功', v: `${bonusTotal} 件`, s: '突破上限的額外貢獻' },
+      { l: '🔥 目前連勝天數', v: `${current} 天`, s: `歷史最高 ${best} 天` },
+      { l: '🎮 總累積經驗值', v: `${calcRpgStats().totalExp.toLocaleString()}`, s: 'RPG EXP' }
     ];
-
-    const assetGrid = document.getElementById('assetGrid');
-    assetGrid.innerHTML = assets.map(a => `
+    document.getElementById('assetGrid').innerHTML = assets.map(a => `
       <div class="asset-card">
-        <span class="asset-label">${a.label}</span>
-        <span class="asset-value">${a.val}</span>
-        <span class="asset-sub">${a.sub}</span>
+        <div class="asset-label">${a.l}</div>
+        <div class="asset-val">${a.v}</div>
+        <div class="asset-sub">${a.s}</div>
       </div>
     `).join('');
 
     // 35-day Heatmap
-    const heatmap = document.getElementById('heatmapGrid');
-    heatmap.innerHTML = '';
+    const hm = document.getElementById('heatmapGrid');
+    hm.innerHTML = '';
     const today = new Date();
+    const threshold = Number(appState.settings.passThreshold) || 60;
     for (let i = 34; i >= 0; i--) {
       const d = new Date(today);
       d.setDate(today.getDate() - i);
       const ds = formatDate(d);
-      const sum = calcDaySummary(ds, mode);
-      const pct = sum.totalWeight > 0 ? (sum.score / sum.totalWeight) * 100 : 0;
+      const s = calcDaySummary(ds);
       let cls = 'heat-0';
-      if (pct >= 100) cls = 'heat-4';
-      else if (pct >= 80) cls = 'heat-3';
-      else if (pct >= 60) cls = 'heat-2';
-      else if (pct > 0) cls = 'heat-1';
+      if (s.totalPower >= 100) cls = 'heat-4';
+      else if (s.totalPower >= 80) cls = 'heat-3';
+      else if (s.totalPower >= threshold) cls = 'heat-2';
+      else if (s.totalPower > 0) cls = 'heat-1';
 
       const cell = document.createElement('button');
       cell.className = `heat-cell ${cls}`;
-      cell.title = `${ds} (${getWeekdayZh(ds)})：${sum.score} / ${sum.totalWeight} 分`;
-      cell.innerHTML = `<span>${d.getDate()}</span><span style="font-size:0.62rem; opacity:0.85;">${sum.score > 0 ? sum.score : ''}</span>`;
-      cell.addEventListener('click', () => {
-        currentDate = ds;
-        switchTab('today');
-        showToast(`已切換至 ${ds} (${getWeekdayZh(ds)})`);
-      });
-      heatmap.appendChild(cell);
+      cell.title = `${ds} (${getWeekdayZh(ds)})：總戰力 ${s.totalPower} 分`;
+      cell.innerHTML = `<span>${d.getDate()}</span><span style="font-size:0.6rem;">${s.totalPower > 0 ? s.totalPower : ''}</span>`;
+      cell.addEventListener('click', () => { currentDate = ds; switchTab('today'); showToast(`已切換至 ${ds}`); });
+      hm.appendChild(cell);
     }
 
-    // Category Balance Bars
-    const balanceList = document.getElementById('balanceList');
-    balanceList.innerHTML = '';
-    let bestCat = null;
-    let worstCat = null;
-
+    // Balance Bars
+    const bl = document.getElementById('balanceList');
+    bl.innerHTML = '';
     Object.keys(catStats).forEach(cat => {
       const st = catStats[cat];
       const pct = st.possible > 0 ? Math.round((st.earned / st.possible) * 100) : 0;
       const meta = CATEGORY_META[cat] || { icon: '📌', bar: '#0f766e' };
-
-      if (st.possible > 0) {
-        if (!bestCat || pct > bestCat.pct) bestCat = { cat, pct };
-        if (!worstCat || pct < worstCat.pct) worstCat = { cat, pct };
-      }
-
       const row = document.createElement('div');
       row.className = 'balance-row';
       row.innerHTML = `
         <span class="balance-name">${meta.icon} ${cat}</span>
-        <div class="balance-track">
-          <div class="balance-fill" style="width:${pct}%; background:${meta.bar};"></div>
-        </div>
+        <div class="balance-track"><div class="balance-fill" style="width:${pct}%; background:${meta.bar};"></div></div>
         <span class="balance-pct">${pct}%</span>
       `;
-      balanceList.appendChild(row);
+      bl.appendChild(row);
     });
-
-    const insightEl = document.getElementById('balanceInsight');
-    if (bestCat && worstCat) {
-      insightEl.innerHTML = `💡 <strong>數據洞察：</strong>您目前表現最穩定的領域是 <strong>「${bestCat.cat}」(${bestCat.pct}%)</strong>；最需要多給一點關注的是 <strong>「${worstCat.cat}」(${worstCat.pct}%)</strong>，建議在忙碌日優先保底高比重項目。`;
-    } else {
-      insightEl.textContent = '開始記錄後，系統將自動為您分析最強優勢領域與需要關注的項目。';
-    }
   }
 
-  // ==================== RENDER TAB 3: MANAGE ====================
-  function renderManageTab() {
-    const totalW = appState.tasks.reduce((acc, t) => acc + (Number(t.weight) || 0), 0);
-    document.getElementById('totalWeightLabel').textContent = `目前共 ${appState.tasks.length} 項任務｜總比重：${totalW} 分`;
-    document.getElementById('passThresholdInput').value = appState.settings.passThreshold || 60;
+  // ==================== RENDER TAB 3: SETTINGS ====================
+  function renderSettingsTab() {
+    document.getElementById('thresholdSelect').value = String(appState.settings.passThreshold || 60);
+    document.getElementById('pinStatusLabel').textContent = appState.settings.pinCode ? '🔒 已開啟保護' : '已關閉';
+    if (fbConfig && !document.getElementById('firebaseConfigInput').value) {
+      document.getElementById('firebaseConfigInput').value = JSON.stringify(fbConfig, null, 2);
+    }
+
+    const totalW = appState.tasks.reduce((a, t) => a + (Number(t.weight) || 0), 0);
+    document.getElementById('totalWeightLabel').textContent = `目前共 ${appState.tasks.length} 項核心任務｜總比重：${totalW} 分`;
 
     const tbody = document.getElementById('mgrTaskList');
     tbody.innerHTML = '';
-
-    const typeLabels = {
-      single: '單次勾選',
-      chips: '多標籤勾選',
-      sets: '肌力組數',
-      counter: '數值累計'
-    };
-
-    appState.tasks.forEach((task, idx) => {
+    const typeNames = { single: '完成按鈕', chips: '多標籤切換', sets: '肌力組數', counter: '數值進度條' };
+    appState.tasks.forEach((t, idx) => {
       const tr = document.createElement('tr');
-      let detail = typeLabels[task.type] || task.type;
-      if (task.type === 'chips' || task.type === 'sets') {
-        detail += ` (${(task.subItems || []).join(' / ')})`;
-      } else if (task.type === 'counter') {
-        detail += ` (目標 ${task.target}${task.unit || ''})`;
-      }
-
       tr.innerHTML = `
         <td>${idx + 1}</td>
-        <td><strong>${escapeHtml(task.category)}</strong></td>
-        <td>${escapeHtml(task.title)}</td>
-        <td style="font-size:0.8rem; color:var(--slate-600);">${escapeHtml(detail)}</td>
-        <td><strong>${task.weight} 分</strong></td>
-        <td>
-          <div class="mgr-actions">
-            <button class="btn btn-sm" data-act="up" data-idx="${idx}" ${idx === 0 ? 'disabled' : ''}>↑</button>
-            <button class="btn btn-sm" data-act="down" data-idx="${idx}" ${idx === appState.tasks.length - 1 ? 'disabled' : ''}>↓</button>
-            <button class="btn btn-sm" data-act="edit" data-id="${task.id}">編輯</button>
-            <button class="btn btn-sm btn-danger" data-act="del" data-id="${task.id}">刪除</button>
-          </div>
+        <td><strong>${escapeHtml(t.category)}</strong></td>
+        <td>${escapeHtml(t.title)}</td>
+        <td style="font-size:0.78rem; color:var(--slate-600);">${typeNames[t.type] || t.type}</td>
+        <td><strong>${t.weight} 分</strong></td>
+        <td style="display:flex; gap:4px; flex-wrap:wrap;">
+          <button class="btn btn-sm" data-edit-task="${t.id}">編輯</button>
+          <button class="btn btn-sm btn-danger" data-del-task="${t.id}">刪除</button>
         </td>
       `;
       tbody.appendChild(tr);
     });
   }
 
-  document.getElementById('mgrTaskList').addEventListener('click', (e) => {
-    const btn = e.target.closest('button');
+  // ==================== EVENT LISTENERS ====================
+  function switchTab(name) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${name}`));
+    if (name === 'today') renderTodayTab();
+    if (name === 'game') renderGameTab();
+    if (name === 'settings') renderSettingsTab();
+  }
+  document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+  document.getElementById('headerSyncPill').addEventListener('click', () => switchTab('settings'));
+
+  // Date navigation
+  document.getElementById('prevDayBtn').addEventListener('click', () => { const d = parseDate(currentDate); d.setDate(d.getDate()-1); currentDate = formatDate(d); renderTodayTab(); });
+  document.getElementById('nextDayBtn').addEventListener('click', () => { const d = parseDate(currentDate); d.setDate(d.getDate()+1); currentDate = formatDate(d); renderTodayTab(); });
+  document.getElementById('todayBtn').addEventListener('click', () => { currentDate = formatDate(new Date()); renderTodayTab(); });
+  document.getElementById('datePicker').addEventListener('change', e => { if (e.target.value) { currentDate = e.target.value; renderTodayTab(); } });
+
+  // Scoring mode & filters
+  document.querySelectorAll('#scoringModeToggle .seg-btn').forEach(b => b.addEventListener('click', () => {
+    appState.settings.scoringMode = b.dataset.mode; saveState(); renderTodayTab();
+  }));
+  document.getElementById('toggleTodoOnlyBtn').addEventListener('click', () => { filterTodoOnly = !filterTodoOnly; renderTodayTab(); });
+  document.getElementById('toggleBusyModeBtn').addEventListener('click', () => { filterBusyMode = !filterBusyMode; renderTodayTab(); });
+
+  // Import Screenshot 43 pts
+  document.getElementById('importScreenshotBtn').addEventListener('click', () => {
+    const dayLog = getDayLog(currentDate);
+    ['t1','t2','t3','t4','t5','t6','t7','t8','t10'].forEach(id => {
+      const t = appState.tasks.find(x => x.id === id);
+      if (!t) return;
+      if (t.type === 'single') dayLog[id] = { done: true };
+      else if (t.type === 'chips') dayLog[id] = { checked: [...(t.subItems || [])] };
+      else if (t.type === 'counter') dayLog[id] = { value: t.target || 2500 };
+    });
+    dayLog['t15'] = { done: false, note1: '垃圾25袋', note2: '產品' };
+    onLogChanged();
+    showToast('✨ 已帶入截圖目前進度（43 分）！', true);
+  });
+
+  // Bonus Task Controls
+  document.querySelectorAll('.pts-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      document.querySelectorAll('.pts-chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      selectedBonusPts = Number(chip.dataset.pts);
+      document.getElementById('bonusCustomPts').value = selectedBonusPts;
+    });
+  });
+  document.getElementById('bonusCustomPts').addEventListener('input', e => {
+    selectedBonusPts = Math.max(1, Number(e.target.value) || 5);
+  });
+
+  function addBonusTask(cat, title, pts) {
+    const cleanTitle = title.trim();
+    if (!cleanTitle) { showToast('請先輸入額外完成的任務內容'); return; }
+    const now = new Date();
+    const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+    getDayBonus(currentDate).unshift({ category: cat, title: cleanTitle, pts: Number(pts) || 5, time: timeStr });
+    document.getElementById('bonusTitleInput').value = '';
+    showFloatPop(`+${pts} 分！太棒了！ (+${pts*10} EXP)`);
+    onLogChanged();
+  }
+
+  document.getElementById('addBonusBtn').addEventListener('click', () => {
+    addBonusTask(
+      document.getElementById('bonusCatSelect').value,
+      document.getElementById('bonusTitleInput').value,
+      document.getElementById('bonusCustomPts').value
+    );
+  });
+
+  document.querySelectorAll('.quick-fill-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      addBonusTask(btn.dataset.cat, btn.dataset.title, Number(btn.dataset.pts));
+    });
+  });
+
+  document.getElementById('bonusList').addEventListener('click', e => {
+    const btn = e.target.closest('[data-del-bonus]');
     if (!btn) return;
-    const act = btn.dataset.act;
-    if (act === 'up' || act === 'down') {
-      const idx = Number(btn.dataset.idx);
-      const targetIdx = act === 'up' ? idx - 1 : idx + 1;
-      if (targetIdx >= 0 && targetIdx < appState.tasks.length) {
-        const tmp = appState.tasks[idx];
-        appState.tasks[idx] = appState.tasks[targetIdx];
-        appState.tasks[targetIdx] = tmp;
-        saveState();
-        renderManageTab();
+    getDayBonus(currentDate).splice(Number(btn.dataset.delBonus), 1);
+    onLogChanged();
+    showToast('已移除該筆額外加分');
+  });
+
+  // Milestone Rewards & Preview
+  document.getElementById('milestoneGrid').addEventListener('change', e => {
+    const inp = e.target.closest('.ms-reward-input');
+    if (!inp) return;
+    appState.rewards[inp.dataset.msDays] = inp.value.trim();
+    saveState();
+    showToast('已儲存您的專屬犒賞獎品');
+  });
+  document.getElementById('milestoneGrid').addEventListener('click', e => {
+    const btn = e.target.closest('[data-preview-ms]');
+    if (!btn) return;
+    const m = MILESTONES.find(x => x.days === Number(btn.dataset.previewMs));
+    if (m) triggerCelebration(m);
+  });
+
+  document.getElementById('saveOffsetBtn').addEventListener('click', () => {
+    appState.settings.streakOffset = Math.max(0, Number(document.getElementById('streakOffsetInput').value) || 0);
+    saveState();
+    renderGameTab();
+    showToast('已更新舊表連勝起算天數！', true);
+  });
+
+  // Firebase Binding
+  function parseLooseConfig(raw) {
+    let txt = raw.trim();
+    const braceStart = txt.indexOf('{');
+    const braceEnd = txt.lastIndexOf('}');
+    if (braceStart >= 0 && braceEnd > braceStart) txt = txt.slice(braceStart, braceEnd + 1);
+    txt = txt.replace(/(['"])?([a-zA-Z0-9_]+)(['"])?\s*:/g, '"$2":').replace(/'/g, '"').replace(/,\s*}/g, '}');
+    return JSON.parse(txt);
+  }
+
+  document.getElementById('testFirebaseBtn').addEventListener('click', async () => {
+    const raw = document.getElementById('firebaseConfigInput').value;
+    try {
+      const parsed = parseLooseConfig(raw);
+      if (!parsed.apiKey || !parsed.projectId) throw new Error('缺少 apiKey 或 projectId');
+      fbConfig = parsed;
+      localStorage.setItem(FB_CFG_KEY, JSON.stringify(fbConfig));
+      const ok = await initFirebase(fbConfig, true);
+      if (ok) {
+        document.getElementById('firebaseMsg').textContent = '✅ 連線成功！本機資料已合併上傳至 daily_life_rpg_v1 / main。';
+        showToast('☁️ 雲端資料庫連線成功！', true);
       }
-    } else if (act === 'edit') {
-      const task = appState.tasks.find(t => t.id === btn.dataset.id);
-      if (task) openTaskModal(task);
-    } else if (act === 'del') {
-      const task = appState.tasks.find(t => t.id === btn.dataset.id);
-      if (!task) return;
-      openConfirm('刪除任務', `確定要刪除「${task.title}」嗎？（不影響過去已存的歷史分數）`, () => {
-        appState.tasks = appState.tasks.filter(t => t.id !== task.id);
-        saveState();
-        renderManageTab();
-        showToast('已刪除任務');
-      });
+    } catch (e) {
+      document.getElementById('firebaseMsg').textContent = '❌ 格式解析失敗，請確認貼入完整的 firebaseConfig 物件。';
     }
   });
 
-  // ==================== TASK MODAL ====================
-  function updateModalTypeFields() {
-    const type = document.getElementById('taskTypeInput').value;
-    document.getElementById('chipsFieldWrap').style.display = (type === 'chips' || type === 'sets') ? 'block' : 'none';
-    document.getElementById('setsFieldWrap').style.display = type === 'sets' ? 'block' : 'none';
-    document.getElementById('counterFieldWrap').style.display = type === 'counter' ? 'grid' : 'none';
+  function downloadFile(filename, content, mime) {
+    const blob = new Blob(['\uFEFF' + content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   }
 
+  document.getElementById('downloadBoundHtmlBtn').addEventListener('click', () => {
+    saveState();
+    const clone = document.documentElement.cloneNode(true);
+    const dataEl = clone.querySelector('#embedded-app-data');
+    if (dataEl) dataEl.textContent = JSON.stringify(appState).replace(/</g, '\\u003c');
+    const fbEl = clone.querySelector('#embedded-firebase-config');
+    if (fbEl) fbEl.textContent = fbConfig ? JSON.stringify(fbConfig).replace(/</g, '\\u003c') : 'null';
+    downloadFile(`daily_life_rpg_dashboard_${currentDate}.html`, '<!DOCTYPE html>\n' + clone.outerHTML, 'text/html;charset=utf-8;');
+    showToast('📦 已下載含最新資料與雲端設定的獨立網頁檔！', true);
+  });
+
+  // Threshold & PIN Lock
+  document.getElementById('saveThresholdBtn').addEventListener('click', () => {
+    appState.settings.passThreshold = Number(document.getElementById('thresholdSelect').value) || 60;
+    saveState(); renderAll(); showToast('已更新連勝達標門檻');
+  });
+
+  document.getElementById('enablePinBtn').addEventListener('click', () => {
+    const pin = document.getElementById('newPinInput').value.trim();
+    if (pin.length < 4 || pin.length > 8) { showToast('請輸入 4 到 8 碼密碼'); return; }
+    appState.settings.pinCode = pin;
+    document.getElementById('newPinInput').value = '';
+    saveState(); renderSettingsTab();
+    showToast('🔒 個人隱私密碼鎖已開啟！', true);
+  });
+
+  document.getElementById('disablePinBtn').addEventListener('click', () => {
+    appState.settings.pinCode = '';
+    saveState(); renderSettingsTab();
+    showToast('已關閉個人隱私密碼鎖');
+  });
+
+  // PIN Unlock Check
+  function checkPinLock() {
+    if (appState.settings.pinCode) {
+      document.getElementById('pinOverlay').classList.add('active');
+    }
+  }
+  document.getElementById('pinUnlockBtn').addEventListener('click', () => {
+    const val = document.getElementById('pinUnlockInput').value.trim();
+    if (val === appState.settings.pinCode) {
+      document.getElementById('pinOverlay').classList.remove('active');
+      document.getElementById('pinUnlockError').textContent = '';
+    } else {
+      document.getElementById('pinUnlockError').textContent = '密碼錯誤，請再試一次';
+    }
+  });
+
+  // 3s LINE Sync Code (Base64 UTF-8 + execCommand copy)
+  document.getElementById('copyLineCodeBtn').addEventListener('click', () => {
+    const jsonStr = JSON.stringify(appState);
+    const code = btoa(unescape(encodeURIComponent(jsonStr)));
+    const area = document.getElementById('lineSyncCodeArea');
+    area.value = code;
+    area.select();
+    try { document.execCommand('copy'); showToast('📋 已複製同步代碼，直接貼到 LINE 即可！', true); }
+    catch(e) { showToast('請手動全選複製框內代碼'); }
+  });
+
+  document.getElementById('applyLineCodeBtn').addEventListener('click', () => {
+    const code = document.getElementById('lineSyncCodeArea').value.trim();
+    if (!code) { showToast('請先貼上同步代碼'); return; }
+    try {
+      const parsed = JSON.parse(decodeURIComponent(escape(atob(code))));
+      if (!parsed || !Array.isArray(parsed.tasks)) throw new Error('無效');
+      appState = parsed; saveState(); renderAll();
+      showToast('✅ 已成功還原 LINE 同步資料！', true);
+    } catch(e) { showToast('代碼格式不正確，請確認有完整複製'); }
+  });
+
+  // CSV & JSON Exports
+  document.getElementById('exportCsvBtn').addEventListener('click', () => {
+    const rows = [['日期','星期','基礎任務分','額外任務加分','今日總戰力','已完成項數']];
+    const dates = Array.from(new Set([...Object.keys(appState.logs), ...Object.keys(appState.bonusLogs)])).sort().reverse();
+    dates.forEach(ds => {
+      const s = calcDaySummary(ds);
+      rows.push([ds, getWeekdayZh(ds), s.baseScore, s.bonusScore, s.totalPower, `${s.doneCount}/${appState.tasks.length}`]);
+    });
+    const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+    downloadFile(`人生RPG戰力報表_${currentDate}.csv`, csv, 'text/csv;charset=utf-8;');
+    showToast('📥 已匯出 Excel 報表 (.csv)');
+  });
+
+  document.getElementById('exportJsonBtn').addEventListener('click', () => {
+    downloadFile(`人生RPG備份_${currentDate}.json`, JSON.stringify(appState, null, 2), 'application/json;charset=utf-8;');
+    showToast('💾 已匯出備份檔 (.json)');
+  });
+
+  document.getElementById('importJsonInput').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      try {
+        const parsed = JSON.parse(ev.target.result.replace(/^\uFEFF/, ''));
+        if (!parsed || !Array.isArray(parsed.tasks)) throw new Error();
+        appState = parsed; saveState(); renderAll();
+        showToast('✅ 已成功匯入還原備份！', true);
+      } catch(err) { showToast('匯入失敗：檔案格式錯誤'); }
+      e.target.value = '';
+    };
+    reader.readAsText(f, 'utf-8');
+  });
+
+  // Core Task Manager Modal
   function openTaskModal(task = null) {
-    document.getElementById('taskModalTitle').textContent = task ? '編輯任務' : '新增每日任務';
+    document.getElementById('taskModalTitle').textContent = task ? '編輯核心任務' : '新增核心任務';
     document.getElementById('editTaskId').value = task ? task.id : '';
     document.getElementById('taskCatInput').value = task ? task.category : '公司管理';
     document.getElementById('taskWeightInput').value = task ? task.weight : 5;
     document.getElementById('taskTitleInput').value = task ? task.title : '';
     document.getElementById('taskTypeInput').value = task ? task.type : 'single';
-    document.getElementById('taskSubItemsInput').value = task && task.subItems ? task.subItems.join(', ') : '第1項, 第2項, 第3項';
-    document.getElementById('taskRepsInput').value = task && task.repsPerSet ? task.repsPerSet : 20;
-    document.getElementById('taskTargetInput').value = task && task.target ? task.target : 2500;
-    document.getElementById('taskStepInput').value = task && task.step ? task.step : 250;
-    document.getElementById('taskUnitInput').value = task && task.unit ? task.unit : 'cc';
-    document.getElementById('taskHasNoteInput').checked = Boolean(task && task.hasNote);
-    updateModalTypeFields();
+    document.getElementById('taskSubItemsInput').value = task && task.subItems ? task.subItems.join(', ') : '第1項, 第2項';
+    document.getElementById('chipsFieldWrap').style.display = (document.getElementById('taskTypeInput').value === 'chips' || document.getElementById('taskTypeInput').value === 'sets') ? 'block' : 'none';
     document.getElementById('taskModal').classList.add('open');
   }
-
+  document.getElementById('taskTypeInput').addEventListener('change', e => {
+    document.getElementById('chipsFieldWrap').style.display = (e.target.value === 'chips' || e.target.value === 'sets') ? 'block' : 'none';
+  });
   document.getElementById('openAddTaskBtn').addEventListener('click', () => openTaskModal(null));
   document.getElementById('closeTaskModalBtn').addEventListener('click', () => document.getElementById('taskModal').classList.remove('open'));
   document.getElementById('cancelTaskModalBtn').addEventListener('click', () => document.getElementById('taskModal').classList.remove('open'));
-  document.getElementById('taskTypeInput').addEventListener('change', updateModalTypeFields);
 
-  document.getElementById('taskForm').addEventListener('submit', (e) => {
+  document.getElementById('taskForm').addEventListener('submit', e => {
     e.preventDefault();
     const id = document.getElementById('editTaskId').value;
     const type = document.getElementById('taskTypeInput').value;
-    const newObj = {
+    const obj = {
       id: id || ('t_' + Date.now()),
       category: document.getElementById('taskCatInput').value,
       title: document.getElementById('taskTitleInput').value.trim(),
-      weight: Math.max(1, Math.min(20, Number(document.getElementById('taskWeightInput').value) || 5)),
-      type,
-      hasNote: document.getElementById('taskHasNoteInput').checked,
-      metricType: 'none'
+      weight: Math.max(1, Number(document.getElementById('taskWeightInput').value) || 5),
+      type, metricType: 'none'
     };
-
     if (type === 'chips' || type === 'sets') {
-      const items = document.getElementById('taskSubItemsInput').value.split(/[,，、]/).map(s => s.trim()).filter(Boolean);
-      newObj.subItems = items.length ? items : ['第1項', '第2項'];
-      if (type === 'sets') {
-        newObj.repsPerSet = Number(document.getElementById('taskRepsInput').value) || 20;
-        newObj.restSec = 60;
-        newObj.metricType = 'strength_reps';
-      }
-    } else if (type === 'counter') {
-      newObj.target = Number(document.getElementById('taskTargetInput').value) || 2500;
-      newObj.step = Number(document.getElementById('taskStepInput').value) || 250;
-      newObj.unit = document.getElementById('taskUnitInput').value.trim() || 'cc';
-    }
+      obj.subItems = document.getElementById('taskSubItemsInput').value.split(/[,，、]/).map(s=>s.trim()).filter(Boolean);
+      if (type === 'sets') { obj.repsPerSet = 20; obj.restSec = 60; obj.metricType = 'strength_reps'; }
+    } else if (type === 'counter') { obj.target = 2500; obj.step = 250; obj.unit = 'cc'; }
 
     if (id) {
-      const idx = appState.tasks.findIndex(t => t.id === id);
-      if (idx >= 0) {
-        newObj.metricType = appState.tasks[idx].metricType || newObj.metricType;
-        newObj.metricValue = appState.tasks[idx].metricValue;
-        newObj.defaultNote = appState.tasks[idx].defaultNote;
-        newObj.notePlaceholder = appState.tasks[idx].notePlaceholder;
-        appState.tasks[idx] = newObj;
-      }
+      const idx = appState.tasks.findIndex(x => x.id === id);
+      if (idx >= 0) appState.tasks[idx] = Object.assign({}, appState.tasks[idx], obj);
     } else {
-      appState.tasks.push(newObj);
+      appState.tasks.push(obj);
     }
-
-    saveState();
-    document.getElementById('taskModal').classList.remove('open');
-    renderManageTab();
+    saveState(); document.getElementById('taskModal').classList.remove('open'); renderAll();
     showToast(id ? '已更新任務' : '已新增任務');
   });
 
-  // Quick Executive Templates
-  document.getElementById('addExecTpl1Btn').addEventListener('click', () => {
-    appState.tasks.push({
-      id: 't_exec_' + Date.now(),
-      category: '公司管理',
-      title: '核心任務進度確認',
-      type: 'single',
-      weight: 6,
-      hasNote: true,
-      notePlaceholder: '記錄今日關鍵決策或跨單位追蹤事項...',
-      metricType: 'none'
-    });
-    saveState();
-    renderManageTab();
-    showToast('已加入「核心任務進度確認」');
+  document.getElementById('mgrTaskList').addEventListener('click', e => {
+    const editBtn = e.target.closest('[data-edit-task]');
+    if (editBtn) { const t = appState.tasks.find(x => x.id === editBtn.dataset.editTask); if (t) openTaskModal(t); return; }
+    const delBtn = e.target.closest('[data-del-task]');
+    if (delBtn) {
+      const t = appState.tasks.find(x => x.id === delBtn.dataset.delTask);
+      if (t) openConfirm('刪除任務', `確定要刪除「${t.title}」嗎？`, () => {
+        appState.tasks = appState.tasks.filter(x => x.id !== t.id);
+        saveState(); renderAll(); showToast('已刪除任務');
+      });
+    }
   });
 
-  document.getElementById('addExecTpl2Btn').addEventListener('click', () => {
-    appState.tasks.push({
-      id: 't_exec_' + Date.now(),
-      category: '公司管理',
-      title: '降庫存／廠務關鍵檢核',
-      type: 'chips',
-      subItems: ['進貨', '出貨', '現場/垃圾'],
-      weight: 6,
-      hasNote: true,
-      notePlaceholder: '記錄今日廠務或庫存異常重點...',
-      metricType: 'none'
+  document.getElementById('resetDefaultTasksBtn').addEventListener('click', () => {
+    openConfirm('恢復預設 18 項', '確定要恢復預設的 18 項核心任務嗎？（歷史紀錄不會刪除）', () => {
+      appState.tasks = getDefaultTasks(); saveState(); renderAll(); showToast('已恢復預設 18 項任務');
     });
-    saveState();
-    renderManageTab();
-    showToast('已加入「降庫存／廠務關鍵檢核」');
   });
 
   // ==================== 60s REST TIMER ====================
-  let timerSec = 60;
-  let timerInterval = null;
-
+  let timerSec = 60, timerInt = null, timerSoundOn = true;
   function renderTimer() {
-    const m = String(Math.floor(timerSec / 60)).padStart(2, '0');
-    const s = String(timerSec % 60).padStart(2, '0');
-    document.getElementById('timerDisplay').textContent = `${m}:${s}`;
-    const startBtn = document.getElementById('timerStartBtn');
-    if (timerInterval) {
-      startBtn.textContent = '暫停';
-      startBtn.classList.add('active-run');
-    } else {
-      startBtn.textContent = timerSec === 60 ? '開始 60s' : '繼續';
-      startBtn.classList.remove('active-run');
-    }
+    document.getElementById('timerDisplay').textContent = `${String(Math.floor(timerSec/60)).padStart(2,'0')}:${String(timerSec%60).padStart(2,'0')}`;
+    const btn = document.getElementById('timerStartBtn');
+    btn.textContent = timerInt ? '暫停' : (timerSec === 60 ? '開始 60s' : '繼續');
+    btn.classList.toggle('running', Boolean(timerInt));
+    document.getElementById('timerSoundBtn').textContent = timerSoundOn ? '🔊' : '🔇';
   }
-
-  function playGentleBeep() {
+  function beep() {
+    if (!timerSoundOn) return;
     try {
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
+      const osc = ctx.createOscillator(), g = ctx.createGain();
       osc.frequency.setValueAtTime(880, ctx.currentTime);
-      gain.gain.setValueAtTime(0.12, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start();
-      osc.stop(ctx.currentTime + 0.45);
-    } catch (e) {}
+      g.gain.setValueAtTime(0.12, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.45);
+      osc.connect(g); g.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.45);
+    } catch(e){}
   }
-
-  function startRestTimer(seconds = 60) {
-    clearInterval(timerInterval);
-    timerInterval = null;
-    timerSec = seconds;
-    timerInterval = setInterval(() => {
+  function startRestTimer(sec = 60) {
+    clearInterval(timerInt); timerSec = sec;
+    timerInt = setInterval(() => {
       timerSec--;
-      if (timerSec <= 0) {
-        clearInterval(timerInterval);
-        timerInterval = null;
-        timerSec = 0;
-        playGentleBeep();
-        showToast('⏱️ 休息結束！準備開始下一組肌力訓練！', true);
-      }
+      if (timerSec <= 0) { clearInterval(timerInt); timerInt = null; timerSec = 0; beep(); showToast('⏱️ 休息結束！準備開始下一組！', true); }
       renderTimer();
     }, 1000);
     renderTimer();
   }
-
   document.getElementById('timerStartBtn').addEventListener('click', () => {
-    if (timerInterval) {
-      clearInterval(timerInterval);
-      timerInterval = null;
-      renderTimer();
-    } else {
-      startRestTimer(timerSec <= 0 ? 60 : timerSec);
-    }
+    if (timerInt) { clearInterval(timerInt); timerInt = null; renderTimer(); }
+    else startRestTimer(timerSec <= 0 ? 60 : timerSec);
   });
+  document.getElementById('timerResetBtn').addEventListener('click', () => { clearInterval(timerInt); timerInt = null; timerSec = 60; renderTimer(); });
+  document.getElementById('timerSoundBtn').addEventListener('click', () => { timerSoundOn = !timerSoundOn; renderTimer(); });
 
-  document.getElementById('timerResetBtn').addEventListener('click', () => {
-    clearInterval(timerInterval);
-    timerInterval = null;
-    timerSec = 60;
-    renderTimer();
-  });
-
-  // ==================== EXPORTS & IMPORTS ====================
-  function downloadFile(filename, content, mimeType) {
-    const blob = new Blob(['\uFEFF' + content], { type: mimeType });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  }
-
-  document.getElementById('exportCsvBtn').addEventListener('click', () => {
-    const mode = appState.settings.scoringMode || 'strict';
-    const rows = [['日期', '星期', '總得分', '總比重', '完成率(%)', '已完成項數']];
-    const dates = Object.keys(appState.logs).sort().reverse();
-    dates.forEach(ds => {
-      const s = calcDaySummary(ds, mode);
-      const pct = s.totalWeight > 0 ? Math.round((s.score / s.totalWeight) * 100) : 0;
-      rows.push([ds, getWeekdayZh(ds), s.score, s.totalWeight, pct + '%', `${s.doneCount}/${s.totalTasks}`]);
-    });
-    const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\r\n');
-    downloadFile(`人生執行紀錄報表_${currentDate}.csv`, csv, 'text/csv;charset=utf-8;');
-    showToast('已匯出 Excel 報表 (.csv)');
-  });
-
-  document.getElementById('exportJsonBtn').addEventListener('click', () => {
-    downloadFile(`人生執行儀表板備份_${currentDate}.json`, JSON.stringify(appState, null, 2), 'application/json;charset=utf-8;');
-    showToast('已匯出完整備份 (.json)');
-  });
-
-  document.getElementById('importJsonInput').addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      try {
-        const parsed = JSON.parse(ev.target.result.replace(/^\uFEFF/, ''));
-        if (!parsed || !Array.isArray(parsed.tasks)) throw new Error('格式錯誤');
-        appState = parsed;
-        saveState();
-        renderAll();
-        showToast('已成功匯入還原備份資料！', true);
-      } catch (err) {
-        showToast('匯入失敗：檔案格式不正確');
-      }
-      e.target.value = '';
-    };
-    reader.readAsText(file, 'utf-8');
-  });
-
-  document.getElementById('exportHtmlBtn').addEventListener('click', () => {
-    saveState();
-    const docClone = document.documentElement.cloneNode(true);
-    const dataEl = docClone.querySelector('#embedded-app-data');
-    if (dataEl) {
-      dataEl.textContent = JSON.stringify(appState).replace(/</g, '\\u003c');
-    }
-    const htmlStr = '<!DOCTYPE html>\n' + docClone.outerHTML;
-    downloadFile(`人生與管理_每日執行儀表板_${currentDate}.html`, htmlStr, 'text/html;charset=utf-8;');
-    showToast('已下載含最新資料的獨立網頁檔 (.html)');
-  });
-
-  document.getElementById('saveThresholdBtn').addEventListener('click', () => {
-    const val = Math.max(10, Math.min(200, Number(document.getElementById('passThresholdInput').value) || 60));
-    appState.settings.passThreshold = val;
-    saveState();
-    showToast(`已更新連續達標門檻為 ${val} 分`);
-  });
-
-  document.getElementById('resetDefaultTasksBtn').addEventListener('click', () => {
-    openConfirm('恢復預設 18 項任務', '確定要將任務清單恢復為預設的 18 項（總比重 100 分）嗎？歷史日期的紀錄不會被刪除。', () => {
-      appState.tasks = getDefaultTasks();
-      saveState();
-      renderAll();
-      showToast('已恢復預設 18 項任務');
-    });
-  });
-
-  // One-click import of user's screenshot current progress (43 points)
-  document.getElementById('importScreenshotBtn').addEventListener('click', () => {
-    const dayLog = getDayLog(currentDate);
-    const doneIds = ['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8', 't10'];
-    appState.tasks.forEach(t => {
-      if (doneIds.includes(t.id)) {
-        if (t.type === 'single') dayLog[t.id] = { done: true };
-        else if (t.type === 'chips') dayLog[t.id] = { checked: [...(t.subItems || [])] };
-        else if (t.type === 'counter') dayLog[t.id] = { value: t.target || 2500 };
-      }
-      if (t.id === 't15') {
-        dayLog[t.id] = { checked: [], note: '垃圾25袋、產品' };
-      }
-    });
-    saveState();
-    renderTodayTab();
-    showToast('✨ 已帶入截圖目前進度（43 分）！', true);
-  });
-
-  // ==================== NAVIGATION & EVENTS ====================
-  function switchTab(tabName) {
-    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
-    document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${tabName}`));
-    if (tabName === 'today') renderTodayTab();
-    if (tabName === 'insights') renderInsightsTab();
-    if (tabName === 'manage') renderManageTab();
-  }
-
-  document.querySelectorAll('.tab-btn').forEach(btn => {
-    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-  });
-
-  document.getElementById('prevDayBtn').addEventListener('click', () => {
-    const d = parseDate(currentDate);
-    d.setDate(d.getDate() - 1);
-    currentDate = formatDate(d);
-    renderTodayTab();
-  });
-
-  document.getElementById('nextDayBtn').addEventListener('click', () => {
-    const d = parseDate(currentDate);
-    d.setDate(d.getDate() + 1);
-    currentDate = formatDate(d);
-    renderTodayTab();
-  });
-
-  document.getElementById('todayBtn').addEventListener('click', () => {
-    currentDate = formatDate(new Date());
-    renderTodayTab();
-  });
-
-  document.getElementById('datePicker').addEventListener('change', (e) => {
-    if (e.target.value) {
-      currentDate = e.target.value;
-      renderTodayTab();
-    }
-  });
-
-  document.querySelectorAll('#scoringModeToggle .seg-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      appState.settings.scoringMode = btn.dataset.mode;
-      saveState();
-      renderTodayTab();
-    });
-  });
-
-  document.getElementById('toggleTodoOnlyBtn').addEventListener('click', () => {
-    filterTodoOnly = !filterTodoOnly;
-    renderTodayTab();
-  });
-
-  document.getElementById('toggleBusyModeBtn').addEventListener('click', () => {
-    filterBusyMode = !filterBusyMode;
-    renderTodayTab();
-  });
-
-  function escapeHtml(str) {
-    return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-  }
-
-  function renderAll() {
-    renderTodayTab();
-    renderInsightsTab();
-    renderManageTab();
-  }
+  function renderAll() { renderTodayTab(); renderGameTab(); renderSettingsTab(); }
 
   // Init
+  checkPinLock();
   renderAll();
+  if (fbConfig) initFirebase(fbConfig, false);
 })();
 </script>
 </body>
