@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>TIT 彥泰企業｜業務、雙向貿易與跨部門任務戰情室</title>
-<!-- Firebase Compat SDK (僅於設定雲端後自動啟用，本機或離線不阻擋登入) -->
+<!-- Firebase Compat SDK (已綁定雲端，本機或離線亦不阻擋登入) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
@@ -193,11 +193,26 @@
     transition: transform .12s, border-color .15s;
   }
   .team-card:hover { transform: translateY(-2px); border-color: #93c5fd; }
-  .team-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 800; font-size: 15px; }
+  .team-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 800; font-size: 15px; }
+  .team-login-meta { font-size: 11.5px; color: #475569; background: #f8fafc; padding: 5px 8px; border-radius: 8px; margin-bottom: 8px; display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
   .team-mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; }
   .mini-box { background: #f8fafc; border-radius: 10px; padding: 8px 4px; }
   .mini-box b { display: block; font-size: 17px; }
   .mini-box span { font-size: 11px; color: var(--muted); }
+
+  /* 帳號登入與對應資訊監控表（Mars 專屬） */
+  .panel-card {
+    background: #fff; border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px; box-shadow: var(--shadow); margin-bottom: 16px;
+  }
+  .panel-title { font-size: 15px; font-weight: 800; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .info-table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 600px; }
+  .info-table th, .info-table td { padding: 9px 10px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+  .info-table th { background: #f8fafc; color: #475569; font-weight: 700; font-size: 12px; }
+  .info-table tr:last-child td { border-bottom: none; }
+  .login-log-list { display: flex; flex-direction: column; gap: 6px; max-height: 220px; overflow-y: auto; margin-top: 10px; }
+  .login-log-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 10px; background: #f8fafc; border-radius: 9px; font-size: 12.5px; flex-wrap: wrap; }
 
   /* 篩選工具列 */
   .filter-panel {
@@ -220,7 +235,7 @@
   .search-input { flex: 1; min-width: 180px; }
   .search-input:focus, .filter-select:focus { border-color: var(--primary); background: #fff; }
 
-  /* 任務卡片列表（手機＆電腦通用清晰版） */
+  /* 任務卡片列表 */
   .task-list { display: flex; flex-direction: column; gap: 12px; }
   .task-card {
     background: #fff; border: 1px solid var(--border); border-radius: var(--radius);
@@ -271,10 +286,58 @@
   }
   .dept-box-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; font-weight: 800; color: #115e59; }
 
+  /* 附件顯示區（卡片內） */
+  .att-bar {
+    background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 10px;
+    padding: 10px 12px; margin-bottom: 10px;
+  }
+  .att-bar-head {
+    font-size: 12px; font-weight: 800; color: #334155; margin-bottom: 8px;
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+  }
+  .att-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .photo-thumb-btn {
+    position: relative; width: 62px; height: 62px; border-radius: 10px; overflow: hidden;
+    border: 2px solid #cbd5e1; padding: 0; background: #e2e8f0; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #475569;
+  }
+  .photo-thumb-btn img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .file-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 10px; border-radius: 9px; border: 1px solid #bfdbfe;
+    background: #eff6ff; color: #1e40af; font-size: 12px; font-weight: 700;
+    cursor: pointer; text-decoration: none; max-width: 100%;
+  }
+  .file-chip:hover { background: #dbeafe; }
+
+  /* 附件編輯區（Modal 內） */
+  .upload-zone {
+    background: #f8fafc; border: 1.5px dashed #94a3b8; border-radius: 12px;
+    padding: 12px; margin-top: 4px;
+  }
+  .upload-preview-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .up-thumb {
+    position: relative; width: 72px; height: 72px; border-radius: 10px; overflow: hidden;
+    border: 1px solid #cbd5e1; background: #e2e8f0;
+  }
+  .up-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .up-del {
+    position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; border-radius: 50%;
+    border: none; background: rgba(220,38,38,0.92); color: #fff; font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+  .up-file-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 6px 10px; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px;
+    font-size: 12px; width: 100%;
+  }
+
   .log-box {
     background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px;
     padding: 9px 12px; margin-bottom: 10px; font-size: 12.5px; color: #451a03;
     white-space: pre-line; max-height: 120px; overflow-y: auto;
+  }
+  .task-foot-meta {
+    font-size: 11px; color: #94a3b8; margin-bottom: 8px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;
   }
 
   .card-actions {
@@ -289,13 +352,13 @@
 
   /* 彈窗 Modal */
   .modal-backdrop {
-    position: fixed; inset: 0; background: rgba(15,23,42,0.65);
+    position: fixed; inset: 0; background: rgba(15,23,42,0.68);
     display: none; align-items: center; justify-content: center;
     z-index: 100; padding: 14px; backdrop-filter: blur(4px);
   }
   .modal-backdrop.open { display: flex; }
   .modal {
-    width: 100%; max-width: 680px; max-height: 92vh; overflow-y: auto;
+    width: 100%; max-width: 700px; max-height: 92vh; overflow-y: auto;
     background: #fff; border-radius: 18px; padding: 20px;
     box-shadow: 0 24px 60px rgba(0,0,0,0.3);
   }
@@ -322,10 +385,24 @@
     padding: 5px 10px; border-radius: 999px; border: 1px solid #cbd5e1;
     background: #f8fafc; font-size: 12px; font-weight: 700; cursor: pointer;
   }
-  .q-chip.sel { background: #2563eb; color: #fff; border-color: #2563eb; }
   .modal-foot {
     display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px;
     padding-top: 12px; border-top: 1px solid var(--border); flex-wrap: wrap;
+  }
+
+  /* 全螢幕照片檢視燈箱 */
+  #lightboxModal {
+    z-index: 150; background: rgba(2, 6, 23, 0.92);
+    flex-direction: column; padding: 16px;
+  }
+  .lb-img-wrap {
+    max-width: 96vw; max-height: 76vh; display: flex; align-items: center; justify-content: center;
+  }
+  .lb-img-wrap img {
+    max-width: 100%; max-height: 74vh; border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+  }
+  .lb-bar {
+    margin-top: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; color: #fff;
   }
 
   /* 手機底部導覽與懸浮按鈕 */
@@ -378,10 +455,10 @@
 </head>
 <body>
 
-<!-- 內嵌快照資料區：點擊「打包資料下載網頁」時會自動更新此處，確保覆蓋上傳 GitHub 後三機完全一致 -->
+<!-- 內嵌快照資料區：已焊入專屬雲端連線鑰匙 -->
 <script id="embedded-snapshot" type="application/json">
 {
-  "version": "2.0",
+  "version": "2.1",
   "updatedAt": 0,
   "firebaseConfig": {
     "apiKey": "AIzaSyBpO_mIskiWSp_iueCV44GEB1bK0QZD-cA",
@@ -393,11 +470,13 @@
     "measurementId": "G-X974ME7WQN"
   },
   "passwords": null,
-  "tasks": []
+  "tasks": [],
+  "loginStats": {},
+  "loginLogs": []
 }
 </script>
 
-<!-- 零公開安全登入畫面 -->
+<!-- 零公開安全登入畫面（Mars 已移至最後一個） -->
 <div id="loginScreen">
   <div class="login-card">
     <div class="login-logo">TIT</div>
@@ -405,18 +484,18 @@
     <p class="login-sub">內部專用系統・請選擇帳號並輸入密碼</p>
     <label class="login-label" for="loginUser">登入帳號</label>
     <select id="loginUser" class="login-select">
-      <option value="Mars">Mars（管理者）</option>
       <option value="Garvey">Garvey（業務）</option>
       <option value="Jacob">Jacob（業務）</option>
       <option value="TIT">TIT（公司號）</option>
       <option value="國貿">國貿（跨部門協作）</option>
       <option value="廠務">廠務（跨部門協作）</option>
+      <option value="Mars">Mars（管理者）</option>
     </select>
     <label class="login-label" for="loginPass">登入密碼</label>
     <input id="loginPass" type="password" class="login-input" placeholder="請輸入密碼" autocomplete="current-password" />
     <button id="loginBtn" class="login-btn" onclick="handleLogin()">🔒 安全驗證登入</button>
     <div id="loginErr" class="login-err"></div>
-    <div id="loginStatus" class="login-status">系統就緒</div>
+    <div id="loginStatus" class="login-status">🔄 連線雲端中...</div>
   </div>
 </div>
 
@@ -463,10 +542,10 @@
       <div class="field">
         <label>負責業務 / 帳號</label>
         <select id="f_owner">
-          <option value="Mars">Mars</option>
           <option value="Garvey">Garvey</option>
           <option value="Jacob">Jacob</option>
           <option value="TIT">TIT（公司號）</option>
+          <option value="Mars">Mars</option>
         </select>
       </div>
       <div class="field">
@@ -564,6 +643,48 @@
         <label>請求任務內容（給跨部門看的具體說明，勿寫敏感底價）</label>
         <input id="f_request" placeholder="例：請國貿協助查台灣至印度/馬來西亞 20呎櫃海運費；或請廠務確認週五 SEBS 抽粒進度" />
       </div>
+
+      <!-- 📷 照片（1-5張）與 📎 文件檔案（1-3筆）上傳區 -->
+      <div class="field form-full">
+        <label>📷 照片上傳（最多 5 張，手機可直接拍照或選相簿，自動壓縮同步）</label>
+        <div class="upload-zone">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <label class="btn btn-sky btn-sm" style="margin:0;cursor:pointer;color:#fff;">
+              📷 選擇 / 拍攝照片 (<span id="photoCountLabel">0</span>/5)
+              <input id="f_photoInput" type="file" accept="image/*" multiple style="display:none;" onchange="handlePhotoUpload(event)" />
+            </label>
+            <span style="font-size:11.5px;color:#64748b;">自動壓縮至清晰小檔，三機秒同步</span>
+          </div>
+          <div id="photoPreviewGrid" class="upload-preview-grid"></div>
+        </div>
+      </div>
+
+      <div class="field form-full">
+        <label>📎 文件檔案上傳（最多 3 筆：PDF / Excel / Word，單檔上限 650 KB）</label>
+        <div class="upload-zone">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <label class="btn btn-blue btn-sm" style="margin:0;cursor:pointer;color:#fff;">
+              📎 選擇文件檔案 (<span id="fileCountLabel">0</span>/3)
+              <input id="f_fileInput" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.ppt,.pptx" multiple style="display:none;" onchange="handleFileUpload(event)" />
+            </label>
+            <span style="font-size:11.5px;color:#64748b;">適用 TDS、報價單、裝櫃明細</span>
+          </div>
+          <div id="filePreviewList" class="upload-preview-grid"></div>
+        </div>
+      </div>
+
+      <div class="field form-full">
+        <label>🔗 外部雲端大檔連結（選填，若檔案超過 650 KB 可貼 Google 雲端連結）</label>
+        <input id="f_driveUrl" placeholder="https://drive.google.com/..." />
+      </div>
+
+      <div class="field form-full">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;background:#f0fdfa;border:1px solid #99f6e4;padding:9px 12px;border-radius:10px;color:#115e59;">
+          <input id="f_shareAttachments" type="checkbox" style="width:18px;height:18px;margin:0;" />
+          <span>允許指派的跨部門（國貿／廠務）檢視本任務的照片、文件與連結（未勾選則僅業務與 Mars 可看）</span>
+        </label>
+      </div>
+
       <div class="field form-full">
         <label>最新進度紀錄（會自動加日期倒序疊加）</label>
         <textarea id="f_note" placeholder="輸入本次更新摘要..."></textarea>
@@ -571,7 +692,7 @@
     </div>
     <div class="modal-foot">
       <button class="btn btn-outline" onclick="closeModal('taskModal')">取消</button>
-      <button class="btn btn-green" onclick="saveTask()">💾 儲存任務</button>
+      <button id="btnSaveTask" class="btn btn-green" onclick="saveTask()">💾 儲存任務與附件</button>
     </div>
   </div>
 </div>
@@ -636,12 +757,12 @@
     <div class="field" style="margin-bottom:12px;" id="pwdTargetWrap">
       <label>選擇要修改的帳號</label>
       <select id="pwdTarget">
-        <option value="Mars">Mars（管理者）</option>
         <option value="Garvey">Garvey（業務）</option>
         <option value="Jacob">Jacob（業務）</option>
         <option value="TIT">TIT（公司號）</option>
         <option value="國貿">國貿（跨部門）</option>
         <option value="廠務">廠務（跨部門）</option>
+        <option value="Mars">Mars（管理者）</option>
       </select>
     </div>
     <div class="field" style="margin-bottom:12px;" id="pwdOldWrap">
@@ -663,38 +784,30 @@
   </div>
 </div>
 
-<!-- 雲端同步與「打包資料保留檔」Modal（Mars 專用） -->
+<!-- 雲端同步與備份 Modal（Mars 專用） -->
 <div id="cloudModal" class="modal-backdrop">
   <div class="modal" style="max-width:600px;">
     <div class="modal-head">
-      <h3>☁️ 雲端資料庫同步 ＆ 打包保留資料網頁</h3>
+      <h3>☁️ 雲端資料庫同步 ＆ 備份管理</h3>
       <button class="close-x" onclick="closeModal('cloudModal')">✕</button>
     </div>
 
-    <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:12px;padding:12px 14px;margin-bottom:14px;">
-      <div style="font-weight:800;color:#166534;margin-bottom:6px;">方式一：一鍵打包目前所有資料與密碼成新網頁檔（免設定雲端）</div>
-      <div style="font-size:12.5px;color:#14532d;margin-bottom:10px;">
-        點擊下方按鈕，會直接把您目前這台電腦的<b>所有任務紀錄＋全部 6 組最新密碼</b>封存進一份新的 <code>index.html</code>；將它覆蓋上傳到 GitHub 後，手機、平板、筆電打開就會 100% 一致。
-      </div>
-      <button class="btn btn-green" onclick="downloadBundledHtml(false)" style="width:100%;">📦 打包目前資料＋密碼，下載可直接上傳的網頁檔 (.html)</button>
-    </div>
-
     <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:12px 14px;margin-bottom:14px;">
-      <div style="font-weight:800;color:#1e40af;margin-bottom:6px;">方式二：接上您原本的 Firebase（筆電、手機、平板、業務與跨部門 1 秒即時同步）</div>
+      <div style="font-weight:800;color:#1e40af;margin-bottom:6px;">🟢 雲端即時同步設定（已自動綁定 ianteai-catalog）</div>
       <div style="font-size:12.5px;color:#1e3a8a;margin-bottom:8px;">
-        貼上您降庫存網頁（<code>tds/kg</code>）裡的 <code>firebaseConfig = { ... }</code>，系統會自動另開獨立資料夾 <code>sales_task_warroom_v1</code>，絕不動到降庫存帳本。
+        主任務存放於 <code>sales_task_warroom_v1</code>，照片與文件獨立存放於 <code>sales_task_attachments_v1</code>，絕不影響降庫存帳本。
       </div>
-      <textarea id="cloudConfigInput" style="width:100%;min-height:110px;border-radius:10px;border:1px solid #93c5fd;padding:10px;font-family:monospace;font-size:12px;" placeholder='貼上 { apiKey: "...", authDomain: "...", projectId: "..." } 或整段 const firebaseConfig = { ... };'></textarea>
+      <textarea id="cloudConfigInput" style="width:100%;min-height:105px;border-radius:10px;border:1px solid #93c5fd;padding:10px;font-family:monospace;font-size:12px;"></textarea>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
-        <button class="btn btn-blue" onclick="connectFirebaseAndSync()" style="flex:1;">🔗 測試連線並合併上傳本機資料</button>
-        <button class="btn btn-sky" onclick="downloadBundledHtml(true)" style="flex:1;">📦 下載已綁定雲端的網頁檔 (.html)</button>
+        <button class="btn btn-blue" onclick="connectFirebaseAndSync()" style="flex:1;">🔗 重新測試並合併同步本機資料</button>
+        <button class="btn btn-sky" onclick="downloadBundledHtml(true)" style="flex:1;">📦 打包目前快照下載 (.html)</button>
       </div>
     </div>
 
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--border);">
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button class="btn btn-outline btn-sm" onclick="exportJsonBackup()">💾 匯出 JSON 備份</button>
-        <label class="btn btn-outline btn-sm" style="margin:0;">
+        <label class="btn btn-outline btn-sm" style="margin:0;cursor:pointer;">
           📂 匯入 JSON 備份
           <input type="file" accept=".json" style="display:none;" onchange="importJsonBackup(event)" />
         </label>
@@ -705,10 +818,24 @@
   </div>
 </div>
 
+<!-- 全螢幕照片檢視燈箱 -->
+<div id="lightboxModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('lightboxModal')">
+  <div class="lb-img-wrap">
+    <img id="lbImg" src="" alt="附件照片" />
+  </div>
+  <div class="lb-bar">
+    <button class="btn btn-slate btn-sm" onclick="stepLightbox(-1)">◀ 上一張</button>
+    <span id="lbCaption" style="font-size:13px;font-weight:700;"></span>
+    <button class="btn btn-slate btn-sm" onclick="stepLightbox(1)">下一張 ▶</button>
+    <a id="lbDownload" class="btn btn-green btn-sm" download="" style="text-decoration:none;">⬇ 下載原圖</a>
+    <button class="btn btn-danger btn-sm" onclick="closeModal('lightboxModal')">✕ 關閉</button>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 
 <script>
-// ================= 1. 純 JS SHA-256（完全相容 file:// 與 https://） =================
+// ================= 1. 純 JS SHA-256 =================
 function sha256(ascii) {
   function rightRotate(v, a) { return (v >>> a) | (v << (32 - a)); }
   var mathPow = Math.pow, maxWord = mathPow(2, 32), i, j, result = '';
@@ -759,25 +886,40 @@ function sha256(ascii) {
   return result;
 }
 
-// ================= 2. 狀態與帳號設定 =================
+// ================= 2. 狀態與帳號設定（Mars 置於最後） =================
 const STORAGE_KEY = 'tit_sales_warroom_v2';
-const ACCOUNTS = ['Mars', 'Garvey', 'Jacob', 'TIT', '國貿', '廠務'];
-const SALES_ACCOUNTS = ['Mars', 'Garvey', 'Jacob', 'TIT'];
+const ATT_COLLECTION = 'sales_task_attachments_v1';
+const ACCOUNTS = ['Garvey', 'Jacob', 'TIT', '國貿', '廠務', 'Mars'];
+const ACCOUNT_ROLES = {
+  Garvey: '業務（獨立進度）',
+  Jacob: '業務（獨立進度）',
+  TIT: '公司號（獨立進度）',
+  '國貿': '跨部門（僅看國貿支援單）',
+  '廠務': '跨部門（僅看廠務支援單）',
+  Mars: '管理者（全覽＋監控）'
+};
+const SALES_ACCOUNTS = ['Garvey', 'Jacob', 'TIT', 'Mars'];
 const DEPT_ACCOUNTS = ['國貿', '廠務'];
 const DEFAULT_PASSWORDS = {
-  Mars: sha256('8888'),
   Garvey: sha256('1234'),
   Jacob: sha256('2222'),
   TIT: sha256('6666'),
   '國貿': sha256('5555'),
-  '廠務': sha256('7777')
+  '廠務': sha256('7777'),
+  Mars: sha256('8888')
 };
+
+const MAX_PHOTOS = 5;
+const MAX_FILES = 3;
+const MAX_FILE_BYTES = 650 * 1024; // 650 KB
 
 let state = {
   updatedAt: 0,
   firebaseConfig: null,
   passwords: { ...DEFAULT_PASSWORDS },
-  tasks: []
+  tasks: [],
+  loginStats: {},
+  loginLogs: []
 };
 
 let currentUser = null;
@@ -793,17 +935,133 @@ let cloudConnected = false;
 let cloudUnsub = null;
 let migratedCount = 0;
 
-// ================= 3. 日期與「+2天遇週末順延下週一」演算法 =================
+// 附件暫存與快取
+let attMemCache = new Map(); // attId -> { id, name, mime, size, dataUrl }
+let draftPhotos = []; // 編輯彈窗中的照片列表 [{ id, name, size, mime, dataUrl?, isNew? }]
+let draftFiles = [];  // 編輯彈窗中的文件列表 [{ id, name, size, mime, dataUrl?, isNew? }]
+let draftRemovedAttIds = [];
+let lbList = [];
+let lbIndex = 0;
+
+// ================= 3. 本機 IndexedDB 附件備援（離線/快取） =================
+function openAttDB() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) return resolve(null);
+    const req = indexedDB.open('tit_warroom_att_db', 1);
+    req.onupgradeneeded = (e) => {
+      const idb = e.target.result;
+      if (!idb.objectStoreNames.contains('atts')) idb.createObjectStore('atts', { keyPath: 'id' });
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => resolve(null);
+  });
+}
+async function idbPutAtt(obj) {
+  attMemCache.set(obj.id, obj);
+  const idb = await openAttDB();
+  if (!idb) return;
+  return new Promise((resolve) => {
+    const tx = idb.transaction('atts', 'readwrite');
+    tx.objectStore('atts').put(obj);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => resolve();
+  });
+}
+async function idbGetAtt(id) {
+  if (attMemCache.has(id)) return attMemCache.get(id);
+  const idb = await openAttDB();
+  if (!idb) return null;
+  return new Promise((resolve) => {
+    const tx = idb.transaction('atts', 'readonly');
+    const req = tx.objectStore('atts').get(id);
+    req.onsuccess = () => {
+      if (req.result) attMemCache.set(id, req.result);
+      resolve(req.result || null);
+    };
+    req.onerror = () => resolve(null);
+  });
+}
+async function idbDelAtt(id) {
+  attMemCache.delete(id);
+  const idb = await openAttDB();
+  if (!idb) return;
+  return new Promise((resolve) => {
+    const tx = idb.transaction('atts', 'readwrite');
+    tx.objectStore('atts').delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => resolve();
+  });
+}
+
+async function saveAttachmentCloudAndLocal(attObj) {
+  await idbPutAtt(attObj);
+  if (cloudConnected && db) {
+    try {
+      await db.collection(ATT_COLLECTION).doc(attObj.id).set(attObj);
+    } catch (e) {
+      console.warn('Cloud attachment write failed:', e);
+    }
+  }
+}
+
+async function fetchAttachmentData(attId) {
+  const local = await idbGetAtt(attId);
+  if (local && local.dataUrl) return local;
+  if (cloudConnected && db) {
+    try {
+      const snap = await db.collection(ATT_COLLECTION).doc(attId).get();
+      if (snap.exists) {
+        const d = snap.data();
+        await idbPutAtt(d);
+        return d;
+      }
+    } catch (e) {
+      console.warn('Cloud attachment read failed:', e);
+    }
+  }
+  return null;
+}
+
+async function deleteAttachmentCloudAndLocal(attId) {
+  await idbDelAtt(attId);
+  if (cloudConnected && db) {
+    try {
+      await db.collection(ATT_COLLECTION).doc(attId).delete();
+    } catch (e) {}
+  }
+}
+
+// ================= 4. 日期、裝置偵測與「+2天遇週末順延下週一」 =================
 function fmtDate(d) {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
 }
+function fmtDateTime(ts) {
+  const d = ts ? new Date(ts) : new Date();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${day} ${hh}:${mm}`;
+}
 function todayStr() { return fmtDate(new Date()); }
 function mmddStr() {
   const d = new Date();
   return `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`;
+}
+function detectDevice() {
+  const ua = navigator.userAgent || '';
+  if (/iPad|Tablet|PlayBook|Silk/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua))) return '📱 平板';
+  if (/Mobi|Android|iPhone|iPod/i.test(ua)) return '📱 手機';
+  return '💻 電腦';
+}
+function fmtSize(bytes) {
+  if (!bytes) return '0 KB';
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
 }
 function calcPlus2Workday(baseDateStr) {
   const base = baseDateStr ? new Date(baseDateStr + 'T00:00:00') : new Date();
@@ -817,7 +1075,7 @@ function calcPlus2Workday(baseDateStr) {
   return { date: fmtDate(target), postponed };
 }
 
-// ================= 4. 舊版資料自動無縫繼承 ＋ 快照比對 =================
+// ================= 5. 資料正規化與舊版無縫繼承 =================
 function normalizeTask(raw, idx) {
   const vDate = raw.visitDate || raw.date || todayStr();
   const fCalc = calcPlus2Workday(vDate);
@@ -848,7 +1106,12 @@ function normalizeTask(raw, idx) {
     deptStatus: raw.deptStatus || (raw.request ? '🔴 待接收' : ''),
     request: raw.request || raw.supportRequest || '',
     deptReply: raw.deptReply || '',
+    photos: Array.isArray(raw.photos) ? raw.photos : [],
+    files: Array.isArray(raw.files) ? raw.files : [],
+    driveUrl: raw.driveUrl || '',
+    shareAttachments: Boolean(raw.shareAttachments),
     logs: logs || '',
+    updatedBy: raw.updatedBy || raw.owner || '',
     updatedAt: raw.updatedAt || Date.now()
   };
 }
@@ -861,7 +1124,6 @@ function scanAndMigrateLegacyLocalStorage() {
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
     if (!k || k === STORAGE_KEY) continue;
-    // 只掃描可能是業務追蹤系統的 key，避開不相干系統
     const lk = k.toLowerCase();
     if (!(lk.includes('sales') || lk.includes('task') || lk.includes('warroom') || lk.includes('tit') || lk.includes('business'))) continue;
     try {
@@ -890,45 +1152,47 @@ function scanAndMigrateLegacyLocalStorage() {
 }
 
 function loadInitialState() {
-  // 1. 讀取內嵌快照
-  let embedded = { updatedAt: 0, firebaseConfig: null, passwords: null, tasks: [] };
+  let embedded = { updatedAt: 0, firebaseConfig: null, passwords: null, tasks: [], loginStats: {}, loginLogs: [] };
   try {
     const el = document.getElementById('embedded-snapshot');
     if (el && el.textContent.trim()) embedded = JSON.parse(el.textContent);
   } catch (e) {}
 
-  // 2. 讀取本機新 key
   let local = null;
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) local = JSON.parse(raw);
   } catch (e) {}
 
-  // 3. 決定主資料來源（比較 updatedAt，若上傳了更新的打包檔，自動同步到手機與平板）
   if (embedded.updatedAt && (!local || embedded.updatedAt > (local.updatedAt || 0))) {
     state = {
       updatedAt: embedded.updatedAt,
       firebaseConfig: embedded.firebaseConfig || (local && local.firebaseConfig) || null,
       passwords: { ...DEFAULT_PASSWORDS, ...(embedded.passwords || {}) },
-      tasks: (embedded.tasks || []).map(normalizeTask)
+      tasks: (embedded.tasks || []).map(normalizeTask),
+      loginStats: embedded.loginStats || {},
+      loginLogs: Array.isArray(embedded.loginLogs) ? embedded.loginLogs : []
     };
   } else if (local) {
     state = {
       updatedAt: local.updatedAt || Date.now(),
       firebaseConfig: local.firebaseConfig || embedded.firebaseConfig || null,
       passwords: { ...DEFAULT_PASSWORDS, ...(local.passwords || {}) },
-      tasks: (local.tasks || []).map(normalizeTask)
+      tasks: (local.tasks || []).map(normalizeTask),
+      loginStats: local.loginStats || {},
+      loginLogs: Array.isArray(local.loginLogs) ? local.loginLogs : []
     };
   } else {
     state = {
       updatedAt: 0,
       firebaseConfig: embedded.firebaseConfig || null,
       passwords: { ...DEFAULT_PASSWORDS },
-      tasks: []
+      tasks: [],
+      loginStats: {},
+      loginLogs: []
     };
   }
 
-  // 4. 自動掃描並合併舊版筆電 localStorage 資料（確保原本 6 筆資料 100% 保留）
   const legacy = scanAndMigrateLegacyLocalStorage();
   if (legacy.foundTasks.length > 0) {
     const existingSigs = new Set(state.tasks.map(t => `${t.owner}|${t.client}|${t.visitDate}`));
@@ -947,31 +1211,25 @@ function loadInitialState() {
     }
   }
   if (legacy.foundPasswords && !local) {
-    // 僅繼承長度 64 的 SHA-256 雜湊密碼
-    ['Mars', 'Garvey', 'TIT', 'Jacob'].forEach(u => {
+    ACCOUNTS.forEach(u => {
       if (legacy.foundPasswords[u] && String(legacy.foundPasswords[u]).length === 64) {
         state.passwords[u] = legacy.foundPasswords[u];
       }
     });
   }
-
-  // 確保所有 6 組帳號皆有密碼雜湊
   ACCOUNTS.forEach(u => {
     if (!state.passwords[u]) state.passwords[u] = DEFAULT_PASSWORDS[u];
   });
 
   saveLocalState();
 
-  // 若已有雲端設定，背景嘗試連線（若偵測到本機舊資料則自動合併上傳至雲端）
   if (state.firebaseConfig) {
     initFirebaseBackground(state.firebaseConfig, migratedCount > 0);
   }
 }
 
 function saveLocalState() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch (e) {}
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
 }
 
 async function persistState(showToastMsg) {
@@ -982,7 +1240,9 @@ async function persistState(showToastMsg) {
       await db.collection('sales_task_warroom_v1').doc('main').set({
         updatedAt: state.updatedAt,
         passwords: state.passwords,
-        tasks: state.tasks
+        tasks: state.tasks,
+        loginStats: state.loginStats,
+        loginLogs: state.loginLogs
       }, { merge: true });
       if (showToastMsg) toast(showToastMsg + '（已同步雲端）');
     } catch (e) {
@@ -993,7 +1253,7 @@ async function persistState(showToastMsg) {
   }
 }
 
-// ================= 5. Firebase 背景連線與雙向同步 =================
+// ================= 6. Firebase 背景連線與雙向同步 =================
 function parseFirebaseConfig(text) {
   if (!text) return null;
   let cleaned = text.trim();
@@ -1031,21 +1291,36 @@ function initFirebaseBackground(cfg, mergeUploadLocal) {
       if (snap.exists) {
         const remote = snap.data();
         if (mergeUploadLocal) {
-          // 合併本機與雲端任務（以 id 去重）
           const map = new Map();
           (remote.tasks || []).forEach(t => map.set(t.id, normalizeTask(t, 0)));
           state.tasks.forEach(t => map.set(t.id, t));
           state.tasks = Array.from(map.values());
           state.passwords = { ...DEFAULT_PASSWORDS, ...(remote.passwords || {}), ...state.passwords };
+          state.loginStats = { ...(remote.loginStats || {}), ...(state.loginStats || {}) };
+          state.loginLogs = Array.isArray(remote.loginLogs) ? remote.loginLogs : (state.loginLogs || []);
           state.updatedAt = Date.now();
-          await docRef.set({ updatedAt: state.updatedAt, passwords: state.passwords, tasks: state.tasks });
+          await docRef.set({
+            updatedAt: state.updatedAt,
+            passwords: state.passwords,
+            tasks: state.tasks,
+            loginStats: state.loginStats,
+            loginLogs: state.loginLogs
+          });
         } else {
           state.tasks = (remote.tasks || []).map(normalizeTask);
           state.passwords = { ...DEFAULT_PASSWORDS, ...(remote.passwords || {}) };
+          state.loginStats = remote.loginStats || {};
+          state.loginLogs = Array.isArray(remote.loginLogs) ? remote.loginLogs : [];
           state.updatedAt = remote.updatedAt || Date.now();
         }
       } else if (mergeUploadLocal || state.tasks.length > 0) {
-        await docRef.set({ updatedAt: Date.now(), passwords: state.passwords, tasks: state.tasks });
+        await docRef.set({
+          updatedAt: Date.now(),
+          passwords: state.passwords,
+          tasks: state.tasks,
+          loginStats: state.loginStats,
+          loginLogs: state.loginLogs
+        });
       }
 
       cloudConnected = true;
@@ -1060,6 +1335,8 @@ function initFirebaseBackground(cfg, mergeUploadLocal) {
         if ((d.updatedAt || 0) > (state.updatedAt || 0)) {
           state.tasks = (d.tasks || []).map(normalizeTask);
           state.passwords = { ...DEFAULT_PASSWORDS, ...(d.passwords || {}) };
+          state.loginStats = d.loginStats || {};
+          state.loginLogs = Array.isArray(d.loginLogs) ? d.loginLogs : [];
           state.updatedAt = d.updatedAt;
           saveLocalState();
           if (currentUser) renderApp();
@@ -1081,8 +1358,8 @@ function updateSyncChip() {
     if (chip) { chip.className = 'sync-chip sync-cloud'; chip.textContent = '🟢 雲端資料庫即時同步中'; }
     if (ls) ls.textContent = '🟢 已連線至雲端資料庫';
   } else {
-    if (chip) { chip.className = 'sync-chip sync-local'; chip.textContent = '🔄 連線雲端中...'; }
-    if (ls) ls.textContent = state.updatedAt ? '📦 已載入內建／本機安全資料庫' : '🔒 安全驗證就緒';
+    if (chip) { chip.className = 'sync-chip sync-local'; chip.textContent = '🟠 本機模式（點此檢查雲端）'; }
+    if (ls) ls.textContent = '🔒 安全驗證就緒';
   }
 }
 
@@ -1096,24 +1373,24 @@ async function connectFirebaseAndSync() {
       toast('✅ 雲端連線成功！資料與密碼已合併上傳');
       renderApp();
     } else {
-      alert('無法連線到 Firebase，請確認規則已開放寫入或網路正常。');
+      alert('無法連線到 Firebase，請確認網路或規則設定。');
     }
   } catch (e) {
     alert('設定格式不正確：' + e.message);
   }
 }
 
-// ================= 6. 打包目前資料＋密碼直接下載成可上傳 GitHub 的 HTML =================
 function downloadBundledHtml(includeCloud) {
   const snapshotObj = {
-    version: '2.0',
+    version: '2.1',
     updatedAt: Date.now(),
     firebaseConfig: includeCloud ? state.firebaseConfig : state.firebaseConfig,
     passwords: state.passwords,
-    tasks: state.tasks
+    tasks: state.tasks,
+    loginStats: state.loginStats,
+    loginLogs: state.loginLogs
   };
   const docClone = document.documentElement.cloneNode(true);
-  // 清空登入後動態生成的敏感 DOM，確保下載的檔案初始為完全鎖定狀態
   const appEl = docClone.querySelector('#appShell');
   const loginEl = docClone.querySelector('#loginScreen');
   if (appEl) {
@@ -1124,23 +1401,20 @@ function downloadBundledHtml(includeCloud) {
   if (loginEl) loginEl.style.display = 'flex';
   docClone.querySelectorAll('.modal-backdrop').forEach(m => m.classList.remove('open'));
   const passIn = docClone.querySelector('#loginPass'); if (passIn) passIn.value = '';
-
   const snapScript = docClone.querySelector('#embedded-snapshot');
-  if (snapScript) {
-    snapScript.textContent = '\n' + JSON.stringify(snapshotObj, null, 2) + '\n';
-  }
+  if (snapScript) snapScript.textContent = '\n' + JSON.stringify(snapshotObj, null, 2) + '\n';
   const fullHtml = '<!DOCTYPE html>\n' + docClone.outerHTML;
-  const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+  const blob = new Blob(['\uFEFF' + fullHtml], { type: 'text/html;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'index.html';
+  a.download = 'business.html';
   a.click();
   URL.revokeObjectURL(a.href);
-  toast('📦 已下載含最新資料與密碼的 index.html！請覆蓋上傳至 GitHub');
+  toast('📦 已下載含最新快照的 business.html');
 }
 
-// ================= 7. 登入、登出與閒置保護 =================
-function handleLogin() {
+// ================= 7. 登入、記錄上線軌跡、登出與閒置保護 =================
+async function handleLogin() {
   const now = Date.now();
   const errEl = document.getElementById('loginErr');
   if (now < lockUntil) {
@@ -1166,10 +1440,27 @@ function handleLogin() {
     filterCat = 'ALL';
     filterBall = 'ALL';
     filterSearch = '';
+
+    // 寫入登入紀錄與對應統計（同步雲端，讓 Mars 隨時掌握誰有登入與使用裝置）
+    const nowStr = fmtDateTime(now);
+    const dev = detectDevice();
+    if (!state.loginStats) state.loginStats = {};
+    const prev = state.loginStats[user] || { count: 0 };
+    state.loginStats[user] = {
+      lastTime: nowStr,
+      lastTs: now,
+      count: (Number(prev.count) || 0) + 1,
+      device: dev
+    };
+    if (!Array.isArray(state.loginLogs)) state.loginLogs = [];
+    state.loginLogs.unshift({ user, time: nowStr, ts: now, device: dev });
+    if (state.loginLogs.length > 60) state.loginLogs = state.loginLogs.slice(0, 60);
+
     document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('appShell').style.display = 'block';
     resetIdleTimer();
     renderApp();
+    persistState(); // 背景靜默同步登入紀錄至雲端
   } else {
     failedAttempts++;
     if (failedAttempts >= 5) {
@@ -1218,46 +1509,37 @@ function renderApp() {
   document.getElementById('rolePill').textContent = `目前登入：${currentUser}`;
   updateSyncChip();
 
-  // 舊資料自動保留提示
   const mb = document.getElementById('migrationBanner');
   if (migratedCount > 0 && isMars) {
     mb.style.display = 'flex';
-    mb.innerHTML = `<span>✅ 已自動從本機繼承您原本的 <b>${migratedCount} 筆</b>舊資料！建議點擊右上角「📦 打包/雲端」存檔或綁定雲端，讓手機與平板立刻同步。</span>
-      <button class="btn btn-blue btn-sm" onclick="openCloudModal()">立即同步設定</button>`;
+    mb.innerHTML = `<span>✅ 已自動繼承您原本的 <b>${migratedCount} 筆</b>舊資料並合併至雲端。</span>
+      <button class="btn btn-blue btn-sm" onclick="migratedCount=0;renderApp()">知道了</button>`;
   } else {
     mb.style.display = 'none';
   }
 
-  // 頂部操作按鈕
   const ta = document.getElementById('topActions');
   let btns = '';
-  if (!isDept) {
-    btns += `<button class="btn btn-green" onclick="openTaskModal()">＋ 新增任務</button>`;
-  }
+  if (!isDept) btns += `<button class="btn btn-green" onclick="openTaskModal()">＋ 新增任務</button>`;
   if (isMars) {
-    btns += `<button class="btn btn-sky" onclick="openCloudModal()">☁️ 打包 / 雲端</button>`;
+    btns += `<button class="btn btn-sky" onclick="openCloudModal()">☁️ 雲端 / 備份</button>`;
     btns += `<button class="btn btn-slate hide-sm" onclick="exportCSV()">📥 匯出 CSV</button>`;
   }
   btns += `<button class="btn btn-blue hide-sm" onclick="openPwdModal()">🔐 改密碼</button>`;
   btns += `<button class="btn btn-danger" onclick="logoutApp('已安全鎖定登出')">🔒 登出</button>`;
   ta.innerHTML = btns;
 
-  // FAB 按鈕（跨部門帳號隱藏新增業務按鈕）
   document.getElementById('fabAdd').style.display = isDept ? 'none' : '';
-
-  // 分頁列與手機底部導覽
   renderTabsAndNav();
 
-  // 主內容
-  if (isDept) {
-    renderDeptInboxView();
-  } else if (isMars && currentTab === 'overview') {
-    renderOverviewView();
-  } else if (isMars && currentTab === 'requests') {
-    renderCrossDeptBoard();
-  } else {
-    renderTaskListView();
-  }
+  if (isDept) renderDeptInboxView();
+  else if (isMars && currentTab === 'overview') renderOverviewView();
+  else if (isMars && currentTab === 'requests') renderCrossDeptBoard();
+  else if (isMars && currentTab === 'logins') renderLoginMonitorView();
+  else renderTaskListView();
+
+  // 非同步載入目前畫面上的照片縮圖
+  hydrateVisibleThumbnails();
 }
 
 function renderTabsAndNav() {
@@ -1273,12 +1555,13 @@ function renderTabsAndNav() {
   if (isMars) {
     tabs = [
       { id: 'overview', label: '📊 總覽戰情室', ico: '📊', short: '總覽' },
-      { id: 'owner:Mars', label: '👤 Mars', ico: '👤', short: 'Mars', cnt: countBy(t => t.owner === 'Mars') },
       { id: 'owner:Garvey', label: '💼 Garvey', ico: '💼', short: 'Garvey', cnt: countBy(t => t.owner === 'Garvey') },
       { id: 'owner:Jacob', label: '💼 Jacob', ico: '💼', short: 'Jacob', cnt: countBy(t => t.owner === 'Jacob') },
       { id: 'owner:TIT', label: '🏢 TIT', ico: '🏢', short: 'TIT', cnt: countBy(t => t.owner === 'TIT') },
+      { id: 'owner:Mars', label: '👤 Mars', ico: '👤', short: 'Mars', cnt: countBy(t => t.owner === 'Mars') },
       { id: 'trade', label: '🚢 雙向貿易／代工', ico: '🚢', short: '貿易', cnt: countBy(t => ['📤 我方賣出','📥 我方買進／尋料','⚙️ 委外代工／抽粒'].includes(t.category)) },
-      { id: 'requests', label: '🆘 跨部門看板', ico: '🆘', short: '跨部門', cnt: pendingDept, red: pendingDept > 0 }
+      { id: 'requests', label: '🆘 跨部門看板', ico: '🆘', short: '跨部門', cnt: pendingDept, red: pendingDept > 0 },
+      { id: 'logins', label: '👥 登入與對應資訊', ico: '👥', short: '登入紀錄', cnt: (state.loginLogs || []).length }
     ];
   } else if (isDept) {
     const myPending = countBy(t => t.dept === currentUser && t.deptStatus !== '🟢 已完成回報');
@@ -1299,9 +1582,8 @@ function renderTabsAndNav() {
     </button>
   `).join('');
 
-  // 手機底部導覽（最多顯示 5 顆好按按鈕）
   const mobileTabs = isMars
-    ? [tabs[0], tabs[1], tabs[5], tabs[6], { id: '_pwd', ico: '⚙️', short: '設定', action: 'openCloudModal()' }]
+    ? [tabs[0], tabs[5], tabs[6], tabs[7], { id: '_pwd', ico: '⚙️', short: '設定', action: 'openCloudModal()' }]
     : (isDept
       ? [tabs[0], { id: '_pwd', ico: '🔐', short: '改密碼', action: 'openPwdModal()' }]
       : [tabs[0], tabs[1], { id: '_pwd', ico: '🔐', short: '改密碼', action: 'openPwdModal()' }]);
@@ -1319,7 +1601,7 @@ function switchTab(id) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// ================= 9. Mars 總覽戰情室 =================
+// ================= 9. Mars 總覽戰情室 & 登入對應監控 =================
 function renderOverviewView() {
   const tasks = state.tasks;
   const active = tasks.filter(t => t.ball !== '✅ 已結案');
@@ -1328,6 +1610,7 @@ function renderOverviewView() {
   const totalAmt = active.reduce((s, t) => s + (Number(t.amount) || 0), 0);
   const deptTrade = tasks.filter(t => t.dept === '國貿' && t.deptStatus !== '🟢 已完成回報').length;
   const deptFactory = tasks.filter(t => t.dept === '廠務' && t.deptStatus !== '🟢 已完成回報').length;
+  const stats = state.loginStats || {};
 
   let html = `
     <div class="kpi-grid">
@@ -1344,9 +1627,14 @@ function renderOverviewView() {
         const uAct = ut.filter(t => t.ball !== '✅ 已結案').length;
         const uOv = ut.filter(isOverdue).length;
         const uValid = ut.length ? Math.round((ut.filter(t => !isInvalidVisit(t)).length / ut.length) * 100) : 0;
+        const ls = stats[u];
         return `
           <div class="team-card" onclick="switchTab('owner:${u}')">
             <div class="team-head"><span>${u === 'Mars' ? '👤 Mars（管理者）' : (u === 'TIT' ? '🏢 TIT 公司號' : '💼 ' + u)}</span><span style="font-size:12px;color:#2563eb;">看明細 →</span></div>
+            <div class="team-login-meta">
+              <span>🕒 登入：${ls ? esc(ls.lastTime.slice(5)) : '尚未登入'}</span>
+              <span>${ls ? `${esc(ls.device)} (${ls.count}次)` : '0次'}</span>
+            </div>
             <div class="team-mini">
               <div class="mini-box"><b>${uAct}</b><span>進行中</span></div>
               <div class="mini-box"><b style="color:#059669;">${uValid}%</b><span>有效率</span></div>
@@ -1358,11 +1646,10 @@ function renderOverviewView() {
     </div>
   `;
 
-  // 立即關注清單：逾期或今日到期
   const urgent = tasks.filter(t => t.ball !== '✅ 已結案' && t.followDate && t.followDate <= todayStr())
     .sort((a, b) => a.followDate.localeCompare(b.followDate));
 
-  html += `<div style="font-weight:800;font-size:16px;margin:14px 0 10px;display:flex;align-items:center;justify-content:space-between;">
+  html += `<div style="font-weight:800;font-size:16px;margin:14px 0 10px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
     <span>🚨 立即關注：逾期 ＆ 今日到期追蹤（${urgent.length} 筆）</span>
     ${tasks.length === 0 ? `<button class="btn btn-outline btn-sm" onclick="loadKunGuangDemos()">🚢 載入坤廣範例</button>` : ''}
   </div>`;
@@ -1376,12 +1663,80 @@ function renderOverviewView() {
   document.getElementById('mainContent').innerHTML = html;
 }
 
+function renderLoginMonitorView() {
+  const stats = state.loginStats || {};
+  const logs = state.loginLogs || [];
+
+  const rows = ACCOUNTS.map(u => {
+    const ls = stats[u];
+    const isDept = DEPT_ACCOUNTS.includes(u);
+    const taskCount = isDept
+      ? state.tasks.filter(t => t.dept === u && t.deptStatus !== '🟢 已完成回報').length + ' 件待辦'
+      : state.tasks.filter(t => t.owner === u && t.ball !== '✅ 已結案').length + ' 筆進行中';
+    const userTasks = isDept
+      ? state.tasks.filter(t => t.dept === u)
+      : state.tasks.filter(t => t.owner === u);
+    const latestUpdateTs = userTasks.reduce((mx, t) => Math.max(mx, Number(t.updatedAt) || 0), 0);
+
+    return `
+      <tr>
+        <td><b>${esc(u)}</b></td>
+        <td><span class="badge ${u==='Mars'?'b-owner':(isDept?'b-dept':'b-cat')}">${esc(ACCOUNT_ROLES[u])}</span></td>
+        <td>${ls ? `<span style="color:#059669;font-weight:700;">${esc(ls.lastTime)}</span>` : '<span style="color:#94a3b8;">尚未登入</span>'}</td>
+        <td><b>${ls ? ls.count : 0}</b> 次</td>
+        <td>${ls ? esc(ls.device) : '—'}</td>
+        <td>${esc(taskCount)}</td>
+        <td>${latestUpdateTs ? fmtDateTime(latestUpdateTs) : '—'}</td>
+      </tr>
+    `;
+  }).join('');
+
+  const logHtml = logs.length
+    ? logs.slice(0, 30).map(l => `
+      <div class="login-log-row">
+        <div><b>${esc(l.user)}</b> <span style="color:#64748b;">(${esc(ACCOUNT_ROLES[l.user] || '')})</span></div>
+        <div style="color:#334155;">${esc(l.device)} ｜ 🕒 ${esc(l.time)}</div>
+      </div>
+    `).join('')
+    : '<div style="color:#94a3b8;font-size:13px;padding:12px;text-align:center;">尚無登入流水紀錄</div>';
+
+  document.getElementById('mainContent').innerHTML = `
+    <div class="panel-card">
+      <div class="panel-title">
+        <span>👥 全體帳號對應資訊與上線狀態（僅 Mars 可見）</span>
+        <span style="font-size:12px;color:#64748b;">登入選單已將 Mars 移至最後，方便觀察各同仁實際登入頻率</span>
+      </div>
+      <div class="table-wrap">
+        <table class="info-table">
+          <thead>
+            <tr>
+              <th>帳號</th>
+              <th>角色與權限對應</th>
+              <th>最後登入時間</th>
+              <th>累計登入</th>
+              <th>最後裝置</th>
+              <th>目前任務量</th>
+              <th>任務最後異動</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <div class="panel-title">
+        <span>📜 最近登入流水紀錄（最新 30 筆）</span>
+      </div>
+      <div class="login-log-list">${logHtml}</div>
+    </div>
+  `;
+}
+
 // ================= 10. 業務 / 雙向貿易清單視圖 =================
 function renderTaskListView() {
   let list = state.tasks.slice();
-  if (currentUser !== 'Mars') {
-    list = list.filter(t => t.owner === currentUser);
-  }
+  if (currentUser !== 'Mars') list = list.filter(t => t.owner === currentUser);
   if (currentTab.startsWith('owner:')) {
     const o = currentTab.split(':')[1];
     list = list.filter(t => t.owner === o);
@@ -1406,7 +1761,7 @@ function renderTaskListView() {
     return (a.followDate || '9999').localeCompare(b.followDate || '9999');
   });
 
-  const html = `
+  document.getElementById('mainContent').innerHTML = `
     <div class="filter-panel">
       <div class="cat-pills">
         ${cats.map(c => `<button class="pill ${filterCat === c ? 'active' : ''}" onclick="setFilterCat('${c}')">${c === 'ALL' ? '全部類型' : c}</button>`).join('')}
@@ -1426,32 +1781,28 @@ function renderTaskListView() {
       ${filtered.length ? filtered.map(t => renderTaskCard(t, false)).join('') : `<div class="empty-box">目前尚無符合條件的任務，點擊「＋ 新增任務」開始記錄。</div>`}
     </div>
   `;
-  document.getElementById('mainContent').innerHTML = html;
 }
 
-// ================= 11. 跨部門看板（Mars 視角）＆ 國貿/廠務專屬隔離視角 =================
+// ================= 11. 跨部門看板 ＆ 國貿/廠務專屬隔離視角 =================
 function renderCrossDeptBoard() {
   const list = state.tasks.filter(t => t.dept || (t.request && t.request.trim()));
-  const html = `
+  document.getElementById('mainContent').innerHTML = `
     <div class="info-banner">
-      <span>🔐 <b>跨部門機密隔離已啟用</b>：使用「國貿」或「廠務」帳號登入時，對方<b>只會看到指派給該部門的請求單</b>，完全看不到業務的客戶底價、銷售額與私密拜訪紀錄。</span>
+      <span>🔐 <b>跨部門機密隔離已啟用</b>：使用「國貿」或「廠務」登入時，僅看到指派給該部門的請求單；附件亦須勾選「允許跨部門檢視」才會顯示。</span>
     </div>
     <div class="task-list">
       ${list.length ? list.map(t => renderTaskCard(t, false)).join('') : `<div class="empty-box">目前尚無指派給跨部門的請求任務。</div>`}
     </div>
   `;
-  document.getElementById('mainContent').innerHTML = html;
 }
 
 function renderDeptInboxView() {
-  // 嚴格只抓指派給該部門（國貿 / 廠務）的任務，並且不渲染任何業務機密價格與內部重點
   const list = state.tasks.filter(t => t.dept === currentUser)
     .sort((a, b) => (a.deptStatus === '🟢 已完成回報' ? 1 : -1));
-
   const pending = list.filter(t => t.deptStatus !== '🟢 已完成回報').length;
   const done = list.length - pending;
 
-  const html = `
+  document.getElementById('mainContent').innerHTML = `
     <div class="kpi-grid">
       <div class="kpi-card" style="--accent:#0d9488;"><div class="kpi-label">指派給【${currentUser}】總件數</div><div class="kpi-val">${list.length} 件</div></div>
       <div class="kpi-card" style="--accent:#dc2626;"><div class="kpi-label">🔴 待處理 / 處理中</div><div class="kpi-val">${pending} 件</div></div>
@@ -1461,7 +1812,40 @@ function renderDeptInboxView() {
       ${list.length ? list.map(t => renderTaskCard(t, true)).join('') : `<div class="empty-box">🎉 目前沒有指派給【${currentUser}】的待辦支援任務。</div>`}
     </div>
   `;
-  document.getElementById('mainContent').innerHTML = html;
+}
+
+function renderAttachmentsBlock(t, deptPrivacyMode) {
+  if (deptPrivacyMode && !t.shareAttachments) return '';
+  const photos = t.photos || [];
+  const files = t.files || [];
+  const driveUrl = (t.driveUrl || '').trim();
+  if (!photos.length && !files.length && !driveUrl) return '';
+
+  const photoHtml = photos.map((p, idx) => `
+    <button type="button" class="photo-thumb-btn" data-att-thumb="${esc(p.id)}" onclick="openPhotoLightbox('${esc(t.id)}', ${idx})" title="${esc(p.name)}">
+      📷 ${idx + 1}
+    </button>
+  `).join('');
+
+  const fileHtml = files.map(f => `
+    <button type="button" class="file-chip" onclick="downloadTaskFile('${esc(f.id)}','${esc(f.name)}')">
+      📄 ${esc(f.name)} <span style="opacity:.75;">(${fmtSize(f.size)})</span> ⬇
+    </button>
+  `).join('');
+
+  const linkHtml = driveUrl ? `
+    <a class="file-chip" style="background:#f0fdf4;border-color:#86efac;color:#166534;" href="${esc(driveUrl)}" target="_blank" rel="noopener noreferrer">🔗 開啟外部雲端檔案</a>
+  ` : '';
+
+  return `
+    <div class="att-bar">
+      <div class="att-bar-head">
+        <span>📎 附件資料（照片 ${photos.length} 張｜文件 ${files.length} 筆）</span>
+        ${!deptPrivacyMode && t.shareAttachments ? '<span class="badge b-dept">已開放跨部門檢視</span>' : ''}
+      </div>
+      <div class="att-chips">${photoHtml}${fileHtml}${linkHtml}</div>
+    </div>
+  `;
 }
 
 function renderTaskCard(t, deptPrivacyMode) {
@@ -1469,9 +1853,9 @@ function renderTaskCard(t, deptPrivacyMode) {
   const inv = isInvalidVisit(t);
   const cls = t.ball === '✅ 已結案' ? 'done' : (ov ? 'overdue' : (inv ? 'invalid' : ''));
   const ballCls = t.ball.includes('等對方') ? 'b-ball-them' : (t.ball.includes('我方') ? 'b-ball-us' : (t.ball.includes('結案') ? 'b-ball-done' : 'b-ball-wait'));
+  const attHtml = renderAttachmentsBlock(t, deptPrivacyMode);
 
   if (deptPrivacyMode) {
-    // 國貿 / 廠務嚴格機密隔離卡片：不顯示銷售金額、不顯示業務底價與內部重點 1-4
     return `
       <div class="task-card ${t.deptStatus === '🟢 已完成回報' ? 'done' : ''}">
         <div class="task-top">
@@ -1493,6 +1877,7 @@ function renderTaskCard(t, deptPrivacyMode) {
           <div>${esc(t.request || '（未填寫詳細請求）')}</div>
           ${t.deptReply ? `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed #5eead4;color:#0f172a;"><b>💬 本部門回報紀錄：</b><br>${esc(t.deptReply).replace(/\n/g,'<br>')}</div>` : ''}
         </div>
+        ${attHtml}
         <div class="card-actions">
           <button class="btn btn-blue" onclick="openProgressModal('${t.id}', true)">⚡ 更新處理狀態與回報業務</button>
         </div>
@@ -1545,19 +1930,213 @@ function renderTaskCard(t, deptPrivacyMode) {
         </div>
       ` : ''}
 
+      ${attHtml}
+
       ${t.logs ? `<div class="log-box">${esc(t.logs)}</div>` : ''}
+
+      <div class="task-foot-meta">
+        <span>最後異動：${t.updatedAt ? fmtDateTime(t.updatedAt) : '—'}</span>
+        <span>更新者：${esc(t.updatedBy || t.owner || '—')}</span>
+      </div>
 
       <div class="card-actions">
         <button class="btn btn-blue" onclick="openProgressModal('${t.id}', false)">📝 更新進度 (+2天)</button>
         <button class="btn btn-amber" onclick="cycleBall('${t.id}')">🔄 換球權</button>
-        <button class="btn btn-outline" onclick="openTaskModal('${t.id}')">✏️ 編輯</button>
+        <button class="btn btn-outline" onclick="openTaskModal('${t.id}')">✏️ 編輯 / 附件</button>
         ${(currentUser === 'Mars' || t.owner === currentUser) ? `<button class="btn btn-outline" style="color:#dc2626;" onclick="deleteTask('${t.id}')">🗑️</button>` : ''}
       </div>
     </div>
   `;
 }
 
-// ================= 12. 任務 CRUD 與操作 =================
+// 非同步替畫面上的照片縮圖按鈕填入真實影像
+async function hydrateVisibleThumbnails() {
+  const nodes = document.querySelectorAll('[data-att-thumb]');
+  for (const btn of nodes) {
+    const attId = btn.getAttribute('data-att-thumb');
+    const rec = await fetchAttachmentData(attId);
+    if (rec && rec.dataUrl && document.body.contains(btn)) {
+      btn.innerHTML = `<img src="${rec.dataUrl}" alt="縮圖" />`;
+    }
+  }
+}
+
+// ================= 12. 照片壓縮、文件上傳與檢視燈箱 =================
+function compressImageFile(file, maxDim = 1200, quality = 0.72) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        let w = img.width, h = img.height;
+        if (w > maxDim || h > maxDim) {
+          if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+          else { w = Math.round(w * maxDim / h); h = maxDim; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+        const approxBytes = Math.round((dataUrl.length * 3) / 4);
+        resolve({ dataUrl, size: approxBytes, mime: 'image/jpeg' });
+      };
+      img.onerror = () => reject(new Error('圖片讀取失敗'));
+      img.src = e.target.result;
+    };
+    reader.onerror = () => reject(new Error('檔案讀取失敗'));
+    reader.readAsDataURL(file);
+  });
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => resolve(e.target.result);
+    reader.onerror = () => reject(new Error('檔案讀取失敗'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handlePhotoUpload(ev) {
+  const files = Array.from(ev.target.files || []);
+  ev.target.value = '';
+  if (!files.length) return;
+  const remain = MAX_PHOTOS - draftPhotos.length;
+  if (remain <= 0) { alert(`每筆任務最多上傳 ${MAX_PHOTOS} 張照片`); return; }
+  const slice = files.slice(0, remain);
+  if (files.length > remain) toast(`已達上限，僅匯入前 ${remain} 張照片`);
+
+  for (const f of slice) {
+    try {
+      const comp = await compressImageFile(f);
+      const id = 'ph_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      draftPhotos.push({ id, name: f.name, size: comp.size, mime: comp.mime, dataUrl: comp.dataUrl, isNew: true });
+    } catch (e) {
+      toast('⚠️ 略過無法讀取的圖片：' + f.name);
+    }
+  }
+  renderDraftAttachments();
+}
+
+async function handleFileUpload(ev) {
+  const files = Array.from(ev.target.files || []);
+  ev.target.value = '';
+  if (!files.length) return;
+  const remain = MAX_FILES - draftFiles.length;
+  if (remain <= 0) { alert(`每筆任務最多上傳 ${MAX_FILES} 筆文件檔案`); return; }
+  const slice = files.slice(0, remain);
+  if (files.length > remain) toast(`已達上限，僅匯入前 ${remain} 筆文件`);
+
+  for (const f of slice) {
+    if (f.size > MAX_FILE_BYTES) {
+      alert(`檔案「${f.name}」大小為 ${fmtSize(f.size)}，超過單檔上限 650 KB。\n建議改貼到下方的「🔗 外部雲端大檔連結」欄位！`);
+      continue;
+    }
+    try {
+      const dataUrl = await readFileAsDataUrl(f);
+      const id = 'fl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      draftFiles.push({ id, name: f.name, size: f.size, mime: f.type || 'application/octet-stream', dataUrl, isNew: true });
+    } catch (e) {
+      toast('⚠️ 無法讀取檔案：' + f.name);
+    }
+  }
+  renderDraftAttachments();
+}
+
+function removeDraftPhoto(idx) {
+  const [rem] = draftPhotos.splice(idx, 1);
+  if (rem && !rem.isNew) draftRemovedAttIds.push(rem.id);
+  renderDraftAttachments();
+}
+function removeDraftFile(idx) {
+  const [rem] = draftFiles.splice(idx, 1);
+  if (rem && !rem.isNew) draftRemovedAttIds.push(rem.id);
+  renderDraftAttachments();
+}
+
+async function renderDraftAttachments() {
+  document.getElementById('photoCountLabel').textContent = draftPhotos.length;
+  document.getElementById('fileCountLabel').textContent = draftFiles.length;
+
+  const pg = document.getElementById('photoPreviewGrid');
+  pg.innerHTML = draftPhotos.map((p, idx) => `
+    <div class="up-thumb" id="dph_${esc(p.id)}">
+      ${p.dataUrl ? `<img src="${p.dataUrl}" alt="" />` : '<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:11px;color:#64748b;">載入中</div>'}
+      <button type="button" class="up-del" onclick="removeDraftPhoto(${idx})">✕</button>
+    </div>
+  `).join('');
+
+  for (const p of draftPhotos) {
+    if (!p.dataUrl) {
+      const rec = await fetchAttachmentData(p.id);
+      if (rec && rec.dataUrl) {
+        p.dataUrl = rec.dataUrl;
+        const box = document.getElementById('dph_' + p.id);
+        if (box) {
+          const idx = draftPhotos.findIndex(x => x.id === p.id);
+          box.innerHTML = `<img src="${rec.dataUrl}" alt="" /><button type="button" class="up-del" onclick="removeDraftPhoto(${idx})">✕</button>`;
+        }
+      }
+    }
+  }
+
+  const fl = document.getElementById('filePreviewList');
+  fl.innerHTML = draftFiles.map((f, idx) => `
+    <div class="up-file-row">
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">📄 <b>${esc(f.name)}</b> (${fmtSize(f.size)})</span>
+      <button type="button" class="btn btn-outline btn-sm" style="color:#dc2626;height:28px;" onclick="removeDraftFile(${idx})">移除</button>
+    </div>
+  `).join('');
+}
+
+async function openPhotoLightbox(taskId, startIdx) {
+  const t = state.tasks.find(x => x.id === taskId);
+  if (!t || !t.photos || !t.photos.length) return;
+  lbList = t.photos;
+  lbIndex = startIdx || 0;
+  document.getElementById('lightboxModal').classList.add('open');
+  await renderLightboxImage();
+}
+
+async function renderLightboxImage() {
+  const item = lbList[lbIndex];
+  if (!item) return;
+  document.getElementById('lbCaption').textContent = `載入中... (${lbIndex + 1}/${lbList.length})`;
+  document.getElementById('lbImg').src = '';
+  const rec = await fetchAttachmentData(item.id);
+  if (rec && rec.dataUrl) {
+    document.getElementById('lbImg').src = rec.dataUrl;
+    document.getElementById('lbCaption').textContent = `${item.name} (${lbIndex + 1}/${lbList.length})`;
+    const dl = document.getElementById('lbDownload');
+    dl.href = rec.dataUrl;
+    dl.download = item.name || 'photo.jpg';
+  } else {
+    document.getElementById('lbCaption').textContent = '⚠️ 無法讀取此照片（請確認雲端連線）';
+  }
+}
+
+function stepLightbox(delta) {
+  if (!lbList.length) return;
+  lbIndex = (lbIndex + delta + lbList.length) % lbList.length;
+  renderLightboxImage();
+}
+
+async function downloadTaskFile(attId, fileName) {
+  toast('⏳ 正在讀取文件...');
+  const rec = await fetchAttachmentData(attId);
+  if (!rec || !rec.dataUrl) {
+    alert('無法讀取此檔案，請確認網路與雲端同步狀態。');
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = rec.dataUrl;
+  a.download = fileName || rec.name || 'file';
+  a.click();
+  toast('📥 已開始下載：' + (fileName || rec.name));
+}
+
+// ================= 13. 任務 CRUD 與操作 =================
 function autoCalcFollowUp() {
   const vd = document.getElementById('f_visitDate').value;
   const r = calcPlus2Workday(vd);
@@ -1573,7 +2152,7 @@ function appendText(id, txt) {
 
 function openTaskModal(id) {
   const t = id ? state.tasks.find(x => x.id === id) : null;
-  document.getElementById('taskModalTitle').textContent = t ? `✏️ 編輯任務（${t.id}）` : '➕ 新增業務 / 貿易 / 跨部門任務';
+  document.getElementById('taskModalTitle').textContent = t ? `✏️ 編輯任務與附件（${t.id}）` : '➕ 新增業務 / 貿易 / 跨部門任務';
   document.getElementById('f_id').value = t ? t.id : '';
 
   const ownerSel = document.getElementById('f_owner');
@@ -1602,7 +2181,14 @@ function openTaskModal(id) {
   document.getElementById('f_dept').value = t ? t.dept : '';
   document.getElementById('f_deptStatus').value = t ? (t.deptStatus || '🔴 待接收') : '🔴 待接收';
   document.getElementById('f_request').value = t ? t.request : '';
+  document.getElementById('f_driveUrl').value = t ? (t.driveUrl || '') : '';
+  document.getElementById('f_shareAttachments').checked = t ? Boolean(t.shareAttachments) : false;
   document.getElementById('f_note').value = '';
+
+  draftPhotos = (t && Array.isArray(t.photos)) ? t.photos.map(p => ({ ...p, isNew: false })) : [];
+  draftFiles = (t && Array.isArray(t.files)) ? t.files.map(f => ({ ...f, isNew: false })) : [];
+  draftRemovedAttIds = [];
+  renderDraftAttachments();
 
   document.getElementById('taskModal').classList.add('open');
 }
@@ -1610,54 +2196,87 @@ function openTaskModal(id) {
 async function saveTask() {
   const client = document.getElementById('f_client').value.trim();
   if (!client) { alert('請填寫拜訪或往來對象名稱'); return; }
-  const id = document.getElementById('f_id').value;
-  const vDate = document.getElementById('f_visitDate').value || todayStr();
-  const fDate = document.getElementById('f_followDate').value;
-  const calc = calcPlus2Workday(vDate);
-  const noteInput = document.getElementById('f_note').value.trim();
-  const dept = document.getElementById('f_dept').value;
+  const btn = document.getElementById('btnSaveTask');
+  btn.disabled = true;
+  btn.textContent = '⏳ 正在儲存與上傳附件...';
 
-  const existing = id ? state.tasks.find(x => x.id === id) : null;
-  let logs = existing ? existing.logs : '';
-  if (noteInput) {
-    logs = `[${mmddStr()}] ${noteInput}` + (logs ? '\n' + logs : '');
+  try {
+    const id = document.getElementById('f_id').value || ('T-' + String(state.tasks.length + 1).padStart(2, '0') + '-' + Math.random().toString(36).slice(2, 4).toUpperCase());
+    const vDate = document.getElementById('f_visitDate').value || todayStr();
+    const fDate = document.getElementById('f_followDate').value;
+    const calc = calcPlus2Workday(vDate);
+    const noteInput = document.getElementById('f_note').value.trim();
+    const dept = document.getElementById('f_dept').value;
+
+    const existing = state.tasks.find(x => x.id === id) || null;
+    let logs = existing ? existing.logs : '';
+    if (noteInput) logs = `[${mmddStr()}] ${noteInput}` + (logs ? '\n' + logs : '');
+
+    // 上傳新附件至獨立集合與本機 IndexedDB
+    for (const p of draftPhotos) {
+      if (p.isNew && p.dataUrl) {
+        await saveAttachmentCloudAndLocal({
+          id: p.id, taskId: id, kind: 'photo', name: p.name, size: p.size, mime: p.mime,
+          dataUrl: p.dataUrl, uploadedBy: currentUser, uploadedAt: Date.now()
+        });
+      }
+    }
+    for (const f of draftFiles) {
+      if (f.isNew && f.dataUrl) {
+        await saveAttachmentCloudAndLocal({
+          id: f.id, taskId: id, kind: 'file', name: f.name, size: f.size, mime: f.mime,
+          dataUrl: f.dataUrl, uploadedBy: currentUser, uploadedAt: Date.now()
+        });
+      }
+    }
+    for (const delId of draftRemovedAttIds) {
+      await deleteAttachmentCloudAndLocal(delId);
+    }
+
+    const obj = {
+      id,
+      owner: document.getElementById('f_owner').value,
+      category: document.getElementById('f_category').value,
+      client,
+      visitDate: vDate,
+      followDate: fDate || calc.date,
+      postponed: (fDate === calc.date) ? calc.postponed : false,
+      spec: document.getElementById('f_spec').value.trim(),
+      route: document.getElementById('f_route').value.trim(),
+      terms: document.getElementById('f_terms').value.trim(),
+      qty: document.getElementById('f_qty').value.trim(),
+      amount: Number(document.getElementById('f_amount').value) || 0,
+      ball: document.getElementById('f_ball').value,
+      p1: document.getElementById('f_p1').value.trim(),
+      p2: document.getElementById('f_p2').value.trim(),
+      p3: document.getElementById('f_p3').value.trim(),
+      p4: document.getElementById('f_p4').value.trim(),
+      dept,
+      deptStatus: dept ? (document.getElementById('f_deptStatus').value || '🔴 待接收') : '',
+      request: document.getElementById('f_request').value.trim(),
+      deptReply: existing ? existing.deptReply : '',
+      photos: draftPhotos.map(p => ({ id: p.id, name: p.name, size: p.size, mime: p.mime })),
+      files: draftFiles.map(f => ({ id: f.id, name: f.name, size: f.size, mime: f.mime })),
+      driveUrl: document.getElementById('f_driveUrl').value.trim(),
+      shareAttachments: document.getElementById('f_shareAttachments').checked,
+      logs,
+      updatedBy: currentUser,
+      updatedAt: Date.now()
+    };
+
+    if (existing) {
+      const idx = state.tasks.findIndex(x => x.id === id);
+      state.tasks[idx] = obj;
+    } else {
+      state.tasks.unshift(obj);
+    }
+    closeModal('taskModal');
+    await persistState('✅ 任務與附件已儲存');
+    renderApp();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '💾 儲存任務與附件';
   }
-
-  const obj = {
-    id: id || ('T-' + String(state.tasks.length + 1).padStart(2, '0') + '-' + Math.random().toString(36).slice(2, 4).toUpperCase()),
-    owner: document.getElementById('f_owner').value,
-    category: document.getElementById('f_category').value,
-    client,
-    visitDate: vDate,
-    followDate: fDate || calc.date,
-    postponed: (fDate === calc.date) ? calc.postponed : false,
-    spec: document.getElementById('f_spec').value.trim(),
-    route: document.getElementById('f_route').value.trim(),
-    terms: document.getElementById('f_terms').value.trim(),
-    qty: document.getElementById('f_qty').value.trim(),
-    amount: Number(document.getElementById('f_amount').value) || 0,
-    ball: document.getElementById('f_ball').value,
-    p1: document.getElementById('f_p1').value.trim(),
-    p2: document.getElementById('f_p2').value.trim(),
-    p3: document.getElementById('f_p3').value.trim(),
-    p4: document.getElementById('f_p4').value.trim(),
-    dept,
-    deptStatus: dept ? (document.getElementById('f_deptStatus').value || '🔴 待接收') : '',
-    request: document.getElementById('f_request').value.trim(),
-    deptReply: existing ? existing.deptReply : '',
-    logs,
-    updatedAt: Date.now()
-  };
-
-  if (existing) {
-    const idx = state.tasks.findIndex(x => x.id === id);
-    state.tasks[idx] = obj;
-  } else {
-    state.tasks.unshift(obj);
-  }
-  closeModal('taskModal');
-  await persistState('✅ 任務已儲存');
-  renderApp();
 }
 
 function openProgressModal(id, isDeptMode) {
@@ -1690,20 +2309,17 @@ async function submitProgress() {
   if (isDeptMode) {
     t.deptStatus = document.getElementById('p_deptStatus').value;
     const reply = document.getElementById('p_deptReply').value.trim();
-    if (reply) {
-      t.deptReply = `[${mmddStr()} ${currentUser}] ${reply}` + (t.deptReply ? '\n' + t.deptReply : '');
-    }
+    if (reply) t.deptReply = `[${mmddStr()} ${currentUser}] ${reply}` + (t.deptReply ? '\n' + t.deptReply : '');
   } else {
     const txt = document.getElementById('p_text').value.trim();
-    if (txt) {
-      t.logs = `[${mmddStr()}] ${txt}` + (t.logs ? '\n' + t.logs : '');
-    }
+    if (txt) t.logs = `[${mmddStr()}] ${txt}` + (t.logs ? '\n' + t.logs : '');
     t.ball = document.getElementById('p_ball').value;
     const nextD = document.getElementById('p_nextDate').value;
     const calc = calcPlus2Workday(todayStr());
     t.followDate = nextD || calc.date;
     t.postponed = (t.followDate === calc.date) ? calc.postponed : false;
   }
+  t.updatedBy = currentUser;
   t.updatedAt = Date.now();
   closeModal('progressModal');
   await persistState('✅ 進度已更新');
@@ -1715,19 +2331,25 @@ async function cycleBall(id) {
   if (!t) return;
   const order = ['🟡 等對方回覆', '🔴 我方待辦', '🟢 已報價待定', '✅ 已結案'];
   t.ball = order[(order.indexOf(t.ball) + 1) % order.length];
+  t.updatedBy = currentUser;
   t.updatedAt = Date.now();
   await persistState(`🔄 球權已切換為：${t.ball}`);
   renderApp();
 }
 
 async function deleteTask(id) {
-  if (!confirm('確定要刪除此筆任務紀錄嗎？')) return;
+  if (!confirm('確定要刪除此筆任務紀錄與其附件嗎？')) return;
+  const t = state.tasks.find(x => x.id === id);
+  if (t) {
+    for (const p of (t.photos || [])) await deleteAttachmentCloudAndLocal(p.id);
+    for (const f of (t.files || [])) await deleteAttachmentCloudAndLocal(f.id);
+  }
   state.tasks = state.tasks.filter(x => x.id !== id);
   await persistState('🗑️ 已刪除任務');
   renderApp();
 }
 
-// ================= 13. 密碼管理、坤廣範例、備份與 CSV =================
+// ================= 14. 密碼管理、坤廣範例、備份與 CSV =================
 function openPwdModal() {
   const isMars = currentUser === 'Mars';
   document.getElementById('pwdTargetWrap').style.display = isMars ? 'block' : 'none';
@@ -1773,7 +2395,8 @@ async function loadKunGuangDemos() {
       qty: '待確認', amount: 0, ball: '🟡 等對方回覆',
       p1: '希望週五有消息並提供簡易 TDS', p2: '已提出抽粒與物性表需求', p3: '確認抽粒排程與物性數據', p4: '12/18 追蹤抽粒進度與 TDS',
       dept: '廠務', deptStatus: '🔴 待接收', request: '請協助確認 SEBS 抽粒進度與簡易 TDS 物性表是否可於週五提供',
-      deptReply: '', logs: '[12/17] 告知吳兄希望週五有 SEBS 抽粒消息並附簡易 TDS。', updatedAt: Date.now()
+      deptReply: '', photos: [], files: [], driveUrl: '', shareAttachments: true,
+      logs: '[12/17] 告知吳兄希望週五有 SEBS 抽粒消息並附簡易 TDS。', updatedBy: 'Mars', updatedAt: Date.now()
     },
     {
       id: 'KG-02', owner: 'Mars', category: '📤 我方賣出',
@@ -1781,8 +2404,8 @@ async function loadKunGuangDemos() {
       spec: 'LG NBR 6240', route: '台灣現貨 ➔ 坤廣/未定', terms: 'FOB 台灣 USD 2,500/T（價格可談）',
       qty: '32.76 噸 (2櫃)', amount: 2600000, ball: '🟡 等對方回覆',
       p1: '去化台灣現貨 2 櫃', p2: '已報 FOB 台灣 2,500 USD/T', p3: '貨在台灣僅能給 FOB，對方可能還價', p4: '12/21 追問坤廣還價意願與買家去向',
-      dept: '', deptStatus: '', request: '', deptReply: '',
-      logs: '[12/17] 報出 LG NBR 6240 兩櫃現貨，FOB 台灣 2500，價格可談。', updatedAt: Date.now()
+      dept: '', deptStatus: '', request: '', deptReply: '', photos: [], files: [], driveUrl: '', shareAttachments: false,
+      logs: '[12/17] 報出 LG NBR 6240 兩櫃現貨，FOB 台灣 2500，價格可談。', updatedBy: 'Mars', updatedAt: Date.now()
     },
     {
       id: 'KG-03', owner: 'Mars', category: '📥 我方買進／尋料',
@@ -1791,7 +2414,8 @@ async function loadKunGuangDemos() {
       qty: '詢價中', amount: 0, ball: '🟡 等對方回覆',
       p1: '東南亞客戶急尋 25KG 原廠包副牌', p2: '已開出四款型號請吳兄找料', p3: '確認能否三角直出印度/馬來西亞', p4: '12/21 追問現貨型號與報價',
       dept: '國貿', deptStatus: '🔴 待接收', request: '請協助預估台灣或原產地至印度／馬來西亞之 20/40 呎櫃海運費參考',
-      deptReply: '', logs: '[12/17] 提供東南亞客戶指定 Dow EPDM 副牌型號與 25KG 原廠包裝需求。', updatedAt: Date.now()
+      deptReply: '', photos: [], files: [], driveUrl: '', shareAttachments: true,
+      logs: '[12/17] 提供東南亞客戶指定 Dow EPDM 副牌型號與 25KG 原廠包裝需求。', updatedBy: 'Mars', updatedAt: Date.now()
     },
     {
       id: 'KG-04', owner: 'Mars', category: '📥 我方買進／尋料',
@@ -1800,7 +2424,8 @@ async function loadKunGuangDemos() {
       qty: '詢價中', amount: 0, ball: '🟡 等對方回覆',
       p1: '土耳其客戶可接受黃粒/咖啡粒，重視價格', p2: '已告知目標價 CIF 1400-1450', p3: '需含運費符合土耳其目標價', p4: '12/21 確認吳兄是否能配到目標價料源',
       dept: '國貿', deptStatus: '🔴 待接收', request: '請協助查土耳其港目前海運費行情，以利反推 FOB 採購底價',
-      deptReply: '', logs: '[12/17] 提出土耳其客戶 Dow EPDM OG 大箱裝需求與目標價。', updatedAt: Date.now()
+      deptReply: '', photos: [], files: [], driveUrl: '', shareAttachments: true,
+      logs: '[12/17] 提出土耳其客戶 Dow EPDM OG 大箱裝需求與目標價。', updatedBy: 'Mars', updatedAt: Date.now()
     }
   ];
   const ids = new Set(state.tasks.map(t => t.id));
@@ -1844,10 +2469,10 @@ function importJsonBackup(ev) {
 }
 
 function exportCSV() {
-  const cols = ['編號','負責人','分類','對象','拜訪日','追蹤日','品項規格','貨源去向','貿易條件','數量','預估金額','球權','重點1','重點2','重點3','重點4','跨部門','部門狀態','請求任務','部門回覆','更新紀錄'];
+  const cols = ['編號','負責人','分類','對象','拜訪日','追蹤日','品項規格','貨源去向','貿易條件','數量','預估金額','球權','重點1','重點2','重點3','重點4','跨部門','部門狀態','請求任務','部門回覆','照片數','文件數','雲端連結','更新紀錄','最後更新者'];
   const rows = [cols.join(',')];
   state.tasks.forEach(t => {
-    const vals = [t.id,t.owner,t.category,t.client,t.visitDate,t.followDate,t.spec,t.route,t.terms,t.qty,t.amount,t.ball,t.p1,t.p2,t.p3,t.p4,t.dept,t.deptStatus,t.request,t.deptReply,t.logs];
+    const vals = [t.id,t.owner,t.category,t.client,t.visitDate,t.followDate,t.spec,t.route,t.terms,t.qty,t.amount,t.ball,t.p1,t.p2,t.p3,t.p4,t.dept,t.deptStatus,t.request,t.deptReply,(t.photos||[]).length,(t.files||[]).length,t.driveUrl||'',t.logs,t.updatedBy||''];
     rows.push(vals.map(v => `"${String(v ?? '').replace(/"/g,'""')}"`).join(','));
   });
   const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
@@ -1860,7 +2485,7 @@ function exportCSV() {
 
 function setFilterCat(c) { filterCat = c; renderApp(); }
 function setFilterBall(b) { filterBall = b; renderApp(); }
-function setFilterSearch(s) { filterSearch = s; renderTaskListView(); }
+function setFilterSearch(s) { filterSearch = s; renderTaskListView(); hydrateVisibleThumbnails(); }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
 function toast(msg) {
