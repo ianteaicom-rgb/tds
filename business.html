@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8" />
@@ -383,7 +383,15 @@
 {
   "version": "2.0",
   "updatedAt": 0,
-  "firebaseConfig": null,
+  "firebaseConfig": {
+    "apiKey": "AIzaSyBpO_mIskiWSp_iueCV44GEB1bK0QZD-cA",
+    "authDomain": "ianteai-catalog.firebaseapp.com",
+    "projectId": "ianteai-catalog",
+    "storageBucket": "ianteai-catalog.firebasestorage.app",
+    "messagingSenderId": "1083778078282",
+    "appId": "1:1083778078282:web:d66273b774993dd65ef8b3",
+    "measurementId": "G-X974ME7WQN"
+  },
   "passwords": null,
   "tasks": []
 }
@@ -424,7 +432,7 @@
             <span id="rolePill" class="role-pill"></span>
           </h1>
           <div class="sync-line">
-            <span id="syncChip" class="sync-chip sync-local" onclick="openCloudModal()">🟠 本機模式（點此接雲端或打包）</span>
+            <span id="syncChip" class="sync-chip sync-local" onclick="openCloudModal()">🔄 連線雲端中...</span>
             <span>⚡ +2天追蹤（遇週末自動順延週一）</span>
           </div>
         </div>
@@ -954,9 +962,9 @@ function loadInitialState() {
 
   saveLocalState();
 
-  // 若已有雲端設定，背景嘗試連線
+  // 若已有雲端設定，背景嘗試連線（若偵測到本機舊資料則自動合併上傳至雲端）
   if (state.firebaseConfig) {
-    initFirebaseBackground(state.firebaseConfig, false);
+    initFirebaseBackground(state.firebaseConfig, migratedCount > 0);
   }
 }
 
@@ -1073,7 +1081,7 @@ function updateSyncChip() {
     if (chip) { chip.className = 'sync-chip sync-cloud'; chip.textContent = '🟢 雲端資料庫即時同步中'; }
     if (ls) ls.textContent = '🟢 已連線至雲端資料庫';
   } else {
-    if (chip) { chip.className = 'sync-chip sync-local'; chip.textContent = '🟠 本機模式（點此接雲端或打包）'; }
+    if (chip) { chip.className = 'sync-chip sync-local'; chip.textContent = '🔄 連線雲端中...'; }
     if (ls) ls.textContent = state.updatedAt ? '📦 已載入內建／本機安全資料庫' : '🔒 安全驗證就緒';
   }
 }
