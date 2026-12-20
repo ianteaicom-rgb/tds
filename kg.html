@@ -1032,30 +1032,33 @@
         </div>
 
         <!-- 篩選列 -->
-        <div class="grid grid-cols-1 sm:grid-cols-6 gap-2.5 mb-4 p-3 rounded-2xl bg-purple-50/80 border border-purple-200/70">
-          <select id="filterType" onchange="renderLedger()" class="px-3 py-2 rounded-xl border border-purple-200 bg-white text-xs font-bold text-purple-950">
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2.5 mb-4 p-3 rounded-2xl bg-purple-50/80 border border-purple-200/70">
+          <select id="filterType" onchange="renderLedger()" class="min-w-0 px-3 py-2 rounded-xl border border-purple-200 bg-white text-xs font-bold text-purple-950">
             <option value="all">全部分類（進貨/出貨/垃圾）</option>
             <option value="in">📦 只看進貨</option>
             <option value="out">🚚 只看出貨</option>
             <option value="trash">🗑️ 只看排除垃圾</option>
           </select>
-          <select id="filterMaterial" onchange="renderLedger()" class="px-3 py-2 rounded-xl border border-purple-200 bg-white text-xs font-bold text-purple-950">
+          <select id="filterMaterial" onchange="renderLedger()" class="min-w-0 px-3 py-2 rounded-xl border border-purple-200 bg-white text-xs font-bold text-purple-950">
             <option value="all">全部料別</option>
           </select>
-          <select id="filterGrade" onchange="renderLedger()" class="px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50/60 text-xs font-bold text-indigo-950">
+          <select id="filterGrade" onchange="renderLedger()" class="min-w-0 px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50/60 text-xs font-bold text-indigo-950">
             <option value="all">全部屬性（正副牌/再製）</option>
             <option value="正副牌">🏷️ 只看正副牌</option>
             <option value="再製">♻️ 只看再製</option>
           </select>
-          <select id="filterSales" onchange="renderLedger()" class="hidden px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 text-xs font-bold text-amber-950">
+          <select id="filterSales" onchange="renderLedger()" class="hidden min-w-0 px-3 py-2 rounded-xl border border-amber-300 bg-amber-50 text-xs font-bold text-amber-950">
             <option value="all">🔒 全部業務負責人</option>
           </select>
-          <input type="month" id="filterMonth" onchange="renderLedger()" class="px-3 py-2 rounded-xl border border-purple-200 bg-white text-xs font-bold text-purple-950" />
-          <div class="flex gap-1.5">
-            <input type="text" id="filterSearch" oninput="renderLedger()" placeholder="搜尋關鍵字..." class="flex-1 px-3 py-2 rounded-xl border border-purple-200 bg-white text-xs font-medium text-purple-950" />
-            <button onclick="resetFilters()" class="px-2.5 py-2 rounded-xl bg-purple-200/70 hover:bg-purple-200 text-purple-900 text-xs font-bold">清除</button>
+          <input type="month" id="filterMonth" onchange="renderLedger()" class="min-w-0 px-3 py-2 rounded-xl border border-purple-200 bg-white text-xs font-bold text-purple-950" />
+          <div class="flex gap-1.5 min-w-0">
+            <input type="text" id="filterSearch" oninput="renderLedger()" placeholder="搜尋關鍵字..." class="min-w-0 flex-1 px-3 py-2 rounded-xl border border-purple-200 bg-white text-xs font-medium text-purple-950" />
+            <button onclick="resetFilters()" class="shrink-0 px-2.5 py-2 rounded-xl bg-purple-200/70 hover:bg-purple-200 text-purple-900 text-xs font-bold transition">清除</button>
           </div>
         </div>
+
+        <!-- 📊 篩選結果即時加總與視覺化佔比條 -->
+        <div id="ledgerSummaryBar" class="mb-4 p-4 rounded-2xl bg-gradient-to-br from-purple-50/90 via-white to-indigo-50/70 border-2 border-purple-200/90 shadow-sm"></div>
 
         <div class="overflow-x-auto">
           <table class="w-full text-sm">
@@ -1063,6 +1066,7 @@
               <tr id="ledgerTableHead" class="border-b-2 border-purple-200 text-purple-900 bg-purple-50/90 text-xs"></tr>
             </thead>
             <tbody id="ledgerTableBody" class="divide-y divide-purple-100"></tbody>
+            <tfoot id="ledgerTableFoot"></tfoot>
           </table>
         </div>
       </div>
@@ -2242,7 +2246,7 @@ service cloud.firestore {
   ],
   "settlements": [],
   "adminPin": "8888",
-  "updatedAt": "2026-12-19 21:43",
+  "updatedAt": "2026-12-20 17:04",
   "ratioConfig": {
     "inRatio": 1,
     "outRatio": 2,
@@ -4558,10 +4562,237 @@ service cloud.firestore {
       });
     }
 
+    function filterLedgerByMaterialPill(matName) {
+      const sel = document.getElementById("filterMaterial");
+      if (!sel) return;
+      sel.value = (sel.value === matName) ? "all" : matName;
+      renderLedger();
+    }
+
+    function renderLedgerSummaryBar(rows) {
+      const box = document.getElementById("ledgerSummaryBar");
+      if (!box) return;
+
+      const ft = document.getElementById("filterType")?.value || "all";
+      const fm = document.getElementById("filterMaterial")?.value || "all";
+      const fg = document.getElementById("filterGrade")?.value || "all";
+      const fs = isAdmin ? (document.getElementById("filterSales")?.value || "all") : "all";
+      const fmonth = document.getElementById("filterMonth")?.value || "";
+      const fq = (document.getElementById("filterSearch")?.value || "").trim();
+
+      const activeTags = [];
+      if (ft !== "all") activeTags.push(ft === "in" ? "📦 進貨" : (ft === "out" ? "🚚 出貨" : "🗑️ 排除垃圾"));
+      if (fm !== "all") activeTags.push(`🏷️ ${fm}`);
+      if (fg !== "all") activeTags.push(fg === "再製" ? "♻️ 再製" : "🏷️ 正副牌");
+      if (fs !== "all") activeTags.push(`👤 業務：${fs}`);
+      if (fmonth) activeTags.push(`📅 ${fmonth}`);
+      if (fq) activeTags.push(`🔍 「${fq}」`);
+
+      let inKg = 0, outKg = 0, trashKg = 0;
+      let inCnt = 0, outCnt = 0, trashCnt = 0;
+      let stagSum = 0, stagCnt = 0, stagMax = 0;
+      let primeKg = 0, reproKg = 0;
+      const byMat = {};
+
+      rows.forEach(r => {
+        const isRev = Number(r.sign) === -1;
+        const signedKg = (Number(r.kg) || 0) * (isRev ? -1 : 1);
+        const mat = r.material || "未分類";
+        if (!byMat[mat]) byMat[mat] = 0;
+        byMat[mat] += signedKg;
+
+        if (r.type === "in") {
+          inKg += signedKg;
+          inCnt++;
+        } else if (r.type === "out") {
+          outKg += signedKg;
+          outCnt++;
+        } else {
+          trashKg += signedKg;
+          trashCnt++;
+        }
+
+        if (r.grade === "正副牌") primeKg += signedKg;
+        else if (r.grade === "再製") reproKg += signedKg;
+
+        if (r.prodDate) {
+          const d = diffDays(r.prodDate, r.date);
+          if (d !== null) {
+            stagSum += d;
+            stagCnt++;
+            if (d > stagMax) stagMax = d;
+          }
+        }
+      });
+
+      const outTotal = outKg + trashKg;
+      const netDelta = inKg - outTotal;
+      const totalFlow = Math.max(0, inKg) + Math.max(0, outTotal);
+      const ratioPill = inKg > 0
+        ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-purple-100 text-purple-900 border border-purple-200">🔥 篩選進出比 1 : ${(outTotal / inKg).toFixed(2)}</span>`
+        : (outTotal > 0
+          ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-emerald-100 text-emerald-800 border border-emerald-200">✅ 純去化降庫存</span>`
+          : "");
+
+      const tagsHtml = activeTags.length
+        ? activeTags.map(t => `<span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-purple-700 text-white shadow-sm">${escapeHtml(t)}</span>`).join("")
+        : `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-purple-100 text-purple-800">全部明細</span>`;
+
+      const avgStagText = stagCnt > 0 ? `${(stagSum / stagCnt).toFixed(1)} 天` : "—";
+      const stagSubText = stagCnt > 0 ? `最長 ${stagMax} 天（${stagCnt} 筆有填）` : "目前無填寫完工日";
+
+      // 料別視覺化堆疊長條圖（依重量排序，取前 5 名 + 其他）
+      const matEntries = Object.entries(byMat)
+        .filter(([, kg]) => kg > 0)
+        .sort((a, b) => b[1] - a[1]);
+      const matGrand = matEntries.reduce((acc, [, kg]) => acc + kg, 0);
+      const palette = [
+        { bar: "bg-violet-600", dot: "bg-violet-600", chip: "bg-violet-50 border-violet-200 text-violet-900" },
+        { bar: "bg-blue-500", dot: "bg-blue-500", chip: "bg-blue-50 border-blue-200 text-blue-900" },
+        { bar: "bg-emerald-500", dot: "bg-emerald-500", chip: "bg-emerald-50 border-emerald-200 text-emerald-900" },
+        { bar: "bg-amber-500", dot: "bg-amber-500", chip: "bg-amber-50 border-amber-200 text-amber-900" },
+        { bar: "bg-rose-500", dot: "bg-rose-500", chip: "bg-rose-50 border-rose-200 text-rose-900" },
+        { bar: "bg-slate-400", dot: "bg-slate-400", chip: "bg-slate-100 border-slate-200 text-slate-700" }
+      ];
+
+      let displayMats = matEntries.slice(0, 5);
+      if (matEntries.length > 5) {
+        const otherKg = matEntries.slice(5).reduce((acc, [, kg]) => acc + kg, 0);
+        displayMats.push(["其他料別", otherKg]);
+      }
+
+      const barSegmentsHtml = matGrand > 0
+        ? displayMats.map(([m, kg], i) => {
+            const pct = (kg / matGrand) * 100;
+            const c = palette[i % palette.length];
+            return `<div class="${c.bar} h-full transition-all duration-300" style="width:${pct.toFixed(2)}%" title="${escapeHtml(m)}：${fmtNum(kg)} KG (${pct.toFixed(1)}%)"></div>`;
+          }).join("")
+        : "";
+
+      const legendHtml = matGrand > 0
+        ? displayMats.map(([m, kg], i) => {
+            const pct = (kg / matGrand) * 100;
+            const c = palette[i % palette.length];
+            const clickable = m !== "其他料別";
+            const safeM = escapeHtml(m);
+            return `
+              <button type="button" ${clickable ? `onclick="filterLedgerByMaterialPill('${safeM}')"` : 'disabled'}
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl border text-[11px] font-bold transition ${c.chip} ${clickable ? 'hover:shadow-sm hover:scale-[1.02] cursor-pointer' : 'cursor-default'}">
+                <span class="w-2 h-2 rounded-full ${c.dot} shrink-0"></span>
+                <span class="font-black">${safeM}</span>
+                <span>${fmtNum(kg)} KG</span>
+                <span class="opacity-75">(${pct.toFixed(1)}%)</span>
+              </button>
+            `;
+          }).join("")
+        : "";
+
+      const gradeSplitHtml = (primeKg > 0 || reproKg > 0)
+        ? `<div class="inline-flex items-center gap-1.5 text-[11px] font-bold">
+            ${primeKg > 0 ? `<span class="px-2 py-0.5 rounded-lg bg-indigo-100 text-indigo-900">🏷️ 正副牌 ${fmtNum(primeKg)} KG</span>` : ''}
+            ${reproKg > 0 ? `<span class="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-900">♻️ 再製 ${fmtNum(reproKg)} KG</span>` : ''}
+          </div>`
+        : "";
+
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-xs sm:text-sm font-black text-purple-950">📊 目前篩選加總</span>
+            ${tagsHtml}
+            <span class="text-xs font-black text-purple-700 ml-1">共 ${rows.length} 筆</span>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            ${gradeSplitHtml}
+            ${ratioPill}
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+          <!-- 卡 1：進貨合計 -->
+          <div class="p-3 rounded-2xl bg-gradient-to-br from-emerald-50 to-green-50/70 border border-emerald-200">
+            <div class="flex items-center justify-between text-[11px] font-bold text-emerald-800">
+              <span>📦 進貨合計</span>
+              <span class="px-1.5 py-0.5 rounded-full bg-emerald-200/70 text-[10px]">${inCnt} 筆</span>
+            </div>
+            <div class="mt-1 flex items-baseline gap-1">
+              <span class="text-xl sm:text-2xl font-black text-emerald-700">${fmtNum(inKg)}</span>
+              <span class="text-xs font-bold text-emerald-700">KG</span>
+            </div>
+          </div>
+
+          <!-- 卡 2：出貨合計 -->
+          <div class="p-3 rounded-2xl bg-gradient-to-br from-sky-50 to-blue-50/80 border-2 border-blue-200">
+            <div class="flex items-center justify-between text-[11px] font-bold text-blue-900">
+              <span>🚚 出貨合計</span>
+              <span class="px-1.5 py-0.5 rounded-full bg-blue-200/70 text-[10px]">${outCnt} 筆</span>
+            </div>
+            <div class="mt-1 flex items-baseline gap-1">
+              <span class="text-xl sm:text-2xl font-black text-blue-700">${fmtNum(outKg)}</span>
+              <span class="text-xs font-bold text-blue-700">KG</span>
+            </div>
+          </div>
+
+          <!-- 卡 3：排除垃圾合計 -->
+          <div class="p-3 rounded-2xl bg-gradient-to-br from-orange-50 to-amber-50/70 border border-orange-200">
+            <div class="flex items-center justify-between text-[11px] font-bold text-orange-900">
+              <span>🗑️ 排除垃圾</span>
+              <span class="px-1.5 py-0.5 rounded-full bg-orange-200/70 text-[10px]">${trashCnt} 筆</span>
+            </div>
+            <div class="mt-1 flex items-baseline gap-1">
+              <span class="text-xl sm:text-2xl font-black text-orange-600">${fmtNum(trashKg)}</span>
+              <span class="text-xs font-bold text-orange-600">KG</span>
+            </div>
+          </div>
+
+          <!-- 卡 4：淨庫存變動 -->
+          <div class="p-3 rounded-2xl border-2 ${netDelta <= 0 ? 'bg-gradient-to-br from-teal-50 to-emerald-50 border-teal-300' : 'bg-gradient-to-br from-rose-50 to-red-50 border-rose-300'}">
+            <div class="flex items-center justify-between text-[11px] font-bold ${netDelta <= 0 ? 'text-teal-900' : 'text-rose-900'}">
+              <span>⚖️ 淨庫存變動</span>
+              <span class="px-1.5 py-0.5 rounded-full text-[10px] ${netDelta <= 0 ? 'bg-teal-200 text-teal-900' : 'bg-rose-200 text-rose-900'}">${netDelta < 0 ? '降庫存' : (netDelta > 0 ? '增庫存' : '持平')}</span>
+            </div>
+            <div class="mt-1 flex items-baseline gap-1">
+              <span class="text-xl sm:text-2xl font-black ${netDelta <= 0 ? 'text-teal-700' : 'text-rose-600'}">${netDelta > 0 ? '+' : ''}${fmtNum(netDelta)}</span>
+              <span class="text-xs font-bold ${netDelta <= 0 ? 'text-teal-700' : 'text-rose-600'}">KG</span>
+            </div>
+            <div class="text-[10px] font-bold ${netDelta <= 0 ? 'text-teal-800/80' : 'text-rose-800/80'} mt-0.5">去化合計 ${fmtNum(outTotal)} KG</div>
+          </div>
+
+          <!-- 卡 5：平均停滯天數 -->
+          <div class="col-span-2 sm:col-span-1 p-3 rounded-2xl bg-gradient-to-br from-purple-50 to-fuchsia-50/70 border border-purple-200">
+            <div class="flex items-center justify-between text-[11px] font-bold text-purple-900">
+              <span>⏱️ 平均停滯</span>
+              <span class="text-[10px] text-purple-600 font-bold">完工→出貨</span>
+            </div>
+            <div class="mt-1 text-xl sm:text-2xl font-black text-purple-800">${avgStagText}</div>
+            <div class="text-[10px] font-bold text-purple-700/80 mt-0.5">${stagSubText}</div>
+          </div>
+        </div>
+
+        ${matGrand > 0 ? `
+          <div class="mt-3.5 pt-3 border-t border-purple-200/70">
+            <div class="flex items-center justify-between text-[11px] font-bold text-purple-900 mb-1.5">
+              <span>📊 篩選明細料別佔比分布（點下方料別標籤可快速切換單看）</span>
+              <span class="text-purple-700">總流轉量 ${fmtNum(totalFlow)} KG</span>
+            </div>
+            <div class="w-full h-3 rounded-full bg-purple-100 overflow-hidden flex shadow-inner mb-2">
+              ${barSegmentsHtml}
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${legendHtml}
+            </div>
+          </div>
+        ` : ''}
+      `;
+
+      return { inKg, outKg, trashKg, outTotal, netDelta, stagSum, stagCnt };
+    }
+
     function renderLedger() {
       const head = document.getElementById("ledgerTableHead");
       const body = document.getElementById("ledgerTableBody");
+      const foot = document.getElementById("ledgerTableFoot");
       const rows = getLedgerFilteredRows();
+      const summary = renderLedgerSummaryBar(rows) || { inKg: 0, outKg: 0, trashKg: 0, outTotal: 0, netDelta: 0, stagSum: 0, stagCnt: 0 };
 
       head.innerHTML = `
         <th class="py-2.5 px-3 text-left rounded-tl-xl">日期</th>
@@ -4577,9 +4808,11 @@ service cloud.firestore {
 
       if (!rows.length) {
         body.innerHTML = `<tr><td colspan="${isAdmin ? 11 : 7}" class="py-10 text-center text-purple-500 font-bold">目前沒有符合條件的流水帳紀錄</td></tr>`;
+        if (foot) foot.innerHTML = "";
         return;
       }
 
+      let totalSignedKg = 0;
       body.innerHTML = rows.map(r => {
         const isRev = Number(r.sign) === -1;
         const typeBadge = r.type === "in"
@@ -4589,6 +4822,7 @@ service cloud.firestore {
             : `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-orange-100 text-orange-800">🗑️ 排除垃圾${isRev ? '(加回)' : ''}</span>`;
 
         const signedKg = (Number(r.kg) || 0) * (isRev ? -1 : 1);
+        totalSignedKg += signedKg;
         const invDelta = r.type === "in" ? signedKg : -signedKg;
         const deltaHtml = invDelta < 0
           ? `<span class="font-black text-teal-700">${fmtNum(invDelta)}</span>`
@@ -4616,6 +4850,23 @@ service cloud.firestore {
           </tr>
         `;
       }).join("");
+
+      if (foot) {
+        const netCls = summary.netDelta <= 0 ? "text-teal-700" : "text-rose-600";
+        const netSign = summary.netDelta > 0 ? "+" : "";
+        const avgStagCell = summary.stagCnt > 0 ? `均 ${(summary.stagSum / summary.stagCnt).toFixed(1)} 天` : "—";
+        foot.innerHTML = `
+          <tr class="bg-purple-100/80 border-t-2 border-purple-300 font-black text-xs sm:text-sm text-purple-950">
+            <td class="py-2.5 px-3 rounded-bl-xl" colspan="3">📊 篩選總計（共 ${rows.length} 筆）</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap">${fmtNum(totalSignedKg)} KG</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap ${netCls}">${netSign}${fmtNum(summary.netDelta)} KG</td>
+            <td class="py-2.5 px-3 text-center whitespace-nowrap text-purple-800">${avgStagCell}</td>
+            <td class="py-2.5 px-3 rounded-br-xl text-xs font-bold text-purple-700" colspan="${isAdmin ? 5 : 1}">
+              進貨 ${fmtNum(summary.inKg)} ／ 出貨 ${fmtNum(summary.outKg)} ／ 排垃圾 ${fmtNum(summary.trashKg)} KG
+            </td>
+          </tr>
+        `;
+      }
     }
 
     // ==================== 料別五大分類與排序管理 ====================
