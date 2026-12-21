@@ -451,6 +451,30 @@
     .kpi-grid { grid-template-columns: repeat(2, 1fr); }
     .card-actions .btn { min-height: 44px; font-size: 13px; }
   }
+
+  /* 客戶主檔與拜訪查核子分頁 */
+  .subtab-bar { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .subtab-group { display: flex; gap: 6px; flex-wrap: wrap; }
+  .subtab-btn {
+    height: 36px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--border);
+    background: #fff; color: #334155; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .subtab-btn.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .client-card {
+    background: #fff; border: 1px solid var(--border); border-radius: 12px;
+    padding: 13px 15px; box-shadow: var(--shadow);
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+  }
+  .client-info { flex: 1; min-width: 220px; }
+  .client-name { font-size: 15.5px; font-weight: 800; color: var(--ink); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .client-sub { font-size: 12.5px; color: #475569; margin-top: 3px; }
+  .client-stats { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+  .c-stat { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #f1f5f9; color: #334155; }
+  .c-stat.blue { background: #dbeafe; color: #1e40af; }
+  .c-stat.green { background: #dcfce7; color: #166534; }
+  .c-stat.amber { background: #fef3c7; color: #92400e; }
+  .c-stat.purple { background: #f3e8ff; color: #6b21a8; }
+
 </style>
 </head>
 <body>
@@ -458,7 +482,7 @@
 <!-- 內嵌快照資料區：已焊入專屬雲端連線鑰匙 -->
 <script id="embedded-snapshot" type="application/json">
 {
-  "version": "2.1",
+  "version": "2.2",
   "updatedAt": 0,
   "firebaseConfig": {
     "apiKey": "AIzaSyBpO_mIskiWSp_iueCV44GEB1bK0QZD-cA",
@@ -472,7 +496,9 @@
   "passwords": null,
   "tasks": [],
   "loginStats": {},
-  "loginLogs": []
+  "loginLogs": [],
+  "clients": [],
+  "visitLogs": []
 }
 </script>
 
@@ -832,6 +858,118 @@
   </div>
 </div>
 
+
+<!-- 新增 / 編輯客戶主檔 Modal（第一次填寫，後面免重打） -->
+<div id="clientModal" class="modal-backdrop">
+  <div class="modal" style="max-width:540px;">
+    <div class="modal-head">
+      <h3 id="clientModalTitle">📇 客戶主檔建檔（填一次即可重複登記拜訪）</h3>
+      <button class="close-x" onclick="closeModal('clientModal')">✕</button>
+    </div>
+    <input type="hidden" id="c_id" />
+    <div class="form-grid">
+      <div class="field">
+        <label>負責業務</label>
+        <select id="c_owner">
+          <option value="Garvey">Garvey</option>
+          <option value="Jacob">Jacob</option>
+          <option value="TIT">TIT（公司號）</option>
+          <option value="Mars">Mars</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>公司名稱 *</label>
+        <input id="c_company" placeholder="例：正新、建大、毅泰" />
+      </div>
+      <div class="field">
+        <label>聯絡窗口 / 職稱</label>
+        <input id="c_contact" placeholder="例：陳冠傑、許小姐、蕭總經理" />
+      </div>
+      <div class="field">
+        <label>排定行程日期（選填）</label>
+        <input id="c_schedDate" type="date" />
+      </div>
+      <div class="field">
+        <label>排定時段（選填）</label>
+        <input id="c_schedTime" placeholder="例：10:45-11:45" />
+      </div>
+      <div class="field">
+        <label>主力用料 / 產品需求（首次建檔填寫）</label>
+        <input id="c_material" placeholder="例：EPDM、NBR、再生膠、代工" />
+      </div>
+      <div class="field form-full">
+        <label>客戶背景 / 地址 / 備註（首次建檔填寫，後面免重打）</label>
+        <textarea id="c_memo" placeholder="記錄客戶規模、門禁、偏好或送禮習慣..."></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeModal('clientModal')">取消</button>
+      <button class="btn btn-green" onclick="saveClientMaster()">💾 儲存客戶主檔</button>
+    </div>
+  </div>
+</div>
+
+<!-- 快速登記拜訪 / 電話 / 送禮查核 Modal（免重填基本資料） -->
+<div id="visitLogModal" class="modal-backdrop">
+  <div class="modal" style="max-width:540px;">
+    <div class="modal-head">
+      <h3>⚡ 快速登記拜訪 / 電話聯繫查核</h3>
+      <button class="close-x" onclick="closeModal('visitLogModal')">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="field form-full">
+        <label>選擇客戶（自動帶入窗口，免重打基本資料）*</label>
+        <select id="v_clientId"></select>
+      </div>
+      <div class="field">
+        <label>聯繫 / 拜訪日期</label>
+        <input id="v_date" type="date" onchange="autoCalcVisitNext()" />
+      </div>
+      <div class="field">
+        <label>下次追蹤日 <span id="v_postponeTag" style="color:#2563eb;"></span></label>
+        <input id="v_nextDate" type="date" />
+      </div>
+      <div class="field">
+        <label>接觸方式 *</label>
+        <select id="v_method">
+          <option value="🚗 親自拜訪">🚗 親自拜訪</option>
+          <option value="📞 電話溝通">📞 電話溝通</option>
+          <option value="💬 LINE／微信">💬 LINE／微信</option>
+          <option value="💻 視訊會議">💻 視訊會議</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>拜訪目的（查核重點）*</label>
+        <select id="v_purpose" onchange="autoAdjustAuditStatus()">
+          <option value="💼 業務拜訪">💼 業務拜訪</option>
+          <option value="🎁 年節／公關送禮">🎁 年節／公關送禮</option>
+          <option value="💰 報價談判">💰 報價談判</option>
+          <option value="🧪 送樣／試車">🧪 送樣／試車</option>
+          <option value="📄 收款／對帳">📄 收款／對帳</option>
+          <option value="🔧 客訴處理">🔧 客訴處理</option>
+        </select>
+      </div>
+      <div class="field form-full">
+        <label>查核狀態</label>
+        <select id="v_auditStatus">
+          <option value="🟢 有效推進">🟢 有效推進</option>
+          <option value="🎁 公關維護">🎁 公關維護（送禮／寒暄）</option>
+          <option value="🟡 待確認">🟡 待確認（等回覆）</option>
+          <option value="🔴 無效拜訪">🔴 無效拜訪（無具體進展）</option>
+        </select>
+      </div>
+      <div class="field form-full">
+        <label>本次溝通摘要 / 查核重點</label>
+        <textarea id="v_summary" placeholder="例：親送冬至禮盒並詢問明年 Q1 採購需求；或電話追蹤報價進度..."></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeModal('visitLogModal')">取消</button>
+      <button class="btn btn-blue" onclick="saveVisitLog()">✅ 儲存並累計次數 (+1)</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 
 <script>
@@ -913,13 +1051,64 @@ const MAX_PHOTOS = 5;
 const MAX_FILES = 3;
 const MAX_FILE_BYTES = 650 * 1024; // 650 KB
 
+
+// 預載 Garvey 行程 39 家客戶主檔
+const GARVEY_39_SEED = [
+  { id:'C-G01', owner:'Garvey', company:'毅泰', contact:'蔡富同', scheduleDate:'2026-12-14', scheduleTime:'10:45-11:45' },
+  { id:'C-G02', owner:'Garvey', company:'浩維', contact:'竣傑', scheduleDate:'2026-12-14', scheduleTime:'12:00-13:45' },
+  { id:'C-G03', owner:'Garvey', company:'永捷創新', contact:'蕭總經理', scheduleDate:'2026-12-15', scheduleTime:'10:00-11:00' },
+  { id:'C-G04', owner:'Garvey', company:'聖帝', contact:'謝宗廷', scheduleDate:'2026-12-15', scheduleTime:'11:00起' },
+  { id:'C-G05', owner:'Garvey', company:'鎮州', contact:'黃士哲', scheduleDate:'2026-12-15', scheduleTime:'13:00起' },
+  { id:'C-G06', owner:'Garvey', company:'龍井', contact:'洪小姐', scheduleDate:'2026-12-15', scheduleTime:'14:00起' },
+  { id:'C-G07', owner:'Garvey', company:'聯華鑫', contact:'李董', scheduleDate:'2026-12-15', scheduleTime:'15:15-16:45' },
+  { id:'C-G08', owner:'Garvey', company:'春發', contact:'趙協理', scheduleDate:'2026-12-16', scheduleTime:'10:45-11:45' },
+  { id:'C-G09', owner:'Garvey', company:'璐京', contact:'劉協理', scheduleDate:'2026-12-16', scheduleTime:'13:00起' },
+  { id:'C-G10', owner:'Garvey', company:'佳芊', contact:'邱先生', scheduleDate:'2026-12-16', scheduleTime:'14:00起' },
+  { id:'C-G11', owner:'Garvey', company:'弘詳', contact:'林小姐', scheduleDate:'2026-12-16', scheduleTime:'15:00起' },
+  { id:'C-G12', owner:'Garvey', company:'明揚', contact:'林葵君', scheduleDate:'2026-12-16', scheduleTime:'16:00起' },
+  { id:'C-G13', owner:'Garvey', company:'麥露熱', contact:'陳經理', scheduleDate:'2026-12-17', scheduleTime:'上午' },
+  { id:'C-G14', owner:'Garvey', company:'聯銘', contact:'孫大哥', scheduleDate:'2026-12-17', scheduleTime:'10:00起' },
+  { id:'C-G15', owner:'Garvey', company:'毅豐', contact:'張大哥', scheduleDate:'2026-12-17', scheduleTime:'11:00起' },
+  { id:'C-G16', owner:'Garvey', company:'強安', contact:'孫先生', scheduleDate:'2026-12-17', scheduleTime:'13:00起' },
+  { id:'C-G17', owner:'Garvey', company:'台力', contact:'高小姐', scheduleDate:'2026-12-17', scheduleTime:'14:30-15:30' },
+  { id:'C-G18', owner:'Garvey', company:'富樂夢', contact:'郭小姐', scheduleDate:'2026-12-17', scheduleTime:'15:45-16:45' },
+  { id:'C-G19', owner:'Garvey', company:'榮誠', contact:'王識貴', scheduleDate:'2026-12-18', scheduleTime:'09:30-10:30' },
+  { id:'C-G20', owner:'Garvey', company:'建發', contact:'許經理', scheduleDate:'2026-12-18', scheduleTime:'11:00-12:00' },
+  { id:'C-G21', owner:'Garvey', company:'橡榮', contact:'林小姐', scheduleDate:'2026-12-18', scheduleTime:'13:30-14:30' },
+  { id:'C-G22', owner:'Garvey', company:'菩芸環保', contact:'張小姐', scheduleDate:'2026-12-18', scheduleTime:'15:00-16:00' },
+  { id:'C-G23', owner:'Garvey', company:'一賢', contact:'粘董', scheduleDate:'2026-12-22', scheduleTime:'10:45-11:45' },
+  { id:'C-G24', owner:'Garvey', company:'正新', contact:'陳冠傑', scheduleDate:'2026-12-22', scheduleTime:'13:15-14:15' },
+  { id:'C-G25', owner:'Garvey', company:'建大', contact:'許小姐', scheduleDate:'2026-12-22', scheduleTime:'14:30-15:30' },
+  { id:'C-G26', owner:'Garvey', company:'富強', contact:'張小姐', scheduleDate:'2026-12-22', scheduleTime:'15:45-16:45' },
+  { id:'C-G27', owner:'Garvey', company:'佳瑤', contact:'高大哥', scheduleDate:'2026-12-22', scheduleTime:'17:15-18:45' },
+  { id:'C-G28', owner:'Garvey', company:'綠世紀', contact:'陳先生', scheduleDate:'2026-12-23', scheduleTime:'08:30-09:30' },
+  { id:'C-G29', owner:'Garvey', company:'華伸', contact:'', scheduleDate:'2026-12-23', scheduleTime:'09:45-10:45' },
+  { id:'C-G30', owner:'Garvey', company:'榮璇', contact:'', scheduleDate:'2026-12-23', scheduleTime:'11:00-12:00' },
+  { id:'C-G31', owner:'Garvey', company:'全拓', contact:'吳董', scheduleDate:'2026-12-23', scheduleTime:'13:15起' },
+  { id:'C-G32', owner:'Garvey', company:'生強', contact:'謝先生', scheduleDate:'2026-12-23', scheduleTime:'14:30-15:30' },
+  { id:'C-G33', owner:'Garvey', company:'維豐', contact:'張小姐', scheduleDate:'2026-12-23', scheduleTime:'16:00-17:00' },
+  { id:'C-G34', owner:'Garvey', company:'鋒揚', contact:'陳宗成', scheduleDate:'2026-12-24', scheduleTime:'08:15-09:15' },
+  { id:'C-G35', owner:'Garvey', company:'怡菖', contact:'吳經理', scheduleDate:'2026-12-24', scheduleTime:'09:30-10:30' },
+  { id:'C-G36', owner:'Garvey', company:'超亞塑膠', contact:'張董', scheduleDate:'2026-12-24', scheduleTime:'11:00-12:00' },
+  { id:'C-G37', owner:'Garvey', company:'竑聚', contact:'蔡大哥', scheduleDate:'2026-12-24', scheduleTime:'13:15-14:15' },
+  { id:'C-G38', owner:'Garvey', company:'大象', contact:'何小姐', scheduleDate:'2026-12-24', scheduleTime:'14:00起' },
+  { id:'C-G39', owner:'Garvey', company:'廣謀', contact:'林文晟', scheduleDate:'2026-12-24', scheduleTime:'15:00起' }
+];
+let visitSubTab = 'clients'; // 'clients' | 'logs'
+let visitFilterOwner = 'ALL';
+let visitFilterMethod = 'ALL';
+let visitFilterPurpose = 'ALL';
+let visitSearch = '';
+
 let state = {
   updatedAt: 0,
   firebaseConfig: null,
   passwords: { ...DEFAULT_PASSWORDS },
   tasks: [],
   loginStats: {},
-  loginLogs: []
+  loginLogs: [],
+  clients: [],
+  visitLogs: []
 };
 
 let currentUser = null;
@@ -1171,7 +1360,9 @@ function loadInitialState() {
       passwords: { ...DEFAULT_PASSWORDS, ...(embedded.passwords || {}) },
       tasks: (embedded.tasks || []).map(normalizeTask),
       loginStats: embedded.loginStats || {},
-      loginLogs: Array.isArray(embedded.loginLogs) ? embedded.loginLogs : []
+      loginLogs: Array.isArray(embedded.loginLogs) ? embedded.loginLogs : [],
+      clients: Array.isArray(embedded.clients) ? embedded.clients : [],
+      visitLogs: Array.isArray(embedded.visitLogs) ? embedded.visitLogs : []
     };
   } else if (local) {
     state = {
@@ -1180,7 +1371,9 @@ function loadInitialState() {
       passwords: { ...DEFAULT_PASSWORDS, ...(local.passwords || {}) },
       tasks: (local.tasks || []).map(normalizeTask),
       loginStats: local.loginStats || {},
-      loginLogs: Array.isArray(local.loginLogs) ? local.loginLogs : []
+      loginLogs: Array.isArray(local.loginLogs) ? local.loginLogs : [],
+      clients: Array.isArray(local.clients) ? local.clients : [],
+      visitLogs: Array.isArray(local.visitLogs) ? local.visitLogs : []
     };
   } else {
     state = {
@@ -1189,7 +1382,9 @@ function loadInitialState() {
       passwords: { ...DEFAULT_PASSWORDS },
       tasks: [],
       loginStats: {},
-      loginLogs: []
+      loginLogs: [],
+      clients: [],
+      visitLogs: []
     };
   }
 
@@ -1221,6 +1416,10 @@ function loadInitialState() {
     if (!state.passwords[u]) state.passwords[u] = DEFAULT_PASSWORDS[u];
   });
 
+  if (!Array.isArray(state.clients) || state.clients.length === 0) {
+    state.clients = GARVEY_39_SEED.map(c => ({ ...c, materialNote: '', memo: '', createdAt: Date.now(), updatedAt: Date.now() }));
+  }
+  if (!Array.isArray(state.visitLogs)) state.visitLogs = [];
   saveLocalState();
 
   if (state.firebaseConfig) {
@@ -1242,7 +1441,9 @@ async function persistState(showToastMsg) {
         passwords: state.passwords,
         tasks: state.tasks,
         loginStats: state.loginStats,
-        loginLogs: state.loginLogs
+        loginLogs: state.loginLogs,
+        clients: state.clients || [],
+        visitLogs: state.visitLogs || []
       }, { merge: true });
       if (showToastMsg) toast(showToastMsg + '（已同步雲端）');
     } catch (e) {
@@ -1298,19 +1499,31 @@ function initFirebaseBackground(cfg, mergeUploadLocal) {
           state.passwords = { ...DEFAULT_PASSWORDS, ...(remote.passwords || {}), ...state.passwords };
           state.loginStats = { ...(remote.loginStats || {}), ...(state.loginStats || {}) };
           state.loginLogs = Array.isArray(remote.loginLogs) ? remote.loginLogs : (state.loginLogs || []);
+          const cmap = new Map();
+          (remote.clients || []).forEach(c => cmap.set(c.id, c));
+          (state.clients || []).forEach(c => { if (!cmap.has(c.id)) cmap.set(c.id, c); });
+          state.clients = Array.from(cmap.values());
+          const vmap = new Map();
+          (remote.visitLogs || []).forEach(v => vmap.set(v.id, v));
+          (state.visitLogs || []).forEach(v => vmap.set(v.id, v));
+          state.visitLogs = Array.from(vmap.values());
           state.updatedAt = Date.now();
           await docRef.set({
             updatedAt: state.updatedAt,
             passwords: state.passwords,
             tasks: state.tasks,
             loginStats: state.loginStats,
-            loginLogs: state.loginLogs
+            loginLogs: state.loginLogs,
+            clients: state.clients || [],
+            visitLogs: state.visitLogs || []
           });
         } else {
           state.tasks = (remote.tasks || []).map(normalizeTask);
           state.passwords = { ...DEFAULT_PASSWORDS, ...(remote.passwords || {}) };
           state.loginStats = remote.loginStats || {};
           state.loginLogs = Array.isArray(remote.loginLogs) ? remote.loginLogs : [];
+          if (Array.isArray(remote.clients) && remote.clients.length) state.clients = remote.clients;
+          state.visitLogs = Array.isArray(remote.visitLogs) ? remote.visitLogs : [];
           state.updatedAt = remote.updatedAt || Date.now();
         }
       } else if (mergeUploadLocal || state.tasks.length > 0) {
@@ -1337,6 +1550,8 @@ function initFirebaseBackground(cfg, mergeUploadLocal) {
           state.passwords = { ...DEFAULT_PASSWORDS, ...(d.passwords || {}) };
           state.loginStats = d.loginStats || {};
           state.loginLogs = Array.isArray(d.loginLogs) ? d.loginLogs : [];
+          if (Array.isArray(d.clients) && d.clients.length) state.clients = d.clients;
+          state.visitLogs = Array.isArray(d.visitLogs) ? d.visitLogs : [];
           state.updatedAt = d.updatedAt;
           saveLocalState();
           if (currentUser) renderApp();
@@ -1388,7 +1603,9 @@ function downloadBundledHtml(includeCloud) {
     passwords: state.passwords,
     tasks: state.tasks,
     loginStats: state.loginStats,
-    loginLogs: state.loginLogs
+    loginLogs: state.loginLogs,
+    clients: state.clients || [],
+    visitLogs: state.visitLogs || []
   };
   const docClone = document.documentElement.cloneNode(true);
   const appEl = docClone.querySelector('#appShell');
@@ -1536,6 +1753,7 @@ function renderApp() {
   else if (isMars && currentTab === 'overview') renderOverviewView();
   else if (isMars && currentTab === 'requests') renderCrossDeptBoard();
   else if (isMars && currentTab === 'logins') renderLoginMonitorView();
+  else if (!isDept && currentTab === 'visits') renderVisitsHubView();
   else renderTaskListView();
 
   // 非同步載入目前畫面上的照片縮圖
@@ -1561,6 +1779,7 @@ function renderTabsAndNav() {
       { id: 'owner:Mars', label: '👤 Mars', ico: '👤', short: 'Mars', cnt: countBy(t => t.owner === 'Mars') },
       { id: 'trade', label: '🚢 雙向貿易／代工', ico: '🚢', short: '貿易', cnt: countBy(t => ['📤 我方賣出','📥 我方買進／尋料','⚙️ 委外代工／抽粒'].includes(t.category)) },
       { id: 'requests', label: '🆘 跨部門看板', ico: '🆘', short: '跨部門', cnt: pendingDept, red: pendingDept > 0 },
+      { id: 'visits', label: '📇 客戶與拜訪查核', ico: '📇', short: '拜訪查核', cnt: (state.clients || []).length },
       { id: 'logins', label: '👥 登入與對應資訊', ico: '👥', short: '登入紀錄', cnt: (state.loginLogs || []).length }
     ];
   } else if (isDept) {
@@ -1571,7 +1790,8 @@ function renderTabsAndNav() {
   } else {
     tabs = [
       { id: 'my_tasks', label: `💼 ${currentUser} 的進度表`, ico: '💼', short: '我的任務', cnt: countBy(t => t.owner === currentUser) },
-      { id: 'my_trade', label: '🚢 我的雙向貿易', ico: '🚢', short: '貿易代工', cnt: countBy(t => t.owner === currentUser && ['📤 我方賣出','📥 我方買進／尋料','⚙️ 委外代工／抽粒'].includes(t.category)) }
+      { id: 'my_trade', label: '🚢 我的雙向貿易', ico: '🚢', short: '貿易代工', cnt: countBy(t => t.owner === currentUser && ['📤 我方賣出','📥 我方買進／尋料','⚙️ 委外代工／抽粒'].includes(t.category)) },
+      { id: 'visits', label: '📇 客戶與拜訪查核', ico: '📇', short: '拜訪查核', cnt: (state.clients || []).filter(c => c.owner === currentUser).length }
     ];
   }
 
@@ -1583,10 +1803,10 @@ function renderTabsAndNav() {
   `).join('');
 
   const mobileTabs = isMars
-    ? [tabs[0], tabs[5], tabs[6], tabs[7], { id: '_pwd', ico: '⚙️', short: '設定', action: 'openCloudModal()' }]
+    ? [tabs[0], tabs[5], tabs[7], tabs[8], { id: '_pwd', ico: '⚙️', short: '設定', action: 'openCloudModal()' }]
     : (isDept
       ? [tabs[0], { id: '_pwd', ico: '🔐', short: '改密碼', action: 'openPwdModal()' }]
-      : [tabs[0], tabs[1], { id: '_pwd', ico: '🔐', short: '改密碼', action: 'openPwdModal()' }]);
+      : [tabs[0], tabs[1], tabs[2], { id: '_pwd', ico: '🔐', short: '改密碼', action: 'openPwdModal()' }]);
 
   mn.innerHTML = `<div class="mobile-nav-inner">` + mobileTabs.map(t => `
     <button class="m-nav-btn ${currentTab === t.id ? 'active' : ''}" onclick="${t.action || `switchTab('${t.id}')`}">
@@ -2494,6 +2714,325 @@ function toast(msg) {
   el.style.display = 'block';
   clearTimeout(window._tt);
   window._tt = setTimeout(() => el.style.display = 'none', 3200);
+}
+
+
+// ================= 15. 客戶主檔（第一次填完、後面免重打）＆ 拜訪查核模組 =================
+function getVisibleClients() {
+  const all = state.clients || [];
+  if (currentUser === 'Mars') {
+    return visitFilterOwner === 'ALL' ? all : all.filter(c => c.owner === visitFilterOwner);
+  }
+  return all.filter(c => c.owner === currentUser);
+}
+function getVisibleVisitLogs() {
+  const all = state.visitLogs || [];
+  if (currentUser === 'Mars') {
+    return visitFilterOwner === 'ALL' ? all : all.filter(v => v.owner === visitFilterOwner);
+  }
+  return all.filter(v => v.owner === currentUser);
+}
+
+function renderVisitsHubView() {
+  const isMars = currentUser === 'Mars';
+  const clients = getVisibleClients();
+  const logs = getVisibleVisitLogs();
+
+  const totalVisits = logs.length;
+  const inPersonCnt = logs.filter(v => v.method === '🚗 親自拜訪').length;
+  const phoneLineCnt = logs.filter(v => v.method !== '🚗 親自拜訪').length;
+  const giftCnt = logs.filter(v => v.purpose === '🎁 年節／公關送禮').length;
+  const bizCnt = logs.filter(v => v.purpose !== '🎁 年節／公關送禮').length;
+
+  let html = `
+    <div class="kpi-grid">
+      <div class="kpi-card" style="--accent:#2563eb;"><div class="kpi-label">📇 客戶主檔家數</div><div class="kpi-val">${clients.length} 家</div><div class="kpi-sub">建檔一次，後續免重打</div></div>
+      <div class="kpi-card" style="--accent:#059669;"><div class="kpi-label">📊 累計總接觸次數</div><div class="kpi-val">${totalVisits} 次</div><div class="kpi-sub">親訪 ${inPersonCnt} ｜ 電話/LINE ${phoneLineCnt}</div></div>
+      <div class="kpi-card" style="--accent:#d97706;"><div class="kpi-label">🎁 送禮／公關次數</div><div class="kpi-val">${giftCnt} 次</div><div class="kpi-sub">公關維繫紀錄</div></div>
+      <div class="kpi-card" style="--accent:#7c3aed;"><div class="kpi-label">💼 業務拜訪／談判</div><div class="kpi-val">${bizCnt} 次</div><div class="kpi-sub">實質業務推進</div></div>
+    </div>
+
+    <div class="subtab-bar">
+      <div class="subtab-group">
+        <button class="subtab-btn ${visitSubTab==='clients'?'active':''}" onclick="visitSubTab='clients';renderVisitsHubView()">📇 客戶主檔（累計次數）</button>
+        <button class="subtab-btn ${visitSubTab==='logs'?'active':''}" onclick="visitSubTab='logs';renderVisitsHubView()">📋 拜訪與聯繫查核表 (${logs.length})</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-blue btn-sm" onclick="openVisitLogModal()">⚡ 快速登記拜訪 / 電話</button>
+        <button class="btn btn-green btn-sm" onclick="openClientModal()">＋ 新增客戶主檔</button>
+        ${isMars ? `<button class="btn btn-slate btn-sm" onclick="exportVisitAuditCSV()">📥 匯出查核 CSV</button>` : ''}
+      </div>
+    </div>
+
+    <div class="filter-panel">
+      <div class="search-row">
+        <input class="search-input" placeholder="🔍 搜尋公司名稱、窗口、用料或摘要..." value="${esc(visitSearch)}" oninput="visitSearch=this.value;renderVisitsHubView()" />
+        ${isMars ? `
+          <select class="filter-select" onchange="visitFilterOwner=this.value;renderVisitsHubView()">
+            <option value="ALL" ${visitFilterOwner==='ALL'?'selected':''}>全部業務</option>
+            <option value="Garvey" ${visitFilterOwner==='Garvey'?'selected':''}>Garvey</option>
+            <option value="Jacob" ${visitFilterOwner==='Jacob'?'selected':''}>Jacob</option>
+            <option value="TIT" ${visitFilterOwner==='TIT'?'selected':''}>TIT</option>
+            <option value="Mars" ${visitFilterOwner==='Mars'?'selected':''}>Mars</option>
+          </select>
+        ` : ''}
+        ${visitSubTab === 'logs' ? `
+          <select class="filter-select" onchange="visitFilterMethod=this.value;renderVisitsHubView()">
+            <option value="ALL" ${visitFilterMethod==='ALL'?'selected':''}>全部接觸方式</option>
+            <option value="🚗 親自拜訪" ${visitFilterMethod==='🚗 親自拜訪'?'selected':''}>🚗 親自拜訪</option>
+            <option value="📞 電話溝通" ${visitFilterMethod==='📞 電話溝通'?'selected':''}>📞 電話溝通</option>
+            <option value="💬 LINE／微信" ${visitFilterMethod==='💬 LINE／微信'?'selected':''}>💬 LINE／微信</option>
+            <option value="💻 視訊會議" ${visitFilterMethod==='💻 視訊會議'?'selected':''}>💻 視訊會議</option>
+          </select>
+          <select class="filter-select" onchange="visitFilterPurpose=this.value;renderVisitsHubView()">
+            <option value="ALL" ${visitFilterPurpose==='ALL'?'selected':''}>全部拜訪目的</option>
+            <option value="💼 業務拜訪" ${visitFilterPurpose==='💼 業務拜訪'?'selected':''}>💼 業務拜訪</option>
+            <option value="🎁 年節／公關送禮" ${visitFilterPurpose==='🎁 年節／公關送禮'?'selected':''}>🎁 年節／公關送禮</option>
+            <option value="💰 報價談判" ${visitFilterPurpose==='💰 報價談判'?'selected':''}>💰 報價談判</option>
+            <option value="🧪 送樣／試車" ${visitFilterPurpose==='🧪 送樣／試車'?'selected':''}>🧪 送樣／試車</option>
+            <option value="📄 收款／對帳" ${visitFilterPurpose==='📄 收款／對帳'?'selected':''}>📄 收款／對帳</option>
+            <option value="🔧 客訴處理" ${visitFilterPurpose==='🔧 客訴處理'?'selected':''}>🔧 客訴處理</option>
+          </select>
+        ` : ''}
+      </div>
+    </div>
+  `;
+
+  if (visitSubTab === 'clients') {
+    const q = visitSearch.trim().toLowerCase();
+    const list = clients.filter(c => {
+      if (!q) return true;
+      return `${c.company} ${c.contact} ${c.materialNote} ${c.memo} ${c.scheduleDate}`.toLowerCase().includes(q);
+    });
+
+    if (!list.length) {
+      html += `<div class="empty-box">目前尚無符合條件的客戶主檔。</div>`;
+    } else {
+      html += `<div class="task-list">` + list.map(c => {
+        const cLogs = (state.visitLogs || []).filter(v => v.clientId === c.id);
+        const cTotal = cLogs.length;
+        const cInPerson = cLogs.filter(v => v.method === '🚗 親自拜訪').length;
+        const cPhone = cLogs.filter(v => v.method !== '🚗 親自拜訪').length;
+        const cGift = cLogs.filter(v => v.purpose === '🎁 年節／公關送禮').length;
+        const lastLog = cLogs.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
+        return `
+          <div class="client-card">
+            <div class="client-info">
+              <div class="client-name">
+                <span class="badge b-owner">${esc(c.owner)}</span>
+                <span>${esc(c.company)}</span>
+                ${c.contact ? `<span style="font-size:13px;font-weight:600;color:#475569;">(${esc(c.contact)})</span>` : ''}
+                ${c.scheduleDate ? `<span class="badge b-mon">📅 排程 ${esc(c.scheduleDate.slice(5))} ${esc(c.scheduleTime || '')}</span>` : ''}
+              </div>
+              <div class="client-sub">
+                ${c.materialNote ? `<b>主力用料/需求：</b>${esc(c.materialNote)} ｜ ` : ''}
+                ${c.memo ? `<b>備註：</b>${esc(c.memo)}` : (!c.materialNote ? '<span style="color:#94a3b8;">（點擊編輯可補齊主力用料與備註，填一次後面免重打）</span>' : '')}
+              </div>
+              <div class="client-stats">
+                <span class="c-stat blue">累計 ${cTotal} 次</span>
+                <span class="c-stat green">🚗 親訪 ${cInPerson}</span>
+                <span class="c-stat purple">📞 電話/LINE ${cPhone}</span>
+                ${cGift ? `<span class="c-stat amber">🎁 送禮 ${cGift}</span>` : ''}
+                <span class="c-stat">最後聯繫：${lastLog ? `${esc(lastLog.date)} (${esc(lastLog.purpose)})` : '尚未登記'}</span>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn btn-blue btn-sm" onclick="openVisitLogModal('${esc(c.id)}')">⚡ 登記拜訪/通話 (+1)</button>
+              <button class="btn btn-outline btn-sm" onclick="openClientModal('${esc(c.id)}')">✏️ 編輯主檔</button>
+              ${(isMars || c.owner === currentUser) ? `<button class="btn btn-outline btn-sm" style="color:#dc2626;" onclick="deleteClientMaster('${esc(c.id)}')">🗑️</button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('') + `</div>`;
+    }
+  } else {
+    const q = visitSearch.trim().toLowerCase();
+    const list = logs.filter(v => {
+      if (visitFilterMethod !== 'ALL' && v.method !== visitFilterMethod) return false;
+      if (visitFilterPurpose !== 'ALL' && v.purpose !== visitFilterPurpose) return false;
+      if (q && !`${v.company} ${v.contact} ${v.summary} ${v.method} ${v.purpose}`.toLowerCase().includes(q)) return false;
+      return true;
+    }).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
+
+    if (!list.length) {
+      html += `<div class="empty-box">目前尚無拜訪或聯繫查核紀錄，點擊「⚡ 快速登記拜訪 / 電話」即可新增。</div>`;
+    } else {
+      html += `<div class="panel-card"><div class="table-wrap"><table class="info-table">
+        <thead>
+          <tr>
+            <th>日期</th>
+            <th>業務</th>
+            <th>公司 / 窗口</th>
+            <th>接觸方式</th>
+            <th>拜訪目的</th>
+            <th>查核摘要</th>
+            <th>下次追蹤日</th>
+            <th>查核狀態</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${list.map(v => `
+            <tr>
+              <td style="white-space:nowrap;"><b>${esc(v.date)}</b></td>
+              <td><span class="badge b-owner">${esc(v.owner)}</span></td>
+              <td><b>${esc(v.company)}</b><br><span style="font-size:11.5px;color:#64748b;">${esc(v.contact || '')}</span></td>
+              <td style="white-space:nowrap;">${esc(v.method)}</td>
+              <td style="white-space:nowrap;"><span class="badge ${v.purpose.includes('送禮')?'b-ball-them':'b-cat'}">${esc(v.purpose)}</span></td>
+              <td style="min-width:180px;">${esc(v.summary || '—')}</td>
+              <td style="white-space:nowrap;">${esc(v.nextDate || '—')}${v.postponed ? '<br><span class="badge b-mon">順延週一</span>' : ''}</td>
+              <td style="white-space:nowrap;"><span class="badge ${v.auditStatus.includes('無效')?'b-warn':(v.auditStatus.includes('有效')?'b-ball-done':'b-ball-them')}">${esc(v.auditStatus)}</span></td>
+              <td><button class="btn btn-outline btn-sm" style="color:#dc2626;" onclick="deleteVisitLog('${esc(v.id)}')">🗑️</button></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table></div></div>`;
+    }
+  }
+
+  document.getElementById('mainContent').innerHTML = html;
+}
+
+function openClientModal(cid) {
+  const c = cid ? (state.clients || []).find(x => x.id === cid) : null;
+  document.getElementById('clientModalTitle').textContent = c ? `✏️ 編輯客戶主檔（${c.company}）` : '📇 新增客戶主檔（填一次即可重複使用）';
+  document.getElementById('c_id').value = c ? c.id : '';
+  const ownerSel = document.getElementById('c_owner');
+  ownerSel.value = c ? c.owner : (SALES_ACCOUNTS.includes(currentUser) ? currentUser : 'Garvey');
+  ownerSel.disabled = (currentUser !== 'Mars');
+  document.getElementById('c_company').value = c ? c.company : '';
+  document.getElementById('c_contact').value = c ? (c.contact || '') : '';
+  document.getElementById('c_schedDate').value = c ? (c.scheduleDate || '') : '';
+  document.getElementById('c_schedTime').value = c ? (c.scheduleTime || '') : '';
+  document.getElementById('c_material').value = c ? (c.materialNote || '') : '';
+  document.getElementById('c_memo').value = c ? (c.memo || '') : '';
+  document.getElementById('clientModal').classList.add('open');
+}
+
+async function saveClientMaster() {
+  const company = document.getElementById('c_company').value.trim();
+  if (!company) { alert('請填寫公司名稱'); return; }
+  const id = document.getElementById('c_id').value || ('C-' + Date.now().toString(36).toUpperCase());
+  const existing = (state.clients || []).find(x => x.id === id);
+  const obj = {
+    id,
+    owner: document.getElementById('c_owner').value,
+    company,
+    contact: document.getElementById('c_contact').value.trim(),
+    scheduleDate: document.getElementById('c_schedDate').value,
+    scheduleTime: document.getElementById('c_schedTime').value.trim(),
+    materialNote: document.getElementById('c_material').value.trim(),
+    memo: document.getElementById('c_memo').value.trim(),
+    createdAt: existing ? existing.createdAt : Date.now(),
+    updatedAt: Date.now()
+  };
+  if (!Array.isArray(state.clients)) state.clients = [];
+  if (existing) {
+    const idx = state.clients.findIndex(x => x.id === id);
+    state.clients[idx] = obj;
+  } else {
+    state.clients.unshift(obj);
+  }
+  closeModal('clientModal');
+  await persistState('✅ 客戶主檔已儲存');
+  renderApp();
+}
+
+async function deleteClientMaster(cid) {
+  if (!confirm('確定刪除此客戶主檔？（已留存的拜訪查核紀錄仍會保留）')) return;
+  state.clients = (state.clients || []).filter(x => x.id !== cid);
+  await persistState('🗑️ 已刪除客戶主檔');
+  renderApp();
+}
+
+function autoCalcVisitNext() {
+  const d = document.getElementById('v_date').value;
+  const r = calcPlus2Workday(d);
+  document.getElementById('v_nextDate').value = r.date;
+  document.getElementById('v_postponeTag').textContent = r.postponed ? '（📅 遇休順延週一）' : '';
+}
+
+function autoAdjustAuditStatus() {
+  const p = document.getElementById('v_purpose').value;
+  if (p === '🎁 年節／公關送禮') {
+    document.getElementById('v_auditStatus').value = '🎁 公關維護';
+  } else {
+    document.getElementById('v_auditStatus').value = '🟢 有效推進';
+  }
+}
+
+function openVisitLogModal(preClientId) {
+  const list = getVisibleClients();
+  if (!list.length) { alert('請先新增至少一家客戶主檔'); openClientModal(); return; }
+  const sel = document.getElementById('v_clientId');
+  sel.innerHTML = list.map(c => `<option value="${esc(c.id)}">${esc(c.company)}${c.contact ? ' - ' + esc(c.contact) : ''} (${esc(c.owner)})</option>`).join('');
+  if (preClientId) sel.value = preClientId;
+  document.getElementById('v_date').value = todayStr();
+  autoCalcVisitNext();
+  document.getElementById('v_method').value = '🚗 親自拜訪';
+  document.getElementById('v_purpose').value = '💼 業務拜訪';
+  document.getElementById('v_auditStatus').value = '🟢 有效推進';
+  document.getElementById('v_summary').value = '';
+  document.getElementById('visitLogModal').classList.add('open');
+}
+
+async function saveVisitLog() {
+  const cid = document.getElementById('v_clientId').value;
+  const c = (state.clients || []).find(x => x.id === cid);
+  if (!c) { alert('請選擇客戶'); return; }
+  const vDate = document.getElementById('v_date').value || todayStr();
+  const nextD = document.getElementById('v_nextDate').value;
+  const calc = calcPlus2Workday(vDate);
+  const purpose = document.getElementById('v_purpose').value;
+  const summary = document.getElementById('v_summary').value.trim();
+  let auditStatus = document.getElementById('v_auditStatus').value;
+  if (purpose !== '🎁 年節／公關送禮' && !summary) {
+    auditStatus = '🔴 無效拜訪';
+  }
+
+  const logObj = {
+    id: 'V-' + Date.now().toString(36).toUpperCase(),
+    clientId: c.id,
+    company: c.company,
+    contact: c.contact || '',
+    owner: c.owner,
+    date: vDate,
+    method: document.getElementById('v_method').value,
+    purpose,
+    summary,
+    nextDate: nextD || calc.date,
+    postponed: (nextD === calc.date) ? calc.postponed : false,
+    auditStatus,
+    createdBy: currentUser,
+    createdAt: Date.now()
+  };
+  if (!Array.isArray(state.visitLogs)) state.visitLogs = [];
+  state.visitLogs.unshift(logObj);
+  closeModal('visitLogModal');
+  await persistState(`✅ 已登記【${c.company}】${logObj.method}（次數 +1）`);
+  renderApp();
+}
+
+async function deleteVisitLog(vid) {
+  if (!confirm('確定刪除此筆拜訪查核紀錄？')) return;
+  state.visitLogs = (state.visitLogs || []).filter(x => x.id !== vid);
+  await persistState('🗑️ 已刪除查核紀錄');
+  renderApp();
+}
+
+function exportVisitAuditCSV() {
+  const cols = ['日期','負責業務','公司名稱','聯絡窗口','接觸方式','拜訪目的','查核摘要','下次追蹤日','查核狀態','建檔者'];
+  const rows = [cols.join(',')];
+  (state.visitLogs || []).forEach(v => {
+    const vals = [v.date,v.owner,v.company,v.contact,v.method,v.purpose,v.summary,v.nextDate,v.auditStatus,v.createdBy];
+    rows.push(vals.map(x => `"${String(x ?? '').replace(/"/g,'""')}"`).join(','));
+  });
+  const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `TIT_拜訪與聯繫查核表_${todayStr()}.csv`;
+  a.click();
+  toast('📥 已匯出拜訪查核 CSV');
 }
 
 loadInitialState();
