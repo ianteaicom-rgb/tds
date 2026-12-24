@@ -3530,8 +3530,7 @@ async function submitVisitAppend() {
   const stamp = `${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
   const tag = document.getElementById('va_method').value;
   const newLine = `[${stamp} ${tag}] ${txt}`;
-  v.summary = newLine + (v.summary ? '
-' + v.summary : '');
+  v.summary = newLine + (v.summary ? '\n' + v.summary : '');
   v.auditStatus = document.getElementById('va_status').value;
   const nextD = document.getElementById('va_nextDate').value;
   const calc = calcPlus2Workday(todayStr());
