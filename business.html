@@ -525,7 +525,7 @@
 <!-- 內嵌快照資料區：已焊入專屬雲端連線鑰匙 -->
 <script id="embedded-snapshot" type="application/json">
 {
-  "version": "2.3",
+  "version": "2.4",
   "updatedAt": 0,
   "firebaseConfig": {
     "apiKey": "AIzaSyBpO_mIskiWSp_iueCV44GEB1bK0QZD-cA",
@@ -590,6 +590,7 @@
   </header>
 
   <main class="container">
+    <div id="cloudErrBanner" class="info-banner" style="display:none;background:#fef2f2;border-color:#fca5a5;color:#991b1b;"></div>
     <div id="migrationBanner" class="info-banner" style="display:none;"></div>
     <div id="tabsBar" class="tabs-bar"></div>
     <div id="mainContent"></div>
@@ -1411,8 +1412,52 @@ function scanAndMigrateLegacyLocalStorage() {
   return { foundTasks, foundPasswords };
 }
 
+let cloudInitPromise = null;
+let lastCloudError = '';
+
+// 清除任何 undefined 欄位，避免 Firestore 寫入時靜默報錯失敗
+function stripUndefined(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+// 合併陣列（以 id 去重，保留較新的 updatedAt / createdAt，絕不覆蓋掉本機尚未上傳的新資料）
+function mergeById(remoteArr, localArr, normalizeFn) {
+  const map = new Map();
+  (Array.isArray(remoteArr) ? remoteArr : []).forEach((item, idx) => {
+    const n = normalizeFn ? normalizeFn(item, idx) : item;
+    if (n && n.id) map.set(n.id, n);
+  });
+  (Array.isArray(localArr) ? localArr : []).forEach((item, idx) => {
+    const n = normalizeFn ? normalizeFn(item, idx) : item;
+    if (!n || !n.id) return;
+    const prev = map.get(n.id);
+    if (!prev) {
+      map.set(n.id, n);
+    } else {
+      const prevTs = Number(prev.updatedAt || prev.createdAt || 0);
+      const curTs = Number(n.updatedAt || n.createdAt || 0);
+      if (curTs >= prevTs) map.set(n.id, n);
+    }
+  });
+  return Array.from(map.values());
+}
+
+function showCloudErrorBanner(errCode, errMsg) {
+  lastCloudError = errCode || errMsg || '';
+  const el = document.getElementById('cloudErrBanner');
+  if (!el) return;
+  if (!lastCloudError) {
+    el.style.display = 'none';
+    return;
+  }
+  const isPerm = String(lastCloudError).includes('permission');
+  el.style.display = 'flex';
+  el.innerHTML = `<span>⚠️ <b>雲端寫入異常（${esc(lastCloudError)}）</b>：${isPerm ? 'Firebase 規則權限未開放，請檢查 Firestore Rules。' : '目前僅暫存於本機瀏覽器，請點右側重試同步。'}</span>
+    <button class="btn btn-danger btn-sm" style="background:#dc2626;color:#fff;border:none;" onclick="forceSyncNow()">🔄 立即重新同步</button>`;
+}
+
 function loadInitialState() {
-  let embedded = { updatedAt: 0, firebaseConfig: null, passwords: null, tasks: [], loginStats: {}, loginLogs: [] };
+  let embedded = { updatedAt: 0, firebaseConfig: null, passwords: null, tasks: [], loginStats: {}, loginLogs: [], clients: [], visitLogs: [] };
   try {
     const el = document.getElementById('embedded-snapshot');
     if (el && el.textContent.trim()) embedded = JSON.parse(el.textContent);
@@ -1488,13 +1533,13 @@ function loadInitialState() {
   });
 
   if (!Array.isArray(state.clients) || state.clients.length === 0) {
-    state.clients = GARVEY_39_SEED.map(c => ({ ...c, materialNote: '', memo: '', createdAt: Date.now(), updatedAt: Date.now() }));
+    state.clients = GARVEY_39_SEED.map(c => ({ ...c, region: '', grade: '', materialNote: '', memo: '', createdAt: 1, updatedAt: 1 }));
   }
   if (!Array.isArray(state.visitLogs)) state.visitLogs = [];
   saveLocalState();
 
   if (state.firebaseConfig) {
-    initFirebaseBackground(state.firebaseConfig, migratedCount > 0);
+    cloudInitPromise = initFirebaseBackground(state.firebaseConfig, true);
   }
 }
 
@@ -1507,7 +1552,7 @@ async function persistState(showToastMsg) {
   saveLocalState();
   if (cloudConnected && db) {
     try {
-      await db.collection('sales_task_warroom_v1').doc('main').set({
+      const payload = stripUndefined({
         updatedAt: state.updatedAt,
         passwords: state.passwords,
         tasks: state.tasks,
@@ -1515,17 +1560,37 @@ async function persistState(showToastMsg) {
         loginLogs: state.loginLogs,
         clients: state.clients || [],
         visitLogs: state.visitLogs || []
-      }, { merge: true });
+      });
+      await db.collection('sales_task_warroom_v1').doc('main').set(payload, { merge: true });
+      showCloudErrorBanner('', '');
       if (showToastMsg) toast(showToastMsg + '（已同步雲端）');
     } catch (e) {
-      if (showToastMsg) toast(showToastMsg + '（已存本機，雲端寫入失敗）');
+      console.error('Firestore write failed:', e);
+      showCloudErrorBanner(e && e.code ? e.code : 'write-error', e && e.message);
+      if (showToastMsg) toast('⚠️ ' + showToastMsg + '（雲端寫入失敗，暫存本機）');
     }
   } else {
-    if (showToastMsg) toast(showToastMsg);
+    if (showToastMsg) toast(showToastMsg + '（本機暫存）');
   }
 }
 
-// ================= 6. Firebase 背景連線與雙向同步 =================
+// 登入時專用：只更新 loginStats 與 loginLogs，絕對不覆蓋 tasks / clients / visitLogs
+async function persistLoginOnly() {
+  saveLocalState();
+  if (cloudConnected && db) {
+    try {
+      const payload = stripUndefined({
+        loginStats: state.loginStats,
+        loginLogs: state.loginLogs
+      });
+      await db.collection('sales_task_warroom_v1').doc('main').set(payload, { merge: true });
+    } catch (e) {
+      console.warn('Login log cloud write failed:', e);
+    }
+  }
+}
+
+// ================= 6. Firebase 背景連線與智慧雙向合併同步 =================
 function parseFirebaseConfig(text) {
   if (!text) return null;
   let cleaned = text.trim();
@@ -1561,61 +1626,68 @@ function initFirebaseBackground(cfg, mergeUploadLocal) {
       const snap = await docRef.get();
 
       if (snap.exists) {
-        const remote = snap.data();
-        if (mergeUploadLocal) {
-          const map = new Map();
-          (remote.tasks || []).forEach(t => map.set(t.id, normalizeTask(t, 0)));
-          state.tasks.forEach(t => map.set(t.id, t));
-          state.tasks = Array.from(map.values());
-          state.passwords = { ...DEFAULT_PASSWORDS, ...(remote.passwords || {}), ...state.passwords };
-          state.loginStats = { ...(remote.loginStats || {}), ...(state.loginStats || {}) };
-          state.loginLogs = Array.isArray(remote.loginLogs) ? remote.loginLogs : (state.loginLogs || []);
-          const cmap = new Map();
-          (remote.clients || []).forEach(c => cmap.set(c.id, c));
-          (state.clients || []).forEach(c => { if (!cmap.has(c.id)) cmap.set(c.id, c); });
-          state.clients = Array.from(cmap.values());
-          const vmap = new Map();
-          (remote.visitLogs || []).forEach(v => vmap.set(v.id, v));
-          (state.visitLogs || []).forEach(v => vmap.set(v.id, v));
-          state.visitLogs = Array.from(vmap.values());
+        const remote = snap.data() || {};
+        const remoteTasks = (remote.tasks || []).map(normalizeTask);
+        const remoteClients = Array.isArray(remote.clients) ? remote.clients : [];
+        const remoteVisitLogs = Array.isArray(remote.visitLogs) ? remote.visitLogs : [];
+
+        // 永遠採用智慧合併，絕不用空的雲端資料覆蓋掉本機尚未上傳的資料
+        const mergedTasks = mergeById(remoteTasks, state.tasks, normalizeTask);
+        const mergedClients = mergeById(remoteClients, state.clients, null);
+        const mergedVisitLogs = mergeById(remoteVisitLogs, state.visitLogs, null);
+
+        const localHadExtra =
+          mergedTasks.length > remoteTasks.length ||
+          mergedClients.length > remoteClients.length ||
+          mergedVisitLogs.length > remoteVisitLogs.length ||
+          (state.updatedAt || 0) > (remote.updatedAt || 0);
+
+        state.tasks = mergedTasks;
+        state.clients = mergedClients.length ? mergedClients : GARVEY_39_SEED.map(c => ({ ...c, region: '', grade: '', materialNote: '', memo: '', createdAt: 1, updatedAt: 1 }));
+        state.visitLogs = mergedVisitLogs;
+        // 密碼以雲端為主（若雲端已有設定）
+        state.passwords = { ...DEFAULT_PASSWORDS, ...state.passwords, ...(remote.passwords || {}) };
+        state.loginStats = { ...(state.loginStats || {}), ...(remote.loginStats || {}) };
+        state.loginLogs = Array.isArray(remote.loginLogs) && remote.loginLogs.length ? remote.loginLogs : (state.loginLogs || []);
+        state.updatedAt = Math.max(Number(remote.updatedAt || 0), Number(state.updatedAt || 0));
+
+        if (mergeUploadLocal && localHadExtra) {
           state.updatedAt = Date.now();
-          await docRef.set({
+          await docRef.set(stripUndefined({
             updatedAt: state.updatedAt,
             passwords: state.passwords,
             tasks: state.tasks,
             loginStats: state.loginStats,
             loginLogs: state.loginLogs,
-            clients: state.clients || [],
-            visitLogs: state.visitLogs || []
-          });
-        } else {
-          state.tasks = (remote.tasks || []).map(normalizeTask);
-          state.passwords = { ...DEFAULT_PASSWORDS, ...(remote.passwords || {}) };
-          state.loginStats = remote.loginStats || {};
-          state.loginLogs = Array.isArray(remote.loginLogs) ? remote.loginLogs : [];
-          if (Array.isArray(remote.clients) && remote.clients.length) state.clients = remote.clients;
-          state.visitLogs = Array.isArray(remote.visitLogs) ? remote.visitLogs : [];
-          state.updatedAt = remote.updatedAt || Date.now();
+            clients: state.clients,
+            visitLogs: state.visitLogs
+          }), { merge: true });
         }
-      } else if (mergeUploadLocal || state.tasks.length > 0) {
-        await docRef.set({
-          updatedAt: Date.now(),
+      } else {
+        // 雲端首次建檔：完整寫入 tasks、clients、visitLogs 與密碼
+        state.updatedAt = Date.now();
+        await docRef.set(stripUndefined({
+          updatedAt: state.updatedAt,
           passwords: state.passwords,
           tasks: state.tasks,
           loginStats: state.loginStats,
-          loginLogs: state.loginLogs
-        });
+          loginLogs: state.loginLogs,
+          clients: state.clients,
+          visitLogs: state.visitLogs
+        }));
       }
 
       cloudConnected = true;
       state.firebaseConfig = cfg;
       saveLocalState();
+      showCloudErrorBanner('', '');
       updateSyncChip();
+      if (currentUser) renderApp();
 
       if (cloudUnsub) cloudUnsub();
       cloudUnsub = docRef.onSnapshot((s) => {
         if (!s.exists) return;
-        const d = s.data();
+        const d = s.data() || {};
         if ((d.updatedAt || 0) > (state.updatedAt || 0)) {
           state.tasks = (d.tasks || []).map(normalizeTask);
           state.passwords = { ...DEFAULT_PASSWORDS, ...(d.passwords || {}) };
@@ -1627,14 +1699,31 @@ function initFirebaseBackground(cfg, mergeUploadLocal) {
           saveLocalState();
           if (currentUser) renderApp();
         }
+      }, (err) => {
+        console.error('Snapshot listener error:', err);
+        showCloudErrorBanner(err && err.code ? err.code : 'sync-error', err && err.message);
       });
       resolve(true);
     } catch (e) {
+      console.error('Firebase init failed:', e);
       cloudConnected = false;
+      showCloudErrorBanner(e && e.code ? e.code : 'connect-error', e && e.message);
       updateSyncChip();
       resolve(false);
     }
   });
+}
+
+async function forceSyncNow() {
+  if (!state.firebaseConfig) { toast('尚未設定雲端資料庫'); return; }
+  toast('⏳ 正在重新同步雲端資料...');
+  const ok = await initFirebaseBackground(state.firebaseConfig, true);
+  if (ok) {
+    toast('✅ 雲端同步成功！資料已安全保存');
+    if (currentUser) renderApp();
+  } else {
+    toast('⚠️ 雲端連線失敗，請檢查網路或 Firebase 權限規則');
+  }
 }
 
 function updateSyncChip() {
@@ -1642,10 +1731,10 @@ function updateSyncChip() {
   const ls = document.getElementById('loginStatus');
   if (cloudConnected) {
     if (chip) { chip.className = 'sync-chip sync-cloud'; chip.textContent = '🟢 雲端資料庫即時同步中'; }
-    if (ls) ls.textContent = '🟢 已連線至雲端資料庫';
+    if (ls) ls.textContent = '🟢 已連線至雲端資料庫（最新資料已載入）';
   } else {
     if (chip) { chip.className = 'sync-chip sync-local'; chip.textContent = '🟠 本機模式（點此檢查雲端）'; }
-    if (ls) ls.textContent = '🔒 安全驗證就緒';
+    if (ls) ls.textContent = lastCloudError ? `⚠️ 雲端異常 (${lastCloudError})・本機模式` : '🔒 安全驗證就緒';
   }
 }
 
@@ -1668,7 +1757,7 @@ async function connectFirebaseAndSync() {
 
 function downloadBundledHtml(includeCloud) {
   const snapshotObj = {
-    version: '2.1',
+    version: '2.4',
     updatedAt: Date.now(),
     firebaseConfig: includeCloud ? state.firebaseConfig : state.firebaseConfig,
     passwords: state.passwords,
@@ -1705,6 +1794,7 @@ function downloadBundledHtml(includeCloud) {
 async function handleLogin() {
   const now = Date.now();
   const errEl = document.getElementById('loginErr');
+  const btn = document.getElementById('loginBtn');
   if (now < lockUntil) {
     const sec = Math.ceil((lockUntil - now) / 1000);
     errEl.textContent = `輸入錯誤過多，請於 ${sec} 秒後再試`;
@@ -1718,6 +1808,16 @@ async function handleLogin() {
     errEl.style.display = 'block';
     return;
   }
+
+  // 等待雲端初始讀取完成（最多等 3.5 秒），確保拿到最新資料與密碼，絕不會用空資料蓋掉雲端
+  if (cloudInitPromise && !cloudConnected) {
+    btn.disabled = true;
+    btn.textContent = '⏳ 正在載入雲端最新資料...';
+    await Promise.race([cloudInitPromise, new Promise(r => setTimeout(r, 3500))]);
+    btn.disabled = false;
+    btn.textContent = '🔒 安全驗證登入';
+  }
+
   const hashed = sha256(pass);
   if (hashed === state.passwords[user]) {
     failedAttempts = 0;
@@ -1729,26 +1829,26 @@ async function handleLogin() {
     filterBall = 'ALL';
     filterSearch = '';
 
-    // 寫入登入紀錄與對應統計（同步雲端，讓 Mars 隨時掌握誰有登入與使用裝置）
-    const nowStr = fmtDateTime(now);
+    const nowStr = fmtDateTime(Date.now());
     const dev = detectDevice();
     if (!state.loginStats) state.loginStats = {};
     const prev = state.loginStats[user] || { count: 0 };
     state.loginStats[user] = {
       lastTime: nowStr,
-      lastTs: now,
+      lastTs: Date.now(),
       count: (Number(prev.count) || 0) + 1,
       device: dev
     };
     if (!Array.isArray(state.loginLogs)) state.loginLogs = [];
-    state.loginLogs.unshift({ user, time: nowStr, ts: now, device: dev });
+    state.loginLogs.unshift({ user, time: nowStr, ts: Date.now(), device: dev });
     if (state.loginLogs.length > 60) state.loginLogs = state.loginLogs.slice(0, 60);
 
     document.getElementById('loginScreen').style.display = 'none';
     document.getElementById('appShell').style.display = 'block';
     resetIdleTimer();
     renderApp();
-    persistState(); // 背景靜默同步登入紀錄至雲端
+    // 僅更新登入軌跡，絕對不觸動 tasks / clients / visitLogs
+    persistLoginOnly();
   } else {
     failedAttempts++;
     if (failedAttempts >= 5) {
