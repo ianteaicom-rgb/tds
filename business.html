@@ -518,6 +518,28 @@
   .b-grade-c { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
   .b-region { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
 
+
+  /* 管理員專屬：各業務登記狀況檢討看板 */
+  .audit-board-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 10px; margin-bottom: 14px;
+  }
+  .audit-rep-card {
+    background: #fff; border: 1.5px solid var(--border); border-radius: 12px;
+    padding: 12px 14px; box-shadow: var(--shadow); cursor: pointer;
+    transition: transform .12s, border-color .15s;
+  }
+  .audit-rep-card:hover { transform: translateY(-2px); border-color: #60a5fa; }
+  .audit-rep-card.active-filter { border-color: #2563eb; background: #eff6ff; box-shadow: 0 0 0 2px rgba(37,99,235,0.18); }
+  .audit-rep-card.zero-warn { border-left: 5px solid #dc2626; }
+  .audit-rep-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; font-weight: 800; font-size: 14.5px; }
+  .audit-rep-nums { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; text-align: center; margin-bottom: 7px; }
+  .audit-num-box { background: #f8fafc; border-radius: 8px; padding: 6px 4px; }
+  .audit-num-box b { display: block; font-size: 15px; }
+  .audit-num-box span { font-size: 10.5px; color: var(--muted); }
+  .audit-rep-foot { font-size: 11.5px; color: #475569; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
+  .row-act-group { display: flex; gap: 4px; flex-wrap: nowrap; align-items: center; }
+
 </style>
 </head>
 <body>
@@ -525,7 +547,7 @@
 <!-- 內嵌快照資料區：已焊入專屬雲端連線鑰匙 -->
 <script id="embedded-snapshot" type="application/json">
 {
-  "version": "2.4",
+  "version": "2.5",
   "updatedAt": 0,
   "firebaseConfig": {
     "apiKey": "AIzaSyBpO_mIskiWSp_iueCV44GEB1bK0QZD-cA",
@@ -976,9 +998,10 @@
 <div id="visitLogModal" class="modal-backdrop">
   <div class="modal" style="max-width:540px;">
     <div class="modal-head">
-      <h3>⚡ 快速登記拜訪 / 電話聯繫查核</h3>
+      <h3 id="visitLogModalTitle">⚡ 快速登記拜訪 / 電話聯繫查核</h3>
       <button class="close-x" onclick="closeModal('visitLogModal')">✕</button>
     </div>
+    <input type="hidden" id="v_editId" />
     <div class="form-grid">
       <div class="field form-full">
         <label>快速選擇客戶（打字即時搜尋 ＋ 地區／ABC 分級篩選，最近聯繫自動置頂）*</label>
@@ -1034,7 +1057,56 @@
     </div>
     <div class="modal-foot">
       <button class="btn btn-outline" onclick="closeModal('visitLogModal')">取消</button>
-      <button class="btn btn-blue" onclick="saveVisitLog()">✅ 儲存並累計次數 (+1)</button>
+      <button id="v_saveBtn" class="btn btn-blue" onclick="saveVisitLog()">✅ 儲存並累計次數 (+1)</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- 快速補充回電 / 後續更新 Modal（疊加不覆蓋原本摘要） -->
+<div id="visitAppendModal" class="modal-backdrop">
+  <div class="modal" style="max-width:540px;">
+    <div class="modal-head">
+      <h3 id="va_title">📝 補充回電 / 更新查核摘要</h3>
+      <button class="close-x" onclick="closeModal('visitAppendModal')">✕</button>
+    </div>
+    <input type="hidden" id="va_id" />
+    <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:12px;">
+      <div style="font-size:11.5px;font-weight:700;color:#64748b;margin-bottom:4px;">原本查核摘要紀錄：</div>
+      <div id="va_oldSummary" style="font-size:12.5px;color:#334155;white-space:pre-line;max-height:110px;overflow-y:auto;"></div>
+    </div>
+    <div class="form-grid">
+      <div class="field">
+        <label>本次補充方式</label>
+        <select id="va_method">
+          <option value="對方回電">📞 對方回電</option>
+          <option value="再次致電">📞 再次致電</option>
+          <option value="LINE回覆">💬 LINE／微信回覆</option>
+          <option value="現場補充">🚗 現場補充</option>
+          <option value="內部更新">📝 內部補充更新</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>更新查核狀態</label>
+        <select id="va_status">
+          <option value="🟢 有效推進">🟢 有效推進</option>
+          <option value="🎁 公關維護">🎁 公關維護（送禮／寒暄）</option>
+          <option value="🟡 待確認">🟡 待確認（等回覆）</option>
+          <option value="🔴 無效拜訪">🔴 無效拜訪（無具體進展）</option>
+        </select>
+      </div>
+      <div class="field form-full">
+        <label>重新計算下次追蹤日 <span id="va_postponeTag" style="color:#2563eb;"></span></label>
+        <input id="va_nextDate" type="date" />
+      </div>
+      <div class="field form-full">
+        <label>本次補充內容（會自動加上時間戳記並疊加在最上方）*</label>
+        <textarea id="va_text" placeholder="例：15:30 對方來電確認 12/29 可提供樣品並要求先報 FOB 價..."></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeModal('visitAppendModal')">取消</button>
+      <button class="btn btn-blue" onclick="submitVisitAppend()">✅ 疊加更新紀錄</button>
     </div>
   </div>
 </div>
@@ -1757,7 +1829,7 @@ async function connectFirebaseAndSync() {
 
 function downloadBundledHtml(includeCloud) {
   const snapshotObj = {
-    version: '2.4',
+    version: '2.5',
     updatedAt: Date.now(),
     firebaseConfig: includeCloud ? state.firebaseConfig : state.firebaseConfig,
     passwords: state.passwords,
@@ -2026,8 +2098,9 @@ function renderOverviewView() {
               <span>🕒 登入：${ls ? esc(ls.lastTime.slice(5)) : '尚未登入'}</span>
               <span>${ls ? `${esc(ls.device)} (${ls.count}次)` : '0次'}</span>
             </div>
-            <div class="team-mini">
-              <div class="mini-box"><b>${uAct}</b><span>進行中</span></div>
+            <div class="team-mini" style="grid-template-columns:repeat(4,1fr);">
+              <div class="mini-box"><b>${uAct}</b><span>任務中</span></div>
+              <div class="mini-box"><b style="color:#2563eb;">${(state.visitLogs || []).filter(v => v.owner === u).length}</b><span>拜訪記</span></div>
               <div class="mini-box"><b style="color:#059669;">${uValid}%</b><span>有效率</span></div>
               <div class="mini-box"><b style="color:${uOv ? '#dc2626' : '#0f172a'};">${uOv}</b><span>逾期數</span></div>
             </div>
@@ -2950,6 +3023,8 @@ function renderVisitsHubView() {
       <div class="kpi-card" style="--accent:#7c3aed;"><div class="kpi-label">💼 業務拜訪／談判</div><div class="kpi-val">${bizCnt} 次</div><div class="kpi-sub">實質業務推進</div></div>
     </div>
 
+    ${isMars ? renderMarsAuditRepBoard() : ''}
+
     <div class="subtab-bar">
       <div class="subtab-group">
         <button class="subtab-btn ${visitSubTab==='clients'?'active':''}" onclick="visitSubTab='clients';renderVisitsHubView()">📇 客戶主檔（累計次數）</button>
@@ -3094,10 +3169,16 @@ function renderVisitsHubView() {
               </td>
               <td style="white-space:nowrap;">${esc(v.method)}</td>
               <td style="white-space:nowrap;"><span class="badge ${v.purpose.includes('送禮')?'b-ball-them':'b-cat'}">${esc(v.purpose)}</span></td>
-              <td style="min-width:180px;">${esc(v.summary || '—')}</td>
+              <td style="min-width:220px;white-space:pre-line;line-height:1.55;">${esc(v.summary || '—')}${v.updatedAt && v.updatedAt !== v.createdAt ? `<div style="font-size:11px;color:#94a3b8;margin-top:4px;">最後更新：${fmtDateTime(v.updatedAt)} (${esc(v.updatedBy || v.createdBy || '')})</div>` : ''}</td>
               <td style="white-space:nowrap;">${esc(v.nextDate || '—')}${v.postponed ? '<br><span class="badge b-mon">順延週一</span>' : ''}</td>
               <td style="white-space:nowrap;"><span class="badge ${v.auditStatus.includes('無效')?'b-warn':(v.auditStatus.includes('有效')?'b-ball-done':'b-ball-them')}">${esc(v.auditStatus)}</span></td>
-              <td><button class="btn btn-outline btn-sm" style="color:#dc2626;" onclick="deleteVisitLog('${esc(v.id)}')">🗑️</button></td>
+              <td>
+                <div class="row-act-group">
+                  <button class="btn btn-blue btn-sm" onclick="openVisitAppendModal('${esc(v.id)}')" title="對方回電或後續進展補充">📝 補充</button>
+                  <button class="btn btn-outline btn-sm" onclick="openVisitLogModal(null, '${esc(v.id)}')" title="修改錯字或日期">✏️ 編輯</button>
+                  <button class="btn btn-outline btn-sm" style="color:#dc2626;" onclick="deleteVisitLog('${esc(v.id)}')" title="刪除">🗑️</button>
+                </div>
+              </td>
             </tr>
           `).join('')}
         </tbody>
@@ -3274,28 +3355,109 @@ function renderVisitClientPicker() {
   }).join('');
 }
 
-function openVisitLogModal(preClientId) {
+function renderMarsAuditRepBoard() {
+  const allLogs = state.visitLogs || [];
+  const allClients = state.clients || [];
+  const today = todayStr();
+  const d7 = new Date(); d7.setDate(d7.getDate() - 6);
+  const weekStart = fmtDate(d7);
+  const d3 = new Date(); d3.setDate(d3.getDate() - 3);
+  const threeDaysAgo = fmtDate(d3);
+
+  const cards = SALES_ACCOUNTS.map(u => {
+    const uLogs = allLogs.filter(v => v.owner === u);
+    const uClients = allClients.filter(c => c.owner === u);
+    const weekCnt = uLogs.filter(v => (v.date || '') >= weekStart).length;
+    const inPerson = uLogs.filter(v => v.method === '🚗 親自拜訪').length;
+    const phoneCnt = uLogs.length - inPerson;
+    const invalidCnt = uLogs.filter(v => (v.auditStatus || '').includes('無效')).length;
+    const lastLog = uLogs.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0))[0];
+    const lastDate = lastLog ? lastLog.date : '';
+    const isZero = uLogs.length === 0;
+    const isStale = !isZero && lastDate < threeDaysAgo;
+    const statusBadge = isZero
+      ? '<span class="badge b-warn">🔴 尚未登記</span>'
+      : (isStale ? '<span class="badge b-ball-them">🟠 逾3天未登記</span>' : '<span class="badge b-ball-done">🟢 持續更新中</span>');
+    const activeCls = visitFilterOwner === u ? 'active-filter' : '';
+
+    return `
+      <div class="audit-rep-card ${isZero ? 'zero-warn' : ''} ${activeCls}" onclick="filterMarsByRep('${u}')">
+        <div class="audit-rep-head">
+          <span>${u === 'Mars' ? '👤 Mars' : (u === 'TIT' ? '🏢 TIT' : '💼 ' + u)}</span>
+          ${statusBadge}
+        </div>
+        <div class="audit-rep-nums">
+          <div class="audit-num-box"><b style="color:${weekCnt ? '#2563eb' : '#dc2626'};">${weekCnt}</b><span>近7天登記</span></div>
+          <div class="audit-num-box"><b>${uLogs.length}</b><span>累計總次</span></div>
+          <div class="audit-num-box"><b style="color:${invalidCnt ? '#dc2626' : '#059669'};">${invalidCnt}</b><span>無效警示</span></div>
+        </div>
+        <div class="audit-rep-foot">
+          <span>客戶 ${uClients.length} 家｜親訪 ${inPerson} / 電聯 ${phoneCnt}</span>
+          <span>最後：${lastDate ? esc(lastDate.slice(5)) : '無'}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <div class="panel-card" style="padding:14px;margin-bottom:14px;">
+      <div class="panel-title" style="margin-bottom:10px;">
+        <span>👥 管理員檢討看板：各業務登記狀況（點選姓名直接篩選明細）</span>
+        ${visitFilterOwner !== 'ALL' ? `<button class="btn btn-outline btn-sm" onclick="visitFilterOwner='ALL';renderVisitsHubView()">顯示全部業務</button>` : '<span style="font-size:12px;color:#64748b;">一眼看出誰沒在登記、方便會議檢討</span>'}
+      </div>
+      <div class="audit-board-grid" style="margin-bottom:0;">${cards}</div>
+    </div>
+  `;
+}
+
+function filterMarsByRep(u) {
+  visitFilterOwner = (visitFilterOwner === u) ? 'ALL' : u;
+  visitSubTab = 'logs';
+  renderVisitsHubView();
+}
+
+function openVisitLogModal(preClientId, editVid) {
   const list = getVisibleClients();
-  if (!list.length) { alert('請先新增至少一家客戶主檔'); openClientModal(); return; }
+  const editObj = editVid ? (state.visitLogs || []).find(v => v.id === editVid) : null;
+  if (!editObj && !list.length) { alert('請先新增至少一家客戶主檔'); openClientModal(); return; }
+
   pickerQuickFilter = 'ALL';
   document.getElementById('v_clientSearch').value = '';
-  document.getElementById('v_clientId').value = preClientId || list[0].id;
-  renderVisitClientPicker();
+  document.getElementById('v_editId').value = editObj ? editObj.id : '';
+  document.getElementById('visitLogModalTitle').textContent = editObj ? `✏️ 修改查核紀錄（${editObj.company}）` : '⚡ 快速登記拜訪 / 電話聯繫查核';
+  document.getElementById('v_saveBtn').textContent = editObj ? '💾 儲存修改' : '✅ 儲存並累計次數 (+1)';
 
-  document.getElementById('v_date').value = todayStr();
-  autoCalcVisitNext();
-  document.getElementById('v_method').value = '🚗 親自拜訪';
-  document.getElementById('v_purpose').value = '💼 業務拜訪';
-  document.getElementById('v_auditStatus').value = '🟢 有效推進';
-  document.getElementById('v_summary').value = '';
+  if (editObj) {
+    document.getElementById('v_clientId').value = editObj.clientId;
+    renderVisitClientPicker();
+    document.getElementById('v_date').value = editObj.date || todayStr();
+    document.getElementById('v_nextDate').value = editObj.nextDate || todayStr();
+    document.getElementById('v_postponeTag').textContent = editObj.postponed ? '（📅 遇休順延週一）' : '';
+    document.getElementById('v_method').value = editObj.method || '🚗 親自拜訪';
+    document.getElementById('v_purpose').value = editObj.purpose || '💼 業務拜訪';
+    document.getElementById('v_auditStatus').value = editObj.auditStatus || '🟢 有效推進';
+    document.getElementById('v_summary').value = editObj.summary || '';
+  } else {
+    document.getElementById('v_clientId').value = preClientId || list[0].id;
+    renderVisitClientPicker();
+    document.getElementById('v_date').value = todayStr();
+    autoCalcVisitNext();
+    document.getElementById('v_method').value = '🚗 親自拜訪';
+    document.getElementById('v_purpose').value = '💼 業務拜訪';
+    document.getElementById('v_auditStatus').value = '🟢 有效推進';
+    document.getElementById('v_summary').value = '';
+  }
   document.getElementById('visitLogModal').classList.add('open');
-  if (!preClientId) setTimeout(() => document.getElementById('v_clientSearch').focus(), 120);
+  if (!preClientId && !editObj) setTimeout(() => document.getElementById('v_clientSearch').focus(), 120);
 }
 
 async function saveVisitLog() {
+  const editId = document.getElementById('v_editId').value;
   const cid = document.getElementById('v_clientId').value;
   const c = (state.clients || []).find(x => x.id === cid);
-  if (!c) { alert('請先從清單中點選一家客戶'); return; }
+  const existing = editId ? (state.visitLogs || []).find(v => v.id === editId) : null;
+  if (!c && !existing) { alert('請先從清單中點選一家客戶'); return; }
+
   const vDate = document.getElementById('v_date').value || todayStr();
   const nextD = document.getElementById('v_nextDate').value;
   const calc = calcPlus2Workday(vDate);
@@ -3307,13 +3469,13 @@ async function saveVisitLog() {
   }
 
   const logObj = {
-    id: 'V-' + Date.now().toString(36).toUpperCase(),
-    clientId: c.id,
-    company: c.company,
-    contact: c.contact || '',
-    region: c.region || '',
-    grade: c.grade || '',
-    owner: c.owner,
+    id: existing ? existing.id : ('V-' + Date.now().toString(36).toUpperCase()),
+    clientId: c ? c.id : existing.clientId,
+    company: c ? c.company : existing.company,
+    contact: c ? (c.contact || '') : existing.contact,
+    region: c ? (c.region || '') : (existing.region || ''),
+    grade: c ? (c.grade || '') : (existing.grade || ''),
+    owner: c ? c.owner : existing.owner,
     date: vDate,
     method: document.getElementById('v_method').value,
     purpose,
@@ -3321,13 +3483,65 @@ async function saveVisitLog() {
     nextDate: nextD || calc.date,
     postponed: (nextD === calc.date) ? calc.postponed : false,
     auditStatus,
-    createdBy: currentUser,
-    createdAt: Date.now()
+    createdBy: existing ? existing.createdBy : currentUser,
+    createdAt: existing ? existing.createdAt : Date.now(),
+    updatedBy: currentUser,
+    updatedAt: Date.now()
   };
+
   if (!Array.isArray(state.visitLogs)) state.visitLogs = [];
-  state.visitLogs.unshift(logObj);
-  closeModal('visitLogModal');
-  await persistState(`✅ 已登記【${c.company}】${logObj.method}（次數 +1）`);
+  if (existing) {
+    const idx = state.visitLogs.findIndex(v => v.id === editId);
+    state.visitLogs[idx] = logObj;
+    closeModal('visitLogModal');
+    await persistState(`✅ 已更新【${logObj.company}】查核紀錄`);
+  } else {
+    state.visitLogs.unshift(logObj);
+    closeModal('visitLogModal');
+    await persistState(`✅ 已登記【${logObj.company}】${logObj.method}（次數 +1）`);
+  }
+  renderApp();
+}
+
+function openVisitAppendModal(vid) {
+  const v = (state.visitLogs || []).find(x => x.id === vid);
+  if (!v) return;
+  document.getElementById('va_id').value = v.id;
+  document.getElementById('va_title').textContent = `📝 補充回電 / 更新進度（${v.company}）`;
+  document.getElementById('va_oldSummary').textContent = v.summary || '（原紀錄無摘要）';
+  document.getElementById('va_method').value = '對方回電';
+  document.getElementById('va_status').value = v.auditStatus || '🟢 有效推進';
+  const calc = calcPlus2Workday(todayStr());
+  document.getElementById('va_nextDate').value = calc.date;
+  document.getElementById('va_postponeTag').textContent = calc.postponed ? '（📅 遇休順延週一）' : '';
+  document.getElementById('va_text').value = '';
+  document.getElementById('visitAppendModal').classList.add('open');
+  setTimeout(() => document.getElementById('va_text').focus(), 120);
+}
+
+async function submitVisitAppend() {
+  const vid = document.getElementById('va_id').value;
+  const v = (state.visitLogs || []).find(x => x.id === vid);
+  if (!v) return;
+  const txt = document.getElementById('va_text').value.trim();
+  if (!txt) { alert('請輸入本次補充或對方來電內容'); return; }
+
+  const now = new Date();
+  const stamp = `${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  const tag = document.getElementById('va_method').value;
+  const newLine = `[${stamp} ${tag}] ${txt}`;
+  v.summary = newLine + (v.summary ? '
+' + v.summary : '');
+  v.auditStatus = document.getElementById('va_status').value;
+  const nextD = document.getElementById('va_nextDate').value;
+  const calc = calcPlus2Workday(todayStr());
+  v.nextDate = nextD || calc.date;
+  v.postponed = (v.nextDate === calc.date) ? calc.postponed : false;
+  v.updatedBy = currentUser;
+  v.updatedAt = Date.now();
+
+  closeModal('visitAppendModal');
+  await persistState(`✅ 已疊加更新【${v.company}】回電紀錄`);
   renderApp();
 }
 
