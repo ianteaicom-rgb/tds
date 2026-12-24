@@ -475,6 +475,49 @@
   .c-stat.amber { background: #fef3c7; color: #92400e; }
   .c-stat.purple { background: #f3e8ff; color: #6b21a8; }
 
+
+  /* 快速搜尋客戶選擇器（打字即時過濾 + 地區/ABC分級快選） */
+  .picker-wrap {
+    background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 12px; padding: 10px;
+  }
+  .picker-selected {
+    background: #eff6ff; border: 1px solid #93c5fd; color: #1e3a8a;
+    border-radius: 9px; padding: 8px 10px; font-size: 13px; font-weight: 800;
+    margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+  }
+  .picker-pills {
+    display: flex; gap: 5px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 6px; scrollbar-width: none;
+  }
+  .picker-pills::-webkit-scrollbar { display: none; }
+  .p-chip {
+    flex-shrink: 0; height: 28px; padding: 0 10px; border-radius: 999px;
+    border: 1px solid #cbd5e1; background: #fff; color: #334155;
+    font-size: 11.5px; font-weight: 700; cursor: pointer;
+  }
+  .p-chip.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .picker-search {
+    width: 100%; height: 38px; padding: 0 12px; border-radius: 9px;
+    border: 1px solid #cbd5e1; background: #fff; font-size: 14px; margin-bottom: 8px; outline: none;
+  }
+  .picker-search:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.14); }
+  .picker-list {
+    max-height: 185px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px;
+    padding-right: 2px;
+  }
+  .picker-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 8px 10px; border-radius: 9px; border: 1px solid #e2e8f0; background: #fff;
+    cursor: pointer; text-align: left; width: 100%; transition: border-color .12s, background .12s;
+  }
+  .picker-item:hover { border-color: #93c5fd; background: #f8fafc; }
+  .picker-item.selected { border-color: #2563eb; background: #eff6ff; box-shadow: 0 0 0 1px #2563eb; }
+  .picker-item-main { font-size: 13.5px; font-weight: 800; color: #0f172a; }
+  .picker-item-sub { font-size: 11.5px; color: #64748b; display: flex; gap: 5px; flex-wrap: wrap; align-items: center; margin-top: 2px; }
+  .b-grade-a { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+  .b-grade-b { background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; }
+  .b-grade-c { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+  .b-region { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+
 </style>
 </head>
 <body>
@@ -482,7 +525,7 @@
 <!-- 內嵌快照資料區：已焊入專屬雲端連線鑰匙 -->
 <script id="embedded-snapshot" type="application/json">
 {
-  "version": "2.2",
+  "version": "2.3",
   "updatedAt": 0,
   "firebaseConfig": {
     "apiKey": "AIzaSyBpO_mIskiWSp_iueCV44GEB1bK0QZD-cA",
@@ -886,6 +929,25 @@
         <input id="c_contact" placeholder="例：陳冠傑、許小姐、蕭總經理" />
       </div>
       <div class="field">
+        <label>地區分類</label>
+        <select id="c_region">
+          <option value="">— 未分類 —</option>
+          <option value="北區">北區</option>
+          <option value="中區">中區</option>
+          <option value="南區">南區</option>
+          <option value="外銷／貿易">外銷／貿易</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>客戶分級 (ABC)</label>
+        <select id="c_grade">
+          <option value="">— 未分級 —</option>
+          <option value="⭐ A級主力">⭐ A級主力</option>
+          <option value="🔵 B級報價中">🔵 B級報價中</option>
+          <option value="⚪ C級開發/公關">⚪ C級開發/公關</option>
+        </select>
+      </div>
+      <div class="field">
         <label>排定行程日期（選填）</label>
         <input id="c_schedDate" type="date" />
       </div>
@@ -918,8 +980,14 @@
     </div>
     <div class="form-grid">
       <div class="field form-full">
-        <label>選擇客戶（自動帶入窗口，免重打基本資料）*</label>
-        <select id="v_clientId"></select>
+        <label>快速選擇客戶（打字即時搜尋 ＋ 地區／ABC 分級篩選，最近聯繫自動置頂）*</label>
+        <input type="hidden" id="v_clientId" />
+        <div class="picker-wrap">
+          <div id="v_selectedBanner" class="picker-selected">尚未選擇客戶</div>
+          <div id="v_pickerPills" class="picker-pills"></div>
+          <input id="v_clientSearch" class="picker-search" placeholder="🔍 輸入公司或窗口任 1～2 字即時搜尋（例：正新、陳）..." oninput="renderVisitClientPicker()" />
+          <div id="v_pickerList" class="picker-list"></div>
+        </div>
       </div>
       <div class="field">
         <label>聯繫 / 拜訪日期</label>
@@ -1096,9 +1164,12 @@ const GARVEY_39_SEED = [
 ];
 let visitSubTab = 'clients'; // 'clients' | 'logs'
 let visitFilterOwner = 'ALL';
+let visitFilterRegion = 'ALL';
+let visitFilterGrade = 'ALL';
 let visitFilterMethod = 'ALL';
 let visitFilterPurpose = 'ALL';
 let visitSearch = '';
+let pickerQuickFilter = 'ALL'; // ALL | ⭐ A級主力 | 🔵 B級報價中 | ⚪ C級開發/公關 | 北區 | 中區 | 南區 | 外銷／貿易
 
 let state = {
   updatedAt: 0,
@@ -2733,6 +2804,29 @@ function getVisibleVisitLogs() {
   return all.filter(v => v.owner === currentUser);
 }
 
+function gradeBadgeHtml(g) {
+  if (!g) return '';
+  const cls = g.includes('A級') ? 'b-grade-a' : (g.includes('B級') ? 'b-grade-b' : 'b-grade-c');
+  return `<span class="badge ${cls}">${esc(g)}</span>`;
+}
+function regionBadgeHtml(r) {
+  if (!r) return '';
+  return `<span class="badge b-region">📍 ${esc(r)}</span>`;
+}
+
+function getClientLastContactMap() {
+  const map = new Map();
+  (state.visitLogs || []).forEach(v => {
+    const prev = map.get(v.clientId);
+    const ts = Number(v.createdAt) || 0;
+    const dStr = v.date || '';
+    if (!prev || dStr > prev.date || (dStr === prev.date && ts > prev.ts)) {
+      map.set(v.clientId, { date: dStr, ts, purpose: v.purpose, method: v.method });
+    }
+  });
+  return map;
+}
+
 function renderVisitsHubView() {
   const isMars = currentUser === 'Mars';
   const clients = getVisibleClients();
@@ -2743,10 +2837,14 @@ function renderVisitsHubView() {
   const phoneLineCnt = logs.filter(v => v.method !== '🚗 親自拜訪').length;
   const giftCnt = logs.filter(v => v.purpose === '🎁 年節／公關送禮').length;
   const bizCnt = logs.filter(v => v.purpose !== '🎁 年節／公關送禮').length;
+  const aGradeCnt = clients.filter(c => (c.grade || '').includes('A級')).length;
+
+  const regionPills = ['ALL', '北區', '中區', '南區', '外銷／貿易', 'UNSET'];
+  const gradePills = ['ALL', '⭐ A級主力', '🔵 B級報價中', '⚪ C級開發/公關', 'UNSET'];
 
   let html = `
     <div class="kpi-grid">
-      <div class="kpi-card" style="--accent:#2563eb;"><div class="kpi-label">📇 客戶主檔家數</div><div class="kpi-val">${clients.length} 家</div><div class="kpi-sub">建檔一次，後續免重打</div></div>
+      <div class="kpi-card" style="--accent:#2563eb;"><div class="kpi-label">📇 客戶主檔家數</div><div class="kpi-val">${clients.length} 家</div><div class="kpi-sub">⭐ A級主力 ${aGradeCnt} 家</div></div>
       <div class="kpi-card" style="--accent:#059669;"><div class="kpi-label">📊 累計總接觸次數</div><div class="kpi-val">${totalVisits} 次</div><div class="kpi-sub">親訪 ${inPersonCnt} ｜ 電話/LINE ${phoneLineCnt}</div></div>
       <div class="kpi-card" style="--accent:#d97706;"><div class="kpi-label">🎁 送禮／公關次數</div><div class="kpi-val">${giftCnt} 次</div><div class="kpi-sub">公關維繫紀錄</div></div>
       <div class="kpi-card" style="--accent:#7c3aed;"><div class="kpi-label">💼 業務拜訪／談判</div><div class="kpi-val">${bizCnt} 次</div><div class="kpi-sub">實質業務推進</div></div>
@@ -2765,8 +2863,16 @@ function renderVisitsHubView() {
     </div>
 
     <div class="filter-panel">
+      ${visitSubTab === 'clients' ? `
+        <div class="cat-pills">
+          ${regionPills.map(r => `<button class="pill ${visitFilterRegion===r?'active':''}" onclick="visitFilterRegion='${r}';renderVisitsHubView()">${r==='ALL'?'全部地區':(r==='UNSET'?'未分區':'📍 '+r)}</button>`).join('')}
+        </div>
+        <div class="cat-pills" style="padding-bottom:8px;">
+          ${gradePills.map(g => `<button class="pill ${visitFilterGrade===g?'active':''}" onclick="visitFilterGrade='${g}';renderVisitsHubView()">${g==='ALL'?'全部等級':(g==='UNSET'?'未分級':g)}</button>`).join('')}
+        </div>
+      ` : ''}
       <div class="search-row">
-        <input class="search-input" placeholder="🔍 搜尋公司名稱、窗口、用料或摘要..." value="${esc(visitSearch)}" oninput="visitSearch=this.value;renderVisitsHubView()" />
+        <input class="search-input" placeholder="🔍 打字即時搜尋公司名稱、窗口、地區、用料或摘要..." value="${esc(visitSearch)}" oninput="visitSearch=this.value;renderVisitsHubView()" />
         ${isMars ? `
           <select class="filter-select" onchange="visitFilterOwner=this.value;renderVisitsHubView()">
             <option value="ALL" ${visitFilterOwner==='ALL'?'selected':''}>全部業務</option>
@@ -2801,12 +2907,16 @@ function renderVisitsHubView() {
   if (visitSubTab === 'clients') {
     const q = visitSearch.trim().toLowerCase();
     const list = clients.filter(c => {
+      if (visitFilterRegion === 'UNSET' && c.region) return false;
+      if (visitFilterRegion !== 'ALL' && visitFilterRegion !== 'UNSET' && c.region !== visitFilterRegion) return false;
+      if (visitFilterGrade === 'UNSET' && c.grade) return false;
+      if (visitFilterGrade !== 'ALL' && visitFilterGrade !== 'UNSET' && c.grade !== visitFilterGrade) return false;
       if (!q) return true;
-      return `${c.company} ${c.contact} ${c.materialNote} ${c.memo} ${c.scheduleDate}`.toLowerCase().includes(q);
+      return `${c.company} ${c.contact} ${c.region || ''} ${c.grade || ''} ${c.materialNote} ${c.memo} ${c.scheduleDate}`.toLowerCase().includes(q);
     });
 
     if (!list.length) {
-      html += `<div class="empty-box">目前尚無符合條件的客戶主檔。</div>`;
+      html += `<div class="empty-box">目前尚無符合篩選條件的客戶主檔。</div>`;
     } else {
       html += `<div class="task-list">` + list.map(c => {
         const cLogs = (state.visitLogs || []).filter(v => v.clientId === c.id);
@@ -2822,11 +2932,13 @@ function renderVisitsHubView() {
                 <span class="badge b-owner">${esc(c.owner)}</span>
                 <span>${esc(c.company)}</span>
                 ${c.contact ? `<span style="font-size:13px;font-weight:600;color:#475569;">(${esc(c.contact)})</span>` : ''}
+                ${gradeBadgeHtml(c.grade)}
+                ${regionBadgeHtml(c.region)}
                 ${c.scheduleDate ? `<span class="badge b-mon">📅 排程 ${esc(c.scheduleDate.slice(5))} ${esc(c.scheduleTime || '')}</span>` : ''}
               </div>
               <div class="client-sub">
                 ${c.materialNote ? `<b>主力用料/需求：</b>${esc(c.materialNote)} ｜ ` : ''}
-                ${c.memo ? `<b>備註：</b>${esc(c.memo)}` : (!c.materialNote ? '<span style="color:#94a3b8;">（點擊編輯可補齊主力用料與備註，填一次後面免重打）</span>' : '')}
+                ${c.memo ? `<b>備註：</b>${esc(c.memo)}` : (!c.materialNote ? '<span style="color:#94a3b8;">（點擊編輯可補齊地區、ABC分級、用料與備註）</span>' : '')}
               </div>
               <div class="client-stats">
                 <span class="c-stat blue">累計 ${cTotal} 次</span>
@@ -2850,7 +2962,7 @@ function renderVisitsHubView() {
     const list = logs.filter(v => {
       if (visitFilterMethod !== 'ALL' && v.method !== visitFilterMethod) return false;
       if (visitFilterPurpose !== 'ALL' && v.purpose !== visitFilterPurpose) return false;
-      if (q && !`${v.company} ${v.contact} ${v.summary} ${v.method} ${v.purpose}`.toLowerCase().includes(q)) return false;
+      if (q && !`${v.company} ${v.contact} ${v.region || ''} ${v.grade || ''} ${v.summary} ${v.method} ${v.purpose}`.toLowerCase().includes(q)) return false;
       return true;
     }).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
 
@@ -2862,7 +2974,7 @@ function renderVisitsHubView() {
           <tr>
             <th>日期</th>
             <th>業務</th>
-            <th>公司 / 窗口</th>
+            <th>公司 / 窗口 / 分類</th>
             <th>接觸方式</th>
             <th>拜訪目的</th>
             <th>查核摘要</th>
@@ -2876,7 +2988,10 @@ function renderVisitsHubView() {
             <tr>
               <td style="white-space:nowrap;"><b>${esc(v.date)}</b></td>
               <td><span class="badge b-owner">${esc(v.owner)}</span></td>
-              <td><b>${esc(v.company)}</b><br><span style="font-size:11.5px;color:#64748b;">${esc(v.contact || '')}</span></td>
+              <td>
+                <b>${esc(v.company)}</b> ${v.contact ? `<span style="font-size:12px;color:#64748b;">(${esc(v.contact)})</span>` : ''}
+                <div style="margin-top:3px;display:flex;gap:4px;flex-wrap:wrap;">${gradeBadgeHtml(v.grade)}${regionBadgeHtml(v.region)}</div>
+              </td>
               <td style="white-space:nowrap;">${esc(v.method)}</td>
               <td style="white-space:nowrap;"><span class="badge ${v.purpose.includes('送禮')?'b-ball-them':'b-cat'}">${esc(v.purpose)}</span></td>
               <td style="min-width:180px;">${esc(v.summary || '—')}</td>
@@ -2902,6 +3017,8 @@ function openClientModal(cid) {
   ownerSel.disabled = (currentUser !== 'Mars');
   document.getElementById('c_company').value = c ? c.company : '';
   document.getElementById('c_contact').value = c ? (c.contact || '') : '';
+  document.getElementById('c_region').value = c ? (c.region || '') : '';
+  document.getElementById('c_grade').value = c ? (c.grade || '') : '';
   document.getElementById('c_schedDate').value = c ? (c.scheduleDate || '') : '';
   document.getElementById('c_schedTime').value = c ? (c.scheduleTime || '') : '';
   document.getElementById('c_material').value = c ? (c.materialNote || '') : '';
@@ -2919,6 +3036,8 @@ async function saveClientMaster() {
     owner: document.getElementById('c_owner').value,
     company,
     contact: document.getElementById('c_contact').value.trim(),
+    region: document.getElementById('c_region').value,
+    grade: document.getElementById('c_grade').value,
     scheduleDate: document.getElementById('c_schedDate').value,
     scheduleTime: document.getElementById('c_schedTime').value.trim(),
     materialNote: document.getElementById('c_material').value.trim(),
@@ -2961,12 +3080,108 @@ function autoAdjustAuditStatus() {
   }
 }
 
+function setPickerQuickFilter(val) {
+  pickerQuickFilter = val;
+  renderVisitClientPicker();
+}
+
+function selectVisitClient(cid) {
+  document.getElementById('v_clientId').value = cid;
+  renderVisitClientPicker();
+}
+
+function renderVisitClientPicker() {
+  const allList = getVisibleClients();
+  const selId = document.getElementById('v_clientId').value;
+  const q = (document.getElementById('v_clientSearch').value || '').trim().toLowerCase();
+  const lastMap = getClientLastContactMap();
+  const today = todayStr();
+
+  // 更新已選中提示橫幅
+  const selClient = allList.find(c => c.id === selId);
+  const banner = document.getElementById('v_selectedBanner');
+  if (selClient) {
+    banner.innerHTML = `
+      <span>✅ 已選取：${esc(selClient.company)}${selClient.contact ? ' － ' + esc(selClient.contact) : ''} (${esc(selClient.owner)})</span>
+      <span style="display:flex;gap:4px;flex-wrap:wrap;">${gradeBadgeHtml(selClient.grade)}${regionBadgeHtml(selClient.region)}</span>
+    `;
+  } else {
+    banner.innerHTML = `<span style="color:#b45309;">⚠️ 請從下方點選一家客戶</span>`;
+  }
+
+  // 快選膠囊（全部 / ABC分級 / 地區）
+  const chips = [
+    { v: 'ALL', l: '全部' },
+    { v: '⭐ A級主力', l: '⭐ A級' },
+    { v: '🔵 B級報價中', l: '🔵 B級' },
+    { v: '⚪ C級開發/公關', l: '⚪ C級' },
+    { v: '北區', l: '📍 北區' },
+    { v: '中區', l: '📍 中區' },
+    { v: '南區', l: '📍 南區' },
+    { v: '外銷／貿易', l: '🌐 外銷' }
+  ];
+  document.getElementById('v_pickerPills').innerHTML = chips.map(ch =>
+    `<button type="button" class="p-chip ${pickerQuickFilter===ch.v?'active':''}" onclick="setPickerQuickFilter('${ch.v}')">${ch.l}</button>`
+  ).join('');
+
+  // 篩選 + 智慧排序（最近聯繫過的置頂 -> 今日排程 -> 其餘）
+  const filtered = allList.filter(c => {
+    if (pickerQuickFilter !== 'ALL') {
+      const isGrade = pickerQuickFilter.includes('級');
+      if (isGrade && c.grade !== pickerQuickFilter) return false;
+      if (!isGrade && c.region !== pickerQuickFilter) return false;
+    }
+    if (q) {
+      const hay = `${c.company} ${c.contact || ''} ${c.region || ''} ${c.grade || ''} ${c.materialNote || ''} ${c.owner}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }).sort((a, b) => {
+    const la = lastMap.get(a.id);
+    const lb = lastMap.get(b.id);
+    if (la && !lb) return -1;
+    if (!la && lb) return 1;
+    if (la && lb && la.ts !== lb.ts) return lb.ts - la.ts;
+    const aToday = a.scheduleDate === today ? 1 : 0;
+    const bToday = b.scheduleDate === today ? 1 : 0;
+    if (aToday !== bToday) return bToday - aToday;
+    return (a.company || '').localeCompare(b.company || '', 'zh-TW');
+  });
+
+  const listEl = document.getElementById('v_pickerList');
+  if (!filtered.length) {
+    listEl.innerHTML = `<div style="text-align:center;padding:16px;font-size:12.5px;color:#64748b;">找不到符合「${esc(q || pickerQuickFilter)}」的客戶，可點「全部」或先新增客戶主檔。</div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(c => {
+    const last = lastMap.get(c.id);
+    const isSel = c.id === selId;
+    return `
+      <button type="button" class="picker-item ${isSel?'selected':''}" onclick="selectVisitClient('${esc(c.id)}')">
+        <div style="min-width:0;">
+          <div class="picker-item-main">${isSel ? '✅ ' : ''}${esc(c.company)} ${c.contact ? `<span style="font-weight:600;color:#475569;">(${esc(c.contact)})</span>` : ''}</div>
+          <div class="picker-item-sub">
+            <span>${esc(c.owner)}</span>
+            ${gradeBadgeHtml(c.grade)}
+            ${regionBadgeHtml(c.region)}
+            ${last ? `<span style="color:#059669;font-weight:700;">🕒 最近 ${esc(last.date.slice(5))}</span>` : (c.scheduleDate === today ? '<span style="color:#2563eb;font-weight:700;">📅 今日排程</span>' : '')}
+          </div>
+        </div>
+        <span style="font-size:12px;color:#2563eb;font-weight:700;flex-shrink:0;">${isSel ? '已選' : '選取'}</span>
+      </button>
+    `;
+  }).join('');
+}
+
 function openVisitLogModal(preClientId) {
   const list = getVisibleClients();
   if (!list.length) { alert('請先新增至少一家客戶主檔'); openClientModal(); return; }
-  const sel = document.getElementById('v_clientId');
-  sel.innerHTML = list.map(c => `<option value="${esc(c.id)}">${esc(c.company)}${c.contact ? ' - ' + esc(c.contact) : ''} (${esc(c.owner)})</option>`).join('');
-  if (preClientId) sel.value = preClientId;
+  pickerQuickFilter = 'ALL';
+  document.getElementById('v_clientSearch').value = '';
+  document.getElementById('v_clientId').value = preClientId || list[0].id;
+  renderVisitClientPicker();
+
   document.getElementById('v_date').value = todayStr();
   autoCalcVisitNext();
   document.getElementById('v_method').value = '🚗 親自拜訪';
@@ -2974,12 +3189,13 @@ function openVisitLogModal(preClientId) {
   document.getElementById('v_auditStatus').value = '🟢 有效推進';
   document.getElementById('v_summary').value = '';
   document.getElementById('visitLogModal').classList.add('open');
+  if (!preClientId) setTimeout(() => document.getElementById('v_clientSearch').focus(), 120);
 }
 
 async function saveVisitLog() {
   const cid = document.getElementById('v_clientId').value;
   const c = (state.clients || []).find(x => x.id === cid);
-  if (!c) { alert('請選擇客戶'); return; }
+  if (!c) { alert('請先從清單中點選一家客戶'); return; }
   const vDate = document.getElementById('v_date').value || todayStr();
   const nextD = document.getElementById('v_nextDate').value;
   const calc = calcPlus2Workday(vDate);
@@ -2995,6 +3211,8 @@ async function saveVisitLog() {
     clientId: c.id,
     company: c.company,
     contact: c.contact || '',
+    region: c.region || '',
+    grade: c.grade || '',
     owner: c.owner,
     date: vDate,
     method: document.getElementById('v_method').value,
@@ -3021,10 +3239,10 @@ async function deleteVisitLog(vid) {
 }
 
 function exportVisitAuditCSV() {
-  const cols = ['日期','負責業務','公司名稱','聯絡窗口','接觸方式','拜訪目的','查核摘要','下次追蹤日','查核狀態','建檔者'];
+  const cols = ['日期','負責業務','公司名稱','聯絡窗口','地區','客戶分級','接觸方式','拜訪目的','查核摘要','下次追蹤日','查核狀態','建檔者'];
   const rows = [cols.join(',')];
   (state.visitLogs || []).forEach(v => {
-    const vals = [v.date,v.owner,v.company,v.contact,v.method,v.purpose,v.summary,v.nextDate,v.auditStatus,v.createdBy];
+    const vals = [v.date,v.owner,v.company,v.contact,v.region||'',v.grade||'',v.method,v.purpose,v.summary,v.nextDate,v.auditStatus,v.createdBy];
     rows.push(vals.map(x => `"${String(x ?? '').replace(/"/g,'""')}"`).join(','));
   });
   const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
