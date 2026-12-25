@@ -547,7 +547,7 @@
 <!-- 內嵌快照資料區：已焊入專屬雲端連線鑰匙 -->
 <script id="embedded-snapshot" type="application/json">
 {
-  "version": "2.5",
+  "version": "2.6",
   "updatedAt": 0,
   "firebaseConfig": {
     "apiKey": "AIzaSyBpO_mIskiWSp_iueCV44GEB1bK0QZD-cA",
@@ -563,7 +563,8 @@
   "loginStats": {},
   "loginLogs": [],
   "clients": [],
-  "visitLogs": []
+  "visitLogs": [],
+  "purchaseQuotes": []
 }
 </script>
 
@@ -576,10 +577,10 @@
     <label class="login-label" for="loginUser">登入帳號</label>
     <select id="loginUser" class="login-select">
       <option value="Garvey">Garvey（業務）</option>
-      <option value="Jacob">Jacob（業務）</option>
       <option value="TIT">TIT（公司號）</option>
       <option value="國貿">國貿（跨部門協作）</option>
       <option value="廠務">廠務（跨部門協作）</option>
+      <option value="採購">採購（報價資料庫與協作）</option>
       <option value="Mars">Mars（管理者）</option>
     </select>
     <label class="login-label" for="loginPass">登入密碼</label>
@@ -635,7 +636,6 @@
         <label>負責業務 / 帳號</label>
         <select id="f_owner">
           <option value="Garvey">Garvey</option>
-          <option value="Jacob">Jacob</option>
           <option value="TIT">TIT（公司號）</option>
           <option value="Mars">Mars</option>
         </select>
@@ -850,10 +850,10 @@
       <label>選擇要修改的帳號</label>
       <select id="pwdTarget">
         <option value="Garvey">Garvey（業務）</option>
-        <option value="Jacob">Jacob（業務）</option>
-        <option value="TIT">TIT（公司號）</option>
+          <option value="TIT">TIT（公司號）</option>
         <option value="國貿">國貿（跨部門）</option>
         <option value="廠務">廠務（跨部門）</option>
+        <option value="採購">採購（報價資料庫）</option>
         <option value="Mars">Mars（管理者）</option>
       </select>
     </div>
@@ -938,7 +938,6 @@
         <label>負責業務</label>
         <select id="c_owner">
           <option value="Garvey">Garvey</option>
-          <option value="Jacob">Jacob</option>
           <option value="TIT">TIT（公司號）</option>
           <option value="Mars">Mars</option>
         </select>
@@ -1111,6 +1110,112 @@
   </div>
 </div>
 
+
+<!-- 新增 / 編輯 採購報價長期資料庫 Modal -->
+<div id="purchaseModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="pqModalTitle">📦 新增原料採購報價建檔</h3>
+      <button class="close-x" onclick="closeModal('purchaseModal')">✕</button>
+    </div>
+    <input type="hidden" id="pq_id" />
+    <div class="form-grid">
+      <div class="field">
+        <label>報價日期 *</label>
+        <input id="pq_date" type="date" />
+      </div>
+      <div class="field">
+        <label>原料大類</label>
+        <select id="pq_category">
+          <option value="EPDM">EPDM</option>
+          <option value="BR / SBR / NBR">BR / SBR / NBR</option>
+          <option value="塑膠 / XLPE / POE">塑膠 / XLPE / POE</option>
+          <option value="化工 / 填充 / 助劑">化工 / 填充 / 助劑</option>
+          <option value="代工 / 其他">代工 / 其他</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>原料名稱 / 牌號 *</label>
+        <input id="pq_material" placeholder="例：Dow EPDM 4725P 副牌、中東廢料" />
+      </div>
+      <div class="field">
+        <label>供應商 / 原料來源 *</label>
+        <input id="pq_supplier" placeholder="例：坤廣、LION、中東貿易商" />
+      </div>
+      <div class="field">
+        <label>報價單價與幣別 *</label>
+        <input id="pq_price" placeholder="例：USD 760 / Ton 或 NTD 28 / KG" />
+      </div>
+      <div class="field">
+        <label>貿易條件與出貨港口</label>
+        <input id="pq_termsPort" placeholder="例：CIF 高雄 / FOB 韓國釜山" />
+      </div>
+      <div class="field">
+        <label>包裝方式（是否含鐵箱/木箱）</label>
+        <input id="pq_packaging" placeholder="例：鐵箱 / 25KG原廠袋 / 太空包" />
+      </div>
+      <div class="field">
+        <label>膠塊型態</label>
+        <select id="pq_form">
+          <option value="">— 未註明 —</option>
+          <option value="大塊膠">大塊膠（需裁切）</option>
+          <option value="小塊膠">小塊膠</option>
+          <option value="顆粒料">顆粒料</option>
+          <option value="粉末／其他">粉末／其他</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>預估水份 (%) / 雜質 (%)</label>
+        <input id="pq_moisture" placeholder="例：水份 10% / 雜質 2%" />
+      </div>
+      <div class="field">
+        <label>計價扣重標準</label>
+        <select id="pq_weightRule">
+          <option value="">— 未確認 —</option>
+          <option value="淨重計價 (Net)">淨重計價 (Net)</option>
+          <option value="毛重計價 (Gross)">毛重計價 (Gross)</option>
+          <option value="扣水份計價">扣水份計價</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>付款條件 / 免櫃免倉期 (Free Time)</label>
+        <input id="pq_paymentFree" placeholder="例：T/T 30天、Free Time 14天" />
+      </div>
+      <div class="field">
+        <label>報價狀態</label>
+        <select id="pq_status">
+          <option value="🟢 評估中／有效">🟢 評估中／有效</option>
+          <option value="⭐ 已下單／主力料源">⭐ 已下單／主力料源</option>
+          <option value="⏸️ 暫緩／價格偏高">⏸️ 暫緩／價格偏高</option>
+          <option value="🔴 淘汰／風險高">🔴 淘汰／風險高</option>
+        </select>
+      </div>
+      <div class="field form-full">
+        <label>物性指標（門尼／灰分／顏色）＆ 異常索賠機制</label>
+        <input id="pq_specClaim" placeholder="例：ML 65、可接受微黃粒；水份超標 5% 扣尾款" />
+      </div>
+      <div class="field form-full">
+        <label>📋 採購 5 大必查文件／佐證（未勾選將自動亮起「⚠️ 缺件提醒」，方便採購提醒老闆）</label>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px;">
+          <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer;"><input type="checkbox" id="pq_chk_co" style="width:16px;height:16px;" /> 產地證明(CO)</label>
+          <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer;"><input type="checkbox" id="pq_chk_sds" style="width:16px;height:16px;" /> SDS安全資料表</label>
+          <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer;"><input type="checkbox" id="pq_chk_fum" style="width:16px;height:16px;" /> 燻蒸證明(免則勾)</label>
+          <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer;"><input type="checkbox" id="pq_chk_photo" style="width:16px;height:16px;" /> 實拍照片</label>
+          <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer;"><input type="checkbox" id="pq_chk_tds" style="width:16px;height:16px;" /> 物性/TDS</label>
+        </div>
+      </div>
+      <div class="field form-full">
+        <label>歷史比價紀錄 / 備註（後續再次報價可直接疊加記錄）</label>
+        <textarea id="pq_note" placeholder="例：[12/25] 廠商首次報 USD 760，待確認 Free Time 與實拍照..."></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeModal('purchaseModal')">取消</button>
+      <button class="btn btn-green" onclick="savePurchaseQuote()">💾 儲存至長期報價庫</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 
 <script>
@@ -1168,23 +1273,23 @@ function sha256(ascii) {
 // ================= 2. 狀態與帳號設定（Mars 置於最後） =================
 const STORAGE_KEY = 'tit_sales_warroom_v2';
 const ATT_COLLECTION = 'sales_task_attachments_v1';
-const ACCOUNTS = ['Garvey', 'Jacob', 'TIT', '國貿', '廠務', 'Mars'];
+const ACCOUNTS = ['Garvey', 'TIT', '國貿', '廠務', '採購', 'Mars'];
 const ACCOUNT_ROLES = {
   Garvey: '業務（獨立進度）',
-  Jacob: '業務（獨立進度）',
   TIT: '公司號（獨立進度）',
   '國貿': '跨部門（僅看國貿支援單）',
   '廠務': '跨部門（僅看廠務支援單）',
+  '採購': '採購單位（報價資料庫＋支援單）',
   Mars: '管理者（全覽＋監控）'
 };
-const SALES_ACCOUNTS = ['Garvey', 'Jacob', 'TIT', 'Mars'];
+const SALES_ACCOUNTS = ['Garvey', 'TIT', 'Mars'];
 const DEPT_ACCOUNTS = ['國貿', '廠務'];
 const DEFAULT_PASSWORDS = {
   Garvey: sha256('1234'),
-  Jacob: sha256('2222'),
   TIT: sha256('6666'),
   '國貿': sha256('5555'),
   '廠務': sha256('7777'),
+  '採購': sha256('3333'),
   Mars: sha256('8888')
 };
 
@@ -1252,8 +1357,12 @@ let state = {
   loginStats: {},
   loginLogs: [],
   clients: [],
-  visitLogs: []
+  visitLogs: [],
+  purchaseQuotes: []
 };
+let pqFilterCat = 'ALL';
+let pqFilterStatus = 'ALL';
+let pqSearch = '';
 
 let currentUser = null;
 let currentTab = 'overview';
@@ -1529,7 +1638,7 @@ function showCloudErrorBanner(errCode, errMsg) {
 }
 
 function loadInitialState() {
-  let embedded = { updatedAt: 0, firebaseConfig: null, passwords: null, tasks: [], loginStats: {}, loginLogs: [], clients: [], visitLogs: [] };
+  let embedded = { updatedAt: 0, firebaseConfig: null, passwords: null, tasks: [], loginStats: {}, loginLogs: [], clients: [], visitLogs: [], purchaseQuotes: [] };
   try {
     const el = document.getElementById('embedded-snapshot');
     if (el && el.textContent.trim()) embedded = JSON.parse(el.textContent);
@@ -1550,7 +1659,8 @@ function loadInitialState() {
       loginStats: embedded.loginStats || {},
       loginLogs: Array.isArray(embedded.loginLogs) ? embedded.loginLogs : [],
       clients: Array.isArray(embedded.clients) ? embedded.clients : [],
-      visitLogs: Array.isArray(embedded.visitLogs) ? embedded.visitLogs : []
+      visitLogs: Array.isArray(embedded.visitLogs) ? embedded.visitLogs : [],
+      purchaseQuotes: Array.isArray(embedded.purchaseQuotes) ? embedded.purchaseQuotes : []
     };
   } else if (local) {
     state = {
@@ -1561,7 +1671,8 @@ function loadInitialState() {
       loginStats: local.loginStats || {},
       loginLogs: Array.isArray(local.loginLogs) ? local.loginLogs : [],
       clients: Array.isArray(local.clients) ? local.clients : [],
-      visitLogs: Array.isArray(local.visitLogs) ? local.visitLogs : []
+      visitLogs: Array.isArray(local.visitLogs) ? local.visitLogs : [],
+      purchaseQuotes: Array.isArray(local.purchaseQuotes) ? local.purchaseQuotes : []
     };
   } else {
     state = {
@@ -1572,7 +1683,8 @@ function loadInitialState() {
       loginStats: {},
       loginLogs: [],
       clients: [],
-      visitLogs: []
+      visitLogs: [],
+      purchaseQuotes: []
     };
   }
 
@@ -1608,6 +1720,7 @@ function loadInitialState() {
     state.clients = GARVEY_39_SEED.map(c => ({ ...c, region: '', grade: '', materialNote: '', memo: '', createdAt: 1, updatedAt: 1 }));
   }
   if (!Array.isArray(state.visitLogs)) state.visitLogs = [];
+  if (!Array.isArray(state.purchaseQuotes)) state.purchaseQuotes = [];
   saveLocalState();
 
   if (state.firebaseConfig) {
@@ -1631,7 +1744,8 @@ async function persistState(showToastMsg) {
         loginStats: state.loginStats,
         loginLogs: state.loginLogs,
         clients: state.clients || [],
-        visitLogs: state.visitLogs || []
+        visitLogs: state.visitLogs || [],
+        purchaseQuotes: state.purchaseQuotes || []
       });
       await db.collection('sales_task_warroom_v1').doc('main').set(payload, { merge: true });
       showCloudErrorBanner('', '');
@@ -1702,21 +1816,25 @@ function initFirebaseBackground(cfg, mergeUploadLocal) {
         const remoteTasks = (remote.tasks || []).map(normalizeTask);
         const remoteClients = Array.isArray(remote.clients) ? remote.clients : [];
         const remoteVisitLogs = Array.isArray(remote.visitLogs) ? remote.visitLogs : [];
+        const remotePQ = Array.isArray(remote.purchaseQuotes) ? remote.purchaseQuotes : [];
 
         // 永遠採用智慧合併，絕不用空的雲端資料覆蓋掉本機尚未上傳的資料
         const mergedTasks = mergeById(remoteTasks, state.tasks, normalizeTask);
         const mergedClients = mergeById(remoteClients, state.clients, null);
         const mergedVisitLogs = mergeById(remoteVisitLogs, state.visitLogs, null);
+        const mergedPQ = mergeById(remotePQ, state.purchaseQuotes, null);
 
         const localHadExtra =
           mergedTasks.length > remoteTasks.length ||
           mergedClients.length > remoteClients.length ||
           mergedVisitLogs.length > remoteVisitLogs.length ||
+          mergedPQ.length > remotePQ.length ||
           (state.updatedAt || 0) > (remote.updatedAt || 0);
 
         state.tasks = mergedTasks;
         state.clients = mergedClients.length ? mergedClients : GARVEY_39_SEED.map(c => ({ ...c, region: '', grade: '', materialNote: '', memo: '', createdAt: 1, updatedAt: 1 }));
         state.visitLogs = mergedVisitLogs;
+        state.purchaseQuotes = mergedPQ;
         // 密碼以雲端為主（若雲端已有設定）
         state.passwords = { ...DEFAULT_PASSWORDS, ...state.passwords, ...(remote.passwords || {}) };
         state.loginStats = { ...(state.loginStats || {}), ...(remote.loginStats || {}) };
@@ -1732,7 +1850,8 @@ function initFirebaseBackground(cfg, mergeUploadLocal) {
             loginStats: state.loginStats,
             loginLogs: state.loginLogs,
             clients: state.clients,
-            visitLogs: state.visitLogs
+            visitLogs: state.visitLogs,
+            purchaseQuotes: state.purchaseQuotes || []
           }), { merge: true });
         }
       } else {
@@ -1745,7 +1864,8 @@ function initFirebaseBackground(cfg, mergeUploadLocal) {
           loginStats: state.loginStats,
           loginLogs: state.loginLogs,
           clients: state.clients,
-          visitLogs: state.visitLogs
+          visitLogs: state.visitLogs,
+          purchaseQuotes: state.purchaseQuotes || []
         }));
       }
 
@@ -1767,6 +1887,7 @@ function initFirebaseBackground(cfg, mergeUploadLocal) {
           state.loginLogs = Array.isArray(d.loginLogs) ? d.loginLogs : [];
           if (Array.isArray(d.clients) && d.clients.length) state.clients = d.clients;
           state.visitLogs = Array.isArray(d.visitLogs) ? d.visitLogs : [];
+          state.purchaseQuotes = Array.isArray(d.purchaseQuotes) ? d.purchaseQuotes : [];
           state.updatedAt = d.updatedAt;
           saveLocalState();
           if (currentUser) renderApp();
@@ -1829,7 +1950,7 @@ async function connectFirebaseAndSync() {
 
 function downloadBundledHtml(includeCloud) {
   const snapshotObj = {
-    version: '2.5',
+    version: '2.6',
     updatedAt: Date.now(),
     firebaseConfig: includeCloud ? state.firebaseConfig : state.firebaseConfig,
     passwords: state.passwords,
@@ -1837,7 +1958,8 @@ function downloadBundledHtml(includeCloud) {
     loginStats: state.loginStats,
     loginLogs: state.loginLogs,
     clients: state.clients || [],
-    visitLogs: state.visitLogs || []
+    visitLogs: state.visitLogs || [],
+    purchaseQuotes: state.purchaseQuotes || []
   };
   const docClone = document.documentElement.cloneNode(true);
   const appEl = docClone.querySelector('#appShell');
@@ -1896,7 +2018,7 @@ async function handleLogin() {
     errEl.style.display = 'none';
     document.getElementById('loginPass').value = '';
     currentUser = user;
-    currentTab = (user === 'Mars') ? 'overview' : (DEPT_ACCOUNTS.includes(user) ? 'dept_inbox' : 'my_tasks');
+    currentTab = (user === 'Mars') ? 'overview' : (user === '採購' ? 'purchase' : (DEPT_ACCOUNTS.includes(user) ? 'dept_inbox' : 'my_tasks'));
     filterCat = 'ALL';
     filterBall = 'ALL';
     filterSearch = '';
@@ -1964,6 +2086,7 @@ function isInvalidVisit(t) {
 function renderApp() {
   if (!currentUser) return;
   const isMars = currentUser === 'Mars';
+  const isProc = currentUser === '採購';
   const isDept = DEPT_ACCOUNTS.includes(currentUser);
 
   document.getElementById('rolePill').textContent = `目前登入：${currentUser}`;
@@ -1980,7 +2103,8 @@ function renderApp() {
 
   const ta = document.getElementById('topActions');
   let btns = '';
-  if (!isDept) btns += `<button class="btn btn-green" onclick="openTaskModal()">＋ 新增任務</button>`;
+  if (isProc) btns += `<button class="btn btn-green" onclick="openPurchaseModal()">＋ 新增採購報價</button>`;
+  else if (!isDept) btns += `<button class="btn btn-green" onclick="openTaskModal()">＋ 新增任務</button>`;
   if (isMars) {
     btns += `<button class="btn btn-sky" onclick="openCloudModal()">☁️ 雲端 / 備份</button>`;
     btns += `<button class="btn btn-slate hide-sm" onclick="exportCSV()">📥 匯出 CSV</button>`;
@@ -1989,14 +2113,18 @@ function renderApp() {
   btns += `<button class="btn btn-danger" onclick="logoutApp('已安全鎖定登出')">🔒 登出</button>`;
   ta.innerHTML = btns;
 
-  document.getElementById('fabAdd').style.display = isDept ? 'none' : '';
+  const fab = document.getElementById('fabAdd');
+  fab.style.display = isDept ? 'none' : '';
+  fab.onclick = isProc ? () => openPurchaseModal() : () => openTaskModal();
   renderTabsAndNav();
 
   if (isDept) renderDeptInboxView();
+  else if (isProc && currentTab === 'dept_inbox') renderDeptInboxView();
+  else if ((isMars || isProc) && currentTab === 'purchase') renderPurchaseDBView();
   else if (isMars && currentTab === 'overview') renderOverviewView();
   else if (isMars && currentTab === 'requests') renderCrossDeptBoard();
   else if (isMars && currentTab === 'logins') renderLoginMonitorView();
-  else if (!isDept && currentTab === 'visits') renderVisitsHubView();
+  else if (!isDept && !isProc && currentTab === 'visits') renderVisitsHubView();
   else renderTaskListView();
 
   // 非同步載入目前畫面上的照片縮圖
@@ -2005,6 +2133,7 @@ function renderApp() {
 
 function renderTabsAndNav() {
   const isMars = currentUser === 'Mars';
+  const isProc = currentUser === '採購';
   const isDept = DEPT_ACCOUNTS.includes(currentUser);
   const tb = document.getElementById('tabsBar');
   const mn = document.getElementById('mobileNav');
@@ -2017,13 +2146,19 @@ function renderTabsAndNav() {
     tabs = [
       { id: 'overview', label: '📊 總覽戰情室', ico: '📊', short: '總覽' },
       { id: 'owner:Garvey', label: '💼 Garvey', ico: '💼', short: 'Garvey', cnt: countBy(t => t.owner === 'Garvey') },
-      { id: 'owner:Jacob', label: '💼 Jacob', ico: '💼', short: 'Jacob', cnt: countBy(t => t.owner === 'Jacob') },
       { id: 'owner:TIT', label: '🏢 TIT', ico: '🏢', short: 'TIT', cnt: countBy(t => t.owner === 'TIT') },
       { id: 'owner:Mars', label: '👤 Mars', ico: '👤', short: 'Mars', cnt: countBy(t => t.owner === 'Mars') },
       { id: 'trade', label: '🚢 雙向貿易／代工', ico: '🚢', short: '貿易', cnt: countBy(t => ['📤 我方賣出','📥 我方買進／尋料','⚙️ 委外代工／抽粒'].includes(t.category)) },
+      { id: 'purchase', label: '📦 採購報價資料庫', ico: '📦', short: '採購報價', cnt: (state.purchaseQuotes || []).length },
       { id: 'requests', label: '🆘 跨部門看板', ico: '🆘', short: '跨部門', cnt: pendingDept, red: pendingDept > 0 },
       { id: 'visits', label: '📇 客戶與拜訪查核', ico: '📇', short: '拜訪查核', cnt: (state.clients || []).length },
       { id: 'logins', label: '👥 登入與對應資訊', ico: '👥', short: '登入紀錄', cnt: (state.loginLogs || []).length }
+    ];
+  } else if (isProc) {
+    const myPending = countBy(t => t.dept === '採購' && t.deptStatus !== '🟢 已完成回報');
+    tabs = [
+      { id: 'purchase', label: '📦 採購報價長期資料庫', ico: '📦', short: '報價庫', cnt: (state.purchaseQuotes || []).length },
+      { id: 'dept_inbox', label: '📬 指派給【採購】的協作任務', ico: '📬', short: '待辦協作', cnt: myPending, red: myPending > 0 }
     ];
   } else if (isDept) {
     const myPending = countBy(t => t.dept === currentUser && t.deptStatus !== '🟢 已完成回報');
@@ -2047,9 +2182,11 @@ function renderTabsAndNav() {
 
   const mobileTabs = isMars
     ? [tabs[0], tabs[5], tabs[7], tabs[8], { id: '_pwd', ico: '⚙️', short: '設定', action: 'openCloudModal()' }]
-    : (isDept
-      ? [tabs[0], { id: '_pwd', ico: '🔐', short: '改密碼', action: 'openPwdModal()' }]
-      : [tabs[0], tabs[1], tabs[2], { id: '_pwd', ico: '🔐', short: '改密碼', action: 'openPwdModal()' }]);
+    : (isProc
+      ? [tabs[0], tabs[1], { id: '_pwd', ico: '🔐', short: '改密碼', action: 'openPwdModal()' }]
+      : (isDept
+        ? [tabs[0], { id: '_pwd', ico: '🔐', short: '改密碼', action: 'openPwdModal()' }]
+        : [tabs[0], tabs[1], tabs[2], { id: '_pwd', ico: '🔐', short: '改密碼', action: 'openPwdModal()' }]));
 
   mn.innerHTML = `<div class="mobile-nav-inner">` + mobileTabs.map(t => `
     <button class="m-nav-btn ${currentTab === t.id ? 'active' : ''}" onclick="${t.action || `switchTab('${t.id}')`}">
@@ -3052,7 +3189,6 @@ function renderVisitsHubView() {
           <select class="filter-select" onchange="visitFilterOwner=this.value;renderVisitsHubView()">
             <option value="ALL" ${visitFilterOwner==='ALL'?'selected':''}>全部業務</option>
             <option value="Garvey" ${visitFilterOwner==='Garvey'?'selected':''}>Garvey</option>
-            <option value="Jacob" ${visitFilterOwner==='Jacob'?'selected':''}>Jacob</option>
             <option value="TIT" ${visitFilterOwner==='TIT'?'selected':''}>TIT</option>
             <option value="Mars" ${visitFilterOwner==='Mars'?'selected':''}>Mars</option>
           </select>
@@ -3564,6 +3700,213 @@ function exportVisitAuditCSV() {
   a.download = `TIT_拜訪與聯繫查核表_${todayStr()}.csv`;
   a.click();
   toast('📥 已匯出拜訪查核 CSV');
+}
+
+
+// ================= 16. 採購報價長期資料庫模組（Mars 與 採購共用） =================
+function getMissingDocs(q) {
+  const miss = [];
+  if (!q.chkCo) miss.push('產地證明');
+  if (!q.chkSds) miss.push('SDS');
+  if (!q.chkFum) miss.push('燻蒸證明');
+  if (!q.chkPhoto) miss.push('實拍照');
+  if (!q.chkTds) miss.push('物性/TDS');
+  return miss;
+}
+
+function renderPurchaseDBView() {
+  const all = state.purchaseQuotes || [];
+  const cats = ['ALL', 'EPDM', 'BR / SBR / NBR', '塑膠 / XLPE / POE', '化工 / 填充 / 助劑', '代工 / 其他'];
+  const activeCnt = all.filter(q => (q.status || '').includes('有效') || (q.status || '').includes('已下單')).length;
+  const missingCnt = all.filter(q => getMissingDocs(q).length > 0 && !(q.status || '').includes('淘汰')).length;
+  const suppliers = new Set(all.map(q => (q.supplier || '').trim()).filter(Boolean)).size;
+
+  const qStr = pqSearch.trim().toLowerCase();
+  const filtered = all.filter(q => {
+    if (pqFilterCat !== 'ALL' && q.category !== pqFilterCat) return false;
+    if (pqFilterStatus !== 'ALL' && q.status !== pqFilterStatus) return false;
+    if (qStr) {
+      const hay = `${q.material} ${q.supplier} ${q.price} ${q.termsPort} ${q.packaging} ${q.moisture} ${q.specClaim} ${q.note}`.toLowerCase();
+      if (!hay.includes(qStr)) return false;
+    }
+    return true;
+  }).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.updatedAt || 0) - (a.updatedAt || 0));
+
+  let html = `
+    <div class="kpi-grid">
+      <div class="kpi-card" style="--accent:#2563eb;"><div class="kpi-label">📦 累計報價筆數</div><div class="kpi-val">${all.length} 筆</div><div class="kpi-sub">長期雲端留存，隨時比價</div></div>
+      <div class="kpi-card" style="--accent:#059669;"><div class="kpi-label">🏭 建檔供應商數</div><div class="kpi-val">${suppliers} 家</div><div class="kpi-sub">有效／主力報價 ${activeCnt} 筆</div></div>
+      <div class="kpi-card" style="--accent:#d97706;"><div class="kpi-label">⚠️ 待補齊文件／照片</div><div class="kpi-val">${missingCnt} 筆</div><div class="kpi-sub">採購查漏提醒老闆補件</div></div>
+    </div>
+
+    <div class="subtab-bar">
+      <div style="font-weight:800;font-size:15px;color:#0f172a;">📦 彥泰內部－採購報價長期資料庫（僅 Mars 與 採購 可見）</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-green btn-sm" onclick="openPurchaseModal()">＋ 新增報價建檔</button>
+        <button class="btn btn-slate btn-sm" onclick="exportPurchaseCSV()">📥 匯出報價庫 CSV</button>
+      </div>
+    </div>
+
+    <div class="filter-panel">
+      <div class="cat-pills">
+        ${cats.map(c => `<button class="pill ${pqFilterCat===c?'active':''}" onclick="pqFilterCat='${c}';renderPurchaseDBView()">${c==='ALL'?'全部原料大類':c}</button>`).join('')}
+      </div>
+      <div class="search-row">
+        <input class="search-input" placeholder="🔍 搜尋原料名稱、牌號、供應商、港口、水份或價格..." value="${esc(pqSearch)}" oninput="pqSearch=this.value;renderPurchaseDBView()" />
+        <select class="filter-select" onchange="pqFilterStatus=this.value;renderPurchaseDBView()">
+          <option value="ALL" ${pqFilterStatus==='ALL'?'selected':''}>全部狀態</option>
+          <option value="🟢 評估中／有效" ${pqFilterStatus==='🟢 評估中／有效'?'selected':''}>🟢 評估中／有效</option>
+          <option value="⭐ 已下單／主力料源" ${pqFilterStatus==='⭐ 已下單／主力料源'?'selected':''}>⭐ 已下單／主力料源</option>
+          <option value="⏸️ 暫緩／價格偏高" ${pqFilterStatus==='⏸️ 暫緩／價格偏高'?'selected':''}>⏸️ 暫緩／價格偏高</option>
+          <option value="🔴 淘汰／風險高" ${pqFilterStatus==='🔴 淘汰／風險高'?'selected':''}>🔴 淘汰／風險高</option>
+        </select>
+      </div>
+    </div>
+  `;
+
+  if (!filtered.length) {
+    html += `<div class="empty-box">目前尚無符合條件的採購報價紀錄，點擊「＋ 新增報價建檔」開始累積彥泰專屬採購資料庫。</div>`;
+  } else {
+    html += `<div class="task-list">` + filtered.map(q => {
+      const miss = getMissingDocs(q);
+      return `
+        <div class="task-card ${miss.length && !(q.status||'').includes('淘汰') ? 'invalid' : ''}">
+          <div class="task-top">
+            <div class="task-badges">
+              <span class="badge b-id">${esc(q.date || '')}</span>
+              <span class="badge b-cat">${esc(q.category || 'EPDM')}</span>
+              <span class="badge b-owner">🏭 ${esc(q.supplier)}</span>
+              <span class="badge ${(q.status||'').includes('淘汰')?'b-warn':((q.status||'').includes('已下單')?'b-ball-done':'b-ball-wait')}">${esc(q.status || '🟢 評估中／有效')}</span>
+              ${miss.length ? `<span class="badge b-warn">⚠️ 缺件：${esc(miss.join('、'))}</span>` : '<span class="badge b-ball-done">✅ 文件齊全</span>'}
+            </div>
+            <div style="font-size:15px;font-weight:900;color:#1d4ed8;">💰 ${esc(q.price)}</div>
+          </div>
+
+          <div class="task-title">${esc(q.material)}</div>
+
+          <div class="task-meta">
+            ${q.termsPort ? `<div class="meta-item"><b>貿易條件/港口：</b>${esc(q.termsPort)}</div>` : ''}
+            ${q.packaging ? `<div class="meta-item"><b>包裝：</b>${esc(q.packaging)}</div>` : ''}
+            ${q.form ? `<div class="meta-item"><b>型態：</b>${esc(q.form)}</div>` : ''}
+            ${q.moisture ? `<div class="meta-item"><b>水份/雜質：</b>${esc(q.moisture)}</div>` : ''}
+            ${q.weightRule ? `<div class="meta-item"><b>計價扣重：</b>${esc(q.weightRule)}</div>` : ''}
+            ${q.paymentFree ? `<div class="meta-item"><b>付款/免櫃期：</b>${esc(q.paymentFree)}</div>` : ''}
+          </div>
+
+          ${q.specClaim ? `<div style="font-size:12.5px;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;margin-bottom:8px;"><b>物性與索賠條件：</b>${esc(q.specClaim)}</div>` : ''}
+          ${q.note ? `<div class="log-box">${esc(q.note)}</div>` : ''}
+
+          <div class="task-foot-meta">
+            <span>最後異動：${q.updatedAt ? fmtDateTime(q.updatedAt) : '—'}</span>
+            <span>建檔／更新：${esc(q.updatedBy || q.createdBy || '—')}</span>
+          </div>
+
+          <div class="card-actions">
+            <button class="btn btn-outline" onclick="openPurchaseModal('${esc(q.id)}')">✏️ 編輯 / 補齊文件 / 更新報價</button>
+            <button class="btn btn-outline" style="color:#dc2626;flex:0 0 auto;min-width:60px;" onclick="deletePurchaseQuote('${esc(q.id)}')">🗑️</button>
+          </div>
+        </div>
+      `;
+    }).join('') + `</div>`;
+  }
+
+  document.getElementById('mainContent').innerHTML = html;
+}
+
+function openPurchaseModal(qid) {
+  const q = qid ? (state.purchaseQuotes || []).find(x => x.id === qid) : null;
+  document.getElementById('pqModalTitle').textContent = q ? `✏️ 編輯採購報價（${q.material}）` : '📦 新增原料採購報價建檔';
+  document.getElementById('pq_id').value = q ? q.id : '';
+  document.getElementById('pq_date').value = q ? (q.date || todayStr()) : todayStr();
+  document.getElementById('pq_category').value = q ? (q.category || 'EPDM') : 'EPDM';
+  document.getElementById('pq_material').value = q ? (q.material || '') : '';
+  document.getElementById('pq_supplier').value = q ? (q.supplier || '') : '';
+  document.getElementById('pq_price').value = q ? (q.price || '') : '';
+  document.getElementById('pq_termsPort').value = q ? (q.termsPort || '') : '';
+  document.getElementById('pq_packaging').value = q ? (q.packaging || '') : '';
+  document.getElementById('pq_form').value = q ? (q.form || '') : '';
+  document.getElementById('pq_moisture').value = q ? (q.moisture || '') : '';
+  document.getElementById('pq_weightRule').value = q ? (q.weightRule || '') : '';
+  document.getElementById('pq_paymentFree').value = q ? (q.paymentFree || '') : '';
+  document.getElementById('pq_status').value = q ? (q.status || '🟢 評估中／有效') : '🟢 評估中／有效';
+  document.getElementById('pq_specClaim').value = q ? (q.specClaim || '') : '';
+  document.getElementById('pq_chk_co').checked = q ? Boolean(q.chkCo) : false;
+  document.getElementById('pq_chk_sds').checked = q ? Boolean(q.chkSds) : false;
+  document.getElementById('pq_chk_fum').checked = q ? Boolean(q.chkFum) : false;
+  document.getElementById('pq_chk_photo').checked = q ? Boolean(q.chkPhoto) : false;
+  document.getElementById('pq_chk_tds').checked = q ? Boolean(q.chkTds) : false;
+  document.getElementById('pq_note').value = q ? (q.note || '') : '';
+  document.getElementById('purchaseModal').classList.add('open');
+}
+
+async function savePurchaseQuote() {
+  const material = document.getElementById('pq_material').value.trim();
+  const supplier = document.getElementById('pq_supplier').value.trim();
+  const price = document.getElementById('pq_price').value.trim();
+  if (!material || !supplier || !price) { alert('請填寫原料名稱、供應商與報價單價'); return; }
+
+  const id = document.getElementById('pq_id').value || ('PQ-' + Date.now().toString(36).toUpperCase());
+  const existing = (state.purchaseQuotes || []).find(x => x.id === id);
+  const obj = {
+    id,
+    date: document.getElementById('pq_date').value || todayStr(),
+    category: document.getElementById('pq_category').value,
+    material,
+    supplier,
+    price,
+    termsPort: document.getElementById('pq_termsPort').value.trim(),
+    packaging: document.getElementById('pq_packaging').value.trim(),
+    form: document.getElementById('pq_form').value,
+    moisture: document.getElementById('pq_moisture').value.trim(),
+    weightRule: document.getElementById('pq_weightRule').value,
+    paymentFree: document.getElementById('pq_paymentFree').value.trim(),
+    status: document.getElementById('pq_status').value,
+    specClaim: document.getElementById('pq_specClaim').value.trim(),
+    chkCo: document.getElementById('pq_chk_co').checked,
+    chkSds: document.getElementById('pq_chk_sds').checked,
+    chkFum: document.getElementById('pq_chk_fum').checked,
+    chkPhoto: document.getElementById('pq_chk_photo').checked,
+    chkTds: document.getElementById('pq_chk_tds').checked,
+    note: document.getElementById('pq_note').value.trim(),
+    createdBy: existing ? existing.createdBy : currentUser,
+    createdAt: existing ? existing.createdAt : Date.now(),
+    updatedBy: currentUser,
+    updatedAt: Date.now()
+  };
+
+  if (!Array.isArray(state.purchaseQuotes)) state.purchaseQuotes = [];
+  if (existing) {
+    const idx = state.purchaseQuotes.findIndex(x => x.id === id);
+    state.purchaseQuotes[idx] = obj;
+  } else {
+    state.purchaseQuotes.unshift(obj);
+  }
+  closeModal('purchaseModal');
+  await persistState(`✅ 已儲存採購報價【${material}】`);
+  renderApp();
+}
+
+async function deletePurchaseQuote(qid) {
+  if (!confirm('確定刪除此筆採購報價紀錄？')) return;
+  state.purchaseQuotes = (state.purchaseQuotes || []).filter(x => x.id !== qid);
+  await persistState('🗑️ 已刪除採購報價');
+  renderApp();
+}
+
+function exportPurchaseCSV() {
+  const cols = ['報價日期','原料大類','原料名稱','供應商','報價單價','貿易條件/港口','包裝','膠塊型態','水份/雜質','計價扣重','付款/免櫃期','狀態','物性與索賠','缺件提醒','備註','最後更新者'];
+  const rows = [cols.join(',')];
+  (state.purchaseQuotes || []).forEach(q => {
+    const miss = getMissingDocs(q).join('、') || '齊全';
+    const vals = [q.date,q.category,q.material,q.supplier,q.price,q.termsPort,q.packaging,q.form,q.moisture,q.weightRule,q.paymentFree,q.status,q.specClaim,miss,q.note,q.updatedBy||q.createdBy];
+    rows.push(vals.map(x => `"${String(x ?? '').replace(/"/g,'""')}"`).join(','));
+  });
+  const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `TIT_採購報價長期資料庫_${todayStr()}.csv`;
+  a.click();
+  toast('📥 已匯出採購報價庫 CSV');
 }
 
 loadInitialState();
