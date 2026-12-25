@@ -540,6 +540,46 @@
   .audit-rep-foot { font-size: 11.5px; color: #475569; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
   .row-act-group { display: flex; gap: 4px; flex-wrap: nowrap; align-items: center; }
 
+
+  /* 採購價格走勢圖面板 */
+  .trend-panel {
+    background: #fff; border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 16px; box-shadow: var(--shadow); margin-bottom: 14px;
+  }
+  .trend-head {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    margin-bottom: 10px;
+  }
+  .trend-controls {
+    display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px;
+  }
+  .trend-stats {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 8px; margin-bottom: 12px;
+  }
+  .t-stat {
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 10px;
+  }
+  .t-stat span { display: block; font-size: 11px; color: #64748b; font-weight: 700; }
+  .t-stat b { font-size: 16px; color: #0f172a; }
+  .svg-chart-wrap {
+    width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
+    background: #fafcff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 8px 6px;
+  }
+  .trend-legend {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; font-size: 12px; font-weight: 700; color: #334155;
+  }
+  .legend-item {
+    display: inline-flex; align-items: center; gap: 5px; background: #f8fafc;
+    border: 1px solid #e2e8f0; padding: 3px 9px; border-radius: 999px;
+  }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .trend-point-info {
+    margin-top: 8px; padding: 8px 12px; border-radius: 9px;
+    background: #eff6ff; border: 1px solid #bfdbfe; color: #1e3a8a;
+    font-size: 12.5px; font-weight: 700; display: none;
+  }
+
 </style>
 </head>
 <body>
@@ -547,7 +587,7 @@
 <!-- 內嵌快照資料區：已焊入專屬雲端連線鑰匙 -->
 <script id="embedded-snapshot" type="application/json">
 {
-  "version": "2.6",
+  "version": "2.7",
   "updatedAt": 0,
   "firebaseConfig": {
     "apiKey": "AIzaSyBpO_mIskiWSp_iueCV44GEB1bK0QZD-cA",
@@ -1111,7 +1151,7 @@
 </div>
 
 
-<!-- 新增 / 編輯 採購報價長期資料庫 Modal -->
+<!-- 新增 / 編輯 採購報價長期資料庫 Modal（含年月、數值單價走勢與照片/檔案上傳） -->
 <div id="purchaseModal" class="modal-backdrop">
   <div class="modal">
     <div class="modal-head">
@@ -1121,30 +1161,46 @@
     <input type="hidden" id="pq_id" />
     <div class="form-grid">
       <div class="field">
-        <label>報價日期 *</label>
-        <input id="pq_date" type="date" />
+        <label>報價年月（走勢圖橫軸）*</label>
+        <input id="pq_yearMonth" type="month" onchange="syncPqDateFromMonth()" />
       </div>
       <div class="field">
-        <label>原料大類</label>
+        <label>報價日期 *</label>
+        <input id="pq_date" type="date" onchange="syncPqMonthFromDate()" />
+      </div>
+      <div class="field">
+        <label>產品類別（走勢圖分類）*</label>
         <select id="pq_category">
-          <option value="EPDM">EPDM</option>
-          <option value="BR / SBR / NBR">BR / SBR / NBR</option>
-          <option value="塑膠 / XLPE / POE">塑膠 / XLPE / POE</option>
-          <option value="化工 / 填充 / 助劑">化工 / 填充 / 助劑</option>
+          <option value="橡膠 EPDM 系列">橡膠 EPDM 系列</option>
+          <option value="SBR">SBR</option>
+          <option value="BR">BR</option>
+          <option value="NBR / 其他橡膠">NBR / 其他橡膠</option>
+          <option value="塑膠">塑膠</option>
+          <option value="化工">化工</option>
           <option value="代工 / 其他">代工 / 其他</option>
         </select>
       </div>
       <div class="field">
-        <label>原料名稱 / 牌號 *</label>
-        <input id="pq_material" placeholder="例：Dow EPDM 4725P 副牌、中東廢料" />
+        <label>產品名稱 / 牌號 *</label>
+        <input id="pq_material" list="pqMaterialHints" placeholder="例：Dow EPDM 4725P、住友 512E、SSBR 1502、奇美 H-BR" />
+        <datalist id="pqMaterialHints"></datalist>
       </div>
       <div class="field">
-        <label>供應商 / 原料來源 *</label>
+        <label>價格數字（供繪製走勢圖）*</label>
+        <input id="pq_priceNum" type="number" step="0.01" placeholder="例：760 或 28.5" />
+      </div>
+      <div class="field">
+        <label>幣別與計價單位 *</label>
+        <select id="pq_unit">
+          <option value="USD/Ton">USD / Ton（美金/噸）</option>
+          <option value="NTD/KG">NTD / KG（台幣/公斤）</option>
+          <option value="USD/KG">USD / KG（美金/公斤）</option>
+          <option value="NTD/Ton">NTD / Ton（台幣/噸）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>供應商 / 客戶來源 *</label>
         <input id="pq_supplier" placeholder="例：坤廣、LION、中東貿易商" />
-      </div>
-      <div class="field">
-        <label>報價單價與幣別 *</label>
-        <input id="pq_price" placeholder="例：USD 760 / Ton 或 NTD 28 / KG" />
       </div>
       <div class="field">
         <label>貿易條件與出貨港口</label>
@@ -1194,8 +1250,38 @@
         <label>物性指標（門尼／灰分／顏色）＆ 異常索賠機制</label>
         <input id="pq_specClaim" placeholder="例：ML 65、可接受微黃粒；水份超標 5% 扣尾款" />
       </div>
+
+      <!-- 📷 客戶／供應商提供的電子檔案（照片為主 1-5 張 + 附件 1-2 筆） -->
       <div class="field form-full">
-        <label>📋 採購 5 大必查文件／佐證（未勾選將自動亮起「⚠️ 缺件提醒」，方便採購提醒老闆）</label>
+        <label>📷 客戶／供應商提供照片（1～5 張：實拍膠塊、報價單截圖、包裝照，自動壓縮同步）</label>
+        <div class="upload-zone">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <label class="btn btn-sky btn-sm" style="margin:0;cursor:pointer;color:#fff;">
+              📷 上傳 / 拍攝照片 (<span id="pqPhotoCount">0</span>/5)
+              <input id="pq_photoInput" type="file" accept="image/*" multiple style="display:none;" onchange="handlePqPhotoUpload(event)" />
+            </label>
+            <span style="font-size:11.5px;color:#64748b;">上傳照片後會自動勾選「實拍照片」</span>
+          </div>
+          <div id="pqPhotoPreviewGrid" class="upload-preview-grid"></div>
+        </div>
+      </div>
+
+      <div class="field form-full">
+        <label>📎 電子檔案附件（選填，最多 2 筆：PDF / Excel / Word，單檔上限 650 KB）</label>
+        <div class="upload-zone">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <label class="btn btn-blue btn-sm" style="margin:0;cursor:pointer;color:#fff;">
+              📎 選擇電子檔案 (<span id="pqFileCount">0</span>/2)
+              <input id="pq_fileInput" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" multiple style="display:none;" onchange="handlePqFileUpload(event)" />
+            </label>
+            <span style="font-size:11.5px;color:#64748b;">適用原廠 TDS、SDS、正式報價單</span>
+          </div>
+          <div id="pqFilePreviewList" class="upload-preview-grid"></div>
+        </div>
+      </div>
+
+      <div class="field form-full">
+        <label>📋 採購 5 大必查文件／佐證（未勾選將自動亮起「⚠️ 缺件提醒」）</label>
         <div style="display:flex;flex-wrap:wrap;gap:10px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px;">
           <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer;"><input type="checkbox" id="pq_chk_co" style="width:16px;height:16px;" /> 產地證明(CO)</label>
           <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer;"><input type="checkbox" id="pq_chk_sds" style="width:16px;height:16px;" /> SDS安全資料表</label>
@@ -1205,13 +1291,13 @@
         </div>
       </div>
       <div class="field form-full">
-        <label>歷史比價紀錄 / 備註（後續再次報價可直接疊加記錄）</label>
-        <textarea id="pq_note" placeholder="例：[12/25] 廠商首次報 USD 760，待確認 Free Time 與實拍照..."></textarea>
+        <label>歷史比價紀錄 / 備註</label>
+        <textarea id="pq_note" placeholder="例：[12/25] 廠商報 USD 760/Ton，含鐵箱，待確認 Free Time..."></textarea>
       </div>
     </div>
     <div class="modal-foot">
       <button class="btn btn-outline" onclick="closeModal('purchaseModal')">取消</button>
-      <button class="btn btn-green" onclick="savePurchaseQuote()">💾 儲存至長期報價庫</button>
+      <button id="btnSavePq" class="btn btn-green" onclick="savePurchaseQuote()">💾 儲存報價與電子檔</button>
     </div>
   </div>
 </div>
@@ -1363,6 +1449,12 @@ let state = {
 let pqFilterCat = 'ALL';
 let pqFilterStatus = 'ALL';
 let pqSearch = '';
+let pqTrendCat = '橡膠 EPDM 系列';
+let pqTrendUnit = 'USD/Ton';
+let pqTrendMaterial = 'ALL';
+let draftPqPhotos = [];
+let draftPqFiles = [];
+let draftPqRemovedAttIds = [];
 
 let currentUser = null;
 let currentTab = 'overview';
@@ -1950,7 +2042,7 @@ async function connectFirebaseAndSync() {
 
 function downloadBundledHtml(includeCloud) {
   const snapshotObj = {
-    version: '2.6',
+    version: '2.7',
     updatedAt: Date.now(),
     firebaseConfig: includeCloud ? state.firebaseConfig : state.firebaseConfig,
     passwords: state.passwords,
@@ -3703,30 +3795,263 @@ function exportVisitAuditCSV() {
 }
 
 
-// ================= 16. 採購報價長期資料庫模組（Mars 與 採購共用） =================
+// ================= 16. 採購報價長期資料庫 ＋ 價格走勢圖 ＋ 照片/電子檔模組 =================
+const PQ_CATEGORIES = ['橡膠 EPDM 系列', 'SBR', 'BR', 'NBR / 其他橡膠', '塑膠', '化工', '代工 / 其他'];
+const PQ_LINE_COLORS = ['#2563eb', '#dc2626', '#059669', '#d97706', '#7c3aed', '#0891b2', '#db2777', '#4f46e5'];
+
+function normalizePqCategory(cat) {
+  const c = String(cat || '').trim();
+  if (PQ_CATEGORIES.includes(c)) return c;
+  if (c === 'EPDM') return '橡膠 EPDM 系列';
+  if (c.includes('SBR')) return 'SBR';
+  if (c === 'BR') return 'BR';
+  if (c.includes('NBR')) return 'NBR / 其他橡膠';
+  if (c.includes('塑膠') || c.includes('XLPE') || c.includes('POE')) return '塑膠';
+  if (c.includes('化工') || c.includes('填充') || c.includes('助劑')) return '化工';
+  return '代工 / 其他';
+}
+
+function parsePqPriceNum(q) {
+  if (q.priceNum !== undefined && q.priceNum !== null && q.priceNum !== '' && !isNaN(Number(q.priceNum))) {
+    return Number(q.priceNum);
+  }
+  const m = String(q.price || '').replace(/,/g, '').match(/(\d+(?:\.\d+)?)/);
+  return m ? Number(m[1]) : 0;
+}
+
+function parsePqUnit(q) {
+  if (q.unit) return q.unit;
+  const s = String(q.price || '').toUpperCase();
+  if (s.includes('NTD') && s.includes('KG')) return 'NTD/KG';
+  if (s.includes('NTD') && (s.includes('TON') || s.includes('噸'))) return 'NTD/Ton';
+  if (s.includes('USD') && s.includes('KG')) return 'USD/KG';
+  return 'USD/Ton';
+}
+
+function getPqYearMonth(q) {
+  if (q.yearMonth && /^\d{4}-\d{2}$/.test(q.yearMonth)) return q.yearMonth;
+  if (q.date && /^\d{4}-\d{2}/.test(q.date)) return q.date.slice(0, 7);
+  return todayStr().slice(0, 7);
+}
+
 function getMissingDocs(q) {
   const miss = [];
   if (!q.chkCo) miss.push('產地證明');
   if (!q.chkSds) miss.push('SDS');
   if (!q.chkFum) miss.push('燻蒸證明');
-  if (!q.chkPhoto) miss.push('實拍照');
+  if (!q.chkPhoto && !(q.photos && q.photos.length)) miss.push('實拍照');
   if (!q.chkTds) miss.push('物性/TDS');
   return miss;
 }
 
+function renderPurchaseTrendSection(allQuotes) {
+  // 取出有效數值報價
+  const valid = allQuotes.map(q => ({
+    ...q,
+    normCat: normalizePqCategory(q.category),
+    ym: getPqYearMonth(q),
+    num: parsePqPriceNum(q),
+    unitNorm: parsePqUnit(q)
+  })).filter(q => q.num > 0);
+
+  const catPills = ['ALL', ...PQ_CATEGORIES];
+  const unitOpts = ['USD/Ton', 'NTD/KG', 'USD/KG', 'NTD/Ton'];
+
+  // 篩選目前選定類別與單位的資料
+  const byCatUnit = valid.filter(q =>
+    (pqTrendCat === 'ALL' || q.normCat === pqTrendCat) &&
+    q.unitNorm === pqTrendUnit
+  );
+
+  // 該類別下所有產品名稱（供單一產品篩選）
+  const matNames = Array.from(new Set(byCatUnit.map(q => (q.material || '').trim()).filter(Boolean))).sort();
+  if (pqTrendMaterial !== 'ALL' && !matNames.includes(pqTrendMaterial)) {
+    pqTrendMaterial = 'ALL';
+  }
+
+  const chartData = pqTrendMaterial === 'ALL'
+    ? byCatUnit
+    : byCatUnit.filter(q => (q.material || '').trim() === pqTrendMaterial);
+
+  // 彙整 X 軸年月（升冪排列）
+  const months = Array.from(new Set(chartData.map(q => q.ym))).sort();
+
+  // 依「產品名稱」分組畫折線（同年月同產品若有多筆報價取平均，並保留明細於 tooltip）
+  const seriesMap = new Map();
+  chartData.forEach(q => {
+    const key = (q.material || '未命名').trim();
+    if (!seriesMap.has(key)) seriesMap.set(key, new Map());
+    const mMap = seriesMap.get(key);
+    if (!mMap.has(q.ym)) mMap.set(q.ym, []);
+    mMap.get(q.ym).push(q);
+  });
+
+  // 計算重點統計
+  const allNums = chartData.map(q => q.num);
+  const minVal = allNums.length ? Math.min(...allNums) : 0;
+  const maxVal = allNums.length ? Math.max(...allNums) : 0;
+  const sortedByDate = chartData.slice().sort((a, b) => (b.ym || '').localeCompare(a.ym || '') || (b.date || '').localeCompare(a.date || ''));
+  const latestItem = sortedByDate[0] || null;
+  let momStr = '—';
+  if (months.length >= 2) {
+    const lastM = months[months.length - 1];
+    const prevM = months[months.length - 2];
+    const avgOf = (m) => {
+      const arr = chartData.filter(x => x.ym === m).map(x => x.num);
+      return arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
+    };
+    const v1 = avgOf(prevM), v2 = avgOf(lastM);
+    if (v1 > 0) {
+      const diffPct = ((v2 - v1) / v1) * 100;
+      const sign = diffPct > 0 ? '+' : '';
+      momStr = `<span style="color:${diffPct > 0 ? '#dc2626' : (diffPct < 0 ? '#059669' : '#334155')};">${sign}${diffPct.toFixed(1)}%</span>`;
+    }
+  }
+
+  // 繪製純 SVG 折線圖（支援手機橫滑、零外掛依賴）
+  let svgHtml = '';
+  let legendHtml = '';
+  if (months.length === 0) {
+    svgHtml = `<div style="text-align:center;padding:34px 14px;color:#64748b;font-size:13px;">
+      尚無「<b>${esc(pqTrendCat === 'ALL' ? '全部類別' : pqTrendCat)}</b>（${esc(pqTrendUnit)}）」的數值報價資料。<br>
+      點擊「＋ 新增報價建檔」填入<b>年月、產品名稱與價格數字</b>後，走勢圖會立即自動生成！
+    </div>`;
+  } else {
+    const W = Math.max(580, months.length * 95 + 110);
+    const H = 250;
+    const padL = 62, padR = 28, padT = 22, padB = 40;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    const ySpread = (maxVal - minVal) || (maxVal * 0.2) || 100;
+    const yMin = Math.max(0, minVal - ySpread * 0.15);
+    const yMax = maxVal + ySpread * 0.15;
+    const yRange = (yMax - yMin) || 1;
+
+    const xPos = (i) => months.length === 1 ? padL + plotW / 2 : padL + (i / (months.length - 1)) * plotW;
+    const yPos = (v) => padT + plotH - ((v - yMin) / yRange) * plotH;
+
+    // 水平格線與 Y 軸刻度
+    let gridSvg = '';
+    for (let k = 0; k <= 4; k++) {
+      const val = yMin + (yRange * k) / 4;
+      const y = yPos(val);
+      gridSvg += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="#e2e8f0" stroke-dasharray="4,3" />`;
+      gridSvg += `<text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="11" fill="#64748b">${Math.round(val).toLocaleString()}</text>`;
+    }
+
+    // X 軸年月標籤
+    let xAxisSvg = '';
+    months.forEach((m, idx) => {
+      const x = xPos(idx);
+      xAxisSvg += `<text x="${x.toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#334155">${esc(m)}</text>`;
+    });
+
+    // 各產品折線與圓點
+    let linesSvg = '';
+    let dotsSvg = '';
+    let sIdx = 0;
+    seriesMap.forEach((mMap, matName) => {
+      const color = PQ_LINE_COLORS[sIdx % PQ_LINE_COLORS.length];
+      sIdx++;
+      legendHtml += `<span class="legend-item"><span class="legend-dot" style="background:${color};"></span>${esc(matName)}</span>`;
+
+      const pts = [];
+      months.forEach((m, idx) => {
+        if (!mMap.has(m)) return;
+        const arr = mMap.get(m);
+        const avg = arr.reduce((s, r) => s + r.num, 0) / arr.length;
+        const x = xPos(idx);
+        const y = yPos(avg);
+        pts.push({ x, y, avg, m, arr });
+      });
+
+      if (pts.length >= 2) {
+        const dStr = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+        linesSvg += `<path d="${dStr}" fill="none" stroke="${color}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />`;
+      }
+      pts.forEach(p => {
+        const supText = p.arr.map(r => `${r.supplier}: ${r.num}`).join(' / ');
+        const infoText = `📅 ${p.m} ｜ 🏷️ ${matName} ｜ 💰 均價 ${Number(p.avg.toFixed(2)).toLocaleString()} ${pqTrendUnit} ｜ 🏭 ${supText}`;
+        dotsSvg += `
+          <g style="cursor:pointer;" onclick="showTrendPointInfo('${esc(infoText)}')">
+            <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="6" fill="#fff" stroke="${color}" stroke-width="2.8">
+              <title>${esc(infoText)}</title>
+            </circle>
+            <text x="${p.x.toFixed(1)}" y="${(p.y - 10).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="800" fill="${color}">${Number(p.avg.toFixed(1)).toLocaleString()}</text>
+          </g>
+        `;
+      });
+    });
+
+    svgHtml = `
+      <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="display:block;max-width:none;">
+        ${gridSvg}
+        <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#94a3b8" />
+        <line x1="${padL}" y1="${padT + plotH}" x2="${W - padR}" y2="${padT + plotH}" stroke="#94a3b8" />
+        ${xAxisSvg}
+        ${linesSvg}
+        ${dotsSvg}
+      </svg>
+    `;
+  }
+
+  return `
+    <div class="trend-panel">
+      <div class="trend-head">
+        <div style="font-size:15.5px;font-weight:800;color:#0f172a;">📈 原料採購價格走勢圖（依年月 × 產品類別）</div>
+        <span style="font-size:11.5px;color:#64748b;">點擊圖上圓點可看供應商與單價明細</span>
+      </div>
+
+      <div class="cat-pills" style="padding-bottom:8px;">
+        ${catPills.map(c => `<button type="button" class="pill ${pqTrendCat===c?'active':''}" onclick="pqTrendCat='${c}';pqTrendMaterial='ALL';renderPurchaseDBView()">${c==='ALL'?'全部類別':c}</button>`).join('')}
+      </div>
+
+      <div class="trend-controls">
+        <select class="filter-select" style="height:36px;font-size:13px;" onchange="pqTrendUnit=this.value;renderPurchaseDBView()">
+          ${unitOpts.map(u => `<option value="${u}" ${pqTrendUnit===u?'selected':''}>單位：${u}</option>`).join('')}
+        </select>
+        <select class="filter-select" style="height:36px;font-size:13px;flex:1;min-width:160px;" onchange="pqTrendMaterial=this.value;renderPurchaseDBView()">
+          <option value="ALL" ${pqTrendMaterial==='ALL'?'selected':''}>顯示此類別全部產品對比 (${matNames.length} 項)</option>
+          ${matNames.map(m => `<option value="${esc(m)}" ${pqTrendMaterial===m?'selected':''}>單看產品：${esc(m)}</option>`).join('')}
+        </select>
+      </div>
+
+      <div class="trend-stats">
+        <div class="t-stat"><span>最新報價 (${latestItem ? esc(latestItem.ym) : '—'})</span><b style="color:#1d4ed8;">${latestItem ? `${latestItem.num.toLocaleString()} ${esc(pqTrendUnit)}` : '—'}</b></div>
+        <div class="t-stat"><span>區間最低價</span><b style="color:#059669;">${allNums.length ? minVal.toLocaleString() : '—'}</b></div>
+        <div class="t-stat"><span>區間最高價</span><b style="color:#dc2626;">${allNums.length ? maxVal.toLocaleString() : '—'}</b></div>
+        <div class="t-stat"><span>較前月漲跌</span><b>${momStr}</b></div>
+      </div>
+
+      <div class="svg-chart-wrap">${svgHtml}</div>
+      ${legendHtml ? `<div class="trend-legend">${legendHtml}</div>` : ''}
+      <div id="trendPointInfo" class="trend-point-info"></div>
+    </div>
+  `;
+}
+
+function showTrendPointInfo(txt) {
+  const el = document.getElementById('trendPointInfo');
+  if (!el) return;
+  el.textContent = txt;
+  el.style.display = 'block';
+}
+
 function renderPurchaseDBView() {
   const all = state.purchaseQuotes || [];
-  const cats = ['ALL', 'EPDM', 'BR / SBR / NBR', '塑膠 / XLPE / POE', '化工 / 填充 / 助劑', '代工 / 其他'];
+  const cats = ['ALL', ...PQ_CATEGORIES];
   const activeCnt = all.filter(q => (q.status || '').includes('有效') || (q.status || '').includes('已下單')).length;
   const missingCnt = all.filter(q => getMissingDocs(q).length > 0 && !(q.status || '').includes('淘汰')).length;
   const suppliers = new Set(all.map(q => (q.supplier || '').trim()).filter(Boolean)).size;
 
   const qStr = pqSearch.trim().toLowerCase();
   const filtered = all.filter(q => {
-    if (pqFilterCat !== 'ALL' && q.category !== pqFilterCat) return false;
+    const nCat = normalizePqCategory(q.category);
+    if (pqFilterCat !== 'ALL' && nCat !== pqFilterCat) return false;
     if (pqFilterStatus !== 'ALL' && q.status !== pqFilterStatus) return false;
     if (qStr) {
-      const hay = `${q.material} ${q.supplier} ${q.price} ${q.termsPort} ${q.packaging} ${q.moisture} ${q.specClaim} ${q.note}`.toLowerCase();
+      const hay = `${getPqYearMonth(q)} ${nCat} ${q.material} ${q.supplier} ${q.price} ${q.termsPort} ${q.packaging} ${q.moisture} ${q.specClaim} ${q.note}`.toLowerCase();
       if (!hay.includes(qStr)) return false;
     }
     return true;
@@ -3739,8 +4064,10 @@ function renderPurchaseDBView() {
       <div class="kpi-card" style="--accent:#d97706;"><div class="kpi-label">⚠️ 待補齊文件／照片</div><div class="kpi-val">${missingCnt} 筆</div><div class="kpi-sub">採購查漏提醒老闆補件</div></div>
     </div>
 
+    ${renderPurchaseTrendSection(all)}
+
     <div class="subtab-bar">
-      <div style="font-weight:800;font-size:15px;color:#0f172a;">📦 彥泰內部－採購報價長期資料庫（僅 Mars 與 採購 可見）</div>
+      <div style="font-weight:800;font-size:15px;color:#0f172a;">📦 採購報價明細與客戶照片檔案（僅 Mars 與 採購 可見）</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;">
         <button class="btn btn-green btn-sm" onclick="openPurchaseModal()">＋ 新增報價建檔</button>
         <button class="btn btn-slate btn-sm" onclick="exportPurchaseCSV()">📥 匯出報價庫 CSV</button>
@@ -3749,10 +4076,10 @@ function renderPurchaseDBView() {
 
     <div class="filter-panel">
       <div class="cat-pills">
-        ${cats.map(c => `<button class="pill ${pqFilterCat===c?'active':''}" onclick="pqFilterCat='${c}';renderPurchaseDBView()">${c==='ALL'?'全部原料大類':c}</button>`).join('')}
+        ${cats.map(c => `<button class="pill ${pqFilterCat===c?'active':''}" onclick="pqFilterCat='${c}';renderPurchaseDBView()">${c==='ALL'?'全部類別':c}</button>`).join('')}
       </div>
       <div class="search-row">
-        <input class="search-input" placeholder="🔍 搜尋原料名稱、牌號、供應商、港口、水份或價格..." value="${esc(pqSearch)}" oninput="pqSearch=this.value;renderPurchaseDBView()" />
+        <input class="search-input" placeholder="🔍 搜尋年月、產品名稱、牌號、供應商、港口或價格..." value="${esc(pqSearch)}" oninput="pqSearch=this.value;renderPurchaseDBView()" />
         <select class="filter-select" onchange="pqFilterStatus=this.value;renderPurchaseDBView()">
           <option value="ALL" ${pqFilterStatus==='ALL'?'selected':''}>全部狀態</option>
           <option value="🟢 評估中／有效" ${pqFilterStatus==='🟢 評估中／有效'?'selected':''}>🟢 評估中／有效</option>
@@ -3769,17 +4096,34 @@ function renderPurchaseDBView() {
   } else {
     html += `<div class="task-list">` + filtered.map(q => {
       const miss = getMissingDocs(q);
+      const nCat = normalizePqCategory(q.category);
+      const ym = getPqYearMonth(q);
+      const pNum = parsePqPriceNum(q);
+      const pUnit = parsePqUnit(q);
+      const priceLabel = pNum > 0 ? `${pNum.toLocaleString()} ${pUnit}` : (q.price || '—');
+      const photos = q.photos || [];
+      const files = q.files || [];
+      const attBlock = (photos.length || files.length) ? `
+        <div class="att-bar">
+          <div class="att-bar-head"><span>📷 客戶／供應商電子檔案（照片 ${photos.length} 張｜檔案 ${files.length} 筆）</span></div>
+          <div class="att-chips">
+            ${photos.map((p, idx) => `<button type="button" class="photo-thumb-btn" data-att-thumb="${esc(p.id)}" onclick="openPurchasePhotoLightbox('${esc(q.id)}', ${idx})" title="${esc(p.name)}">📷 ${idx+1}</button>`).join('')}
+            ${files.map(f => `<button type="button" class="file-chip" onclick="downloadTaskFile('${esc(f.id)}','${esc(f.name)}')">📄 ${esc(f.name)} (${fmtSize(f.size)}) ⬇</button>`).join('')}
+          </div>
+        </div>
+      ` : '';
+
       return `
         <div class="task-card ${miss.length && !(q.status||'').includes('淘汰') ? 'invalid' : ''}">
           <div class="task-top">
             <div class="task-badges">
-              <span class="badge b-id">${esc(q.date || '')}</span>
-              <span class="badge b-cat">${esc(q.category || 'EPDM')}</span>
+              <span class="badge b-id">📅 ${esc(ym)} (${esc(q.date || '')})</span>
+              <span class="badge b-cat">${esc(nCat)}</span>
               <span class="badge b-owner">🏭 ${esc(q.supplier)}</span>
               <span class="badge ${(q.status||'').includes('淘汰')?'b-warn':((q.status||'').includes('已下單')?'b-ball-done':'b-ball-wait')}">${esc(q.status || '🟢 評估中／有效')}</span>
               ${miss.length ? `<span class="badge b-warn">⚠️ 缺件：${esc(miss.join('、'))}</span>` : '<span class="badge b-ball-done">✅ 文件齊全</span>'}
             </div>
-            <div style="font-size:15px;font-weight:900;color:#1d4ed8;">💰 ${esc(q.price)}</div>
+            <div style="font-size:15.5px;font-weight:900;color:#1d4ed8;">💰 ${esc(priceLabel)}</div>
           </div>
 
           <div class="task-title">${esc(q.material)}</div>
@@ -3794,6 +4138,7 @@ function renderPurchaseDBView() {
           </div>
 
           ${q.specClaim ? `<div style="font-size:12.5px;color:#334155;background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:8px 10px;margin-bottom:8px;"><b>物性與索賠條件：</b>${esc(q.specClaim)}</div>` : ''}
+          ${attBlock}
           ${q.note ? `<div class="log-box">${esc(q.note)}</div>` : ''}
 
           <div class="task-foot-meta">
@@ -3802,7 +4147,7 @@ function renderPurchaseDBView() {
           </div>
 
           <div class="card-actions">
-            <button class="btn btn-outline" onclick="openPurchaseModal('${esc(q.id)}')">✏️ 編輯 / 補齊文件 / 更新報價</button>
+            <button class="btn btn-outline" onclick="openPurchaseModal('${esc(q.id)}')">✏️ 編輯 / 上傳照片 / 更新報價</button>
             <button class="btn btn-outline" style="color:#dc2626;flex:0 0 auto;min-width:60px;" onclick="deletePurchaseQuote('${esc(q.id)}')">🗑️</button>
           </div>
         </div>
@@ -3811,17 +4156,127 @@ function renderPurchaseDBView() {
   }
 
   document.getElementById('mainContent').innerHTML = html;
+  hydrateVisibleThumbnails();
+}
+
+function syncPqMonthFromDate() {
+  const d = document.getElementById('pq_date').value;
+  if (d && d.length >= 7) document.getElementById('pq_yearMonth').value = d.slice(0, 7);
+}
+function syncPqDateFromMonth() {
+  const ym = document.getElementById('pq_yearMonth').value;
+  const curD = document.getElementById('pq_date').value;
+  if (ym && (!curD || !curD.startsWith(ym))) {
+    document.getElementById('pq_date').value = ym + '-01';
+  }
+}
+
+async function handlePqPhotoUpload(ev) {
+  const files = Array.from(ev.target.files || []);
+  ev.target.value = '';
+  if (!files.length) return;
+  const remain = 5 - draftPqPhotos.length;
+  if (remain <= 0) { alert('每筆報價最多上傳 5 張照片'); return; }
+  for (const f of files.slice(0, remain)) {
+    try {
+      const comp = await compressImageFile(f);
+      const id = 'pqph_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      draftPqPhotos.push({ id, name: f.name, size: comp.size, mime: comp.mime, dataUrl: comp.dataUrl, isNew: true });
+    } catch (e) { toast('⚠️ 圖片讀取失敗：' + f.name); }
+  }
+  if (draftPqPhotos.length > 0) document.getElementById('pq_chk_photo').checked = true;
+  renderDraftPqAttachments();
+}
+
+async function handlePqFileUpload(ev) {
+  const files = Array.from(ev.target.files || []);
+  ev.target.value = '';
+  if (!files.length) return;
+  const remain = 2 - draftPqFiles.length;
+  if (remain <= 0) { alert('每筆報價最多上傳 2 筆電子檔案'); return; }
+  for (const f of files.slice(0, remain)) {
+    if (f.size > MAX_FILE_BYTES) {
+      alert(`檔案「${f.name}」大小為 ${fmtSize(f.size)}，超過 650 KB 上限。`);
+      continue;
+    }
+    try {
+      const dataUrl = await readFileAsDataUrl(f);
+      const id = 'pqfl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      draftPqFiles.push({ id, name: f.name, size: f.size, mime: f.type || 'application/octet-stream', dataUrl, isNew: true });
+    } catch (e) { toast('⚠️ 檔案讀取失敗：' + f.name); }
+  }
+  renderDraftPqAttachments();
+}
+
+function removeDraftPqPhoto(idx) {
+  const [rem] = draftPqPhotos.splice(idx, 1);
+  if (rem && !rem.isNew) draftPqRemovedAttIds.push(rem.id);
+  renderDraftPqAttachments();
+}
+function removeDraftPqFile(idx) {
+  const [rem] = draftPqFiles.splice(idx, 1);
+  if (rem && !rem.isNew) draftPqRemovedAttIds.push(rem.id);
+  renderDraftPqAttachments();
+}
+
+async function renderDraftPqAttachments() {
+  document.getElementById('pqPhotoCount').textContent = draftPqPhotos.length;
+  document.getElementById('pqFileCount').textContent = draftPqFiles.length;
+  const pg = document.getElementById('pqPhotoPreviewGrid');
+  pg.innerHTML = draftPqPhotos.map((p, idx) => `
+    <div class="up-thumb" id="dpqph_${esc(p.id)}">
+      ${p.dataUrl ? `<img src="${p.dataUrl}" alt="" />` : '<div style="display:flex;align-items:center;justify-content:center;height:100%;font-size:11px;color:#64748b;">載入中</div>'}
+      <button type="button" class="up-del" onclick="removeDraftPqPhoto(${idx})">✕</button>
+    </div>
+  `).join('');
+  for (const p of draftPqPhotos) {
+    if (!p.dataUrl) {
+      const rec = await fetchAttachmentData(p.id);
+      if (rec && rec.dataUrl) {
+        p.dataUrl = rec.dataUrl;
+        const box = document.getElementById('dpqph_' + p.id);
+        if (box) {
+          const idx = draftPqPhotos.findIndex(x => x.id === p.id);
+          box.innerHTML = `<img src="${rec.dataUrl}" alt="" /><button type="button" class="up-del" onclick="removeDraftPqPhoto(${idx})">✕</button>`;
+        }
+      }
+    }
+  }
+  const fl = document.getElementById('pqFilePreviewList');
+  fl.innerHTML = draftPqFiles.map((f, idx) => `
+    <div class="up-file-row">
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">📄 <b>${esc(f.name)}</b> (${fmtSize(f.size)})</span>
+      <button type="button" class="btn btn-outline btn-sm" style="color:#dc2626;height:28px;" onclick="removeDraftPqFile(${idx})">移除</button>
+    </div>
+  `).join('');
+}
+
+async function openPurchasePhotoLightbox(qid, startIdx) {
+  const q = (state.purchaseQuotes || []).find(x => x.id === qid);
+  if (!q || !q.photos || !q.photos.length) return;
+  lbList = q.photos;
+  lbIndex = startIdx || 0;
+  document.getElementById('lightboxModal').classList.add('open');
+  await renderLightboxImage();
 }
 
 function openPurchaseModal(qid) {
   const q = qid ? (state.purchaseQuotes || []).find(x => x.id === qid) : null;
+  // 填入既有的產品名稱自動提示，方便同產品持續輸入不同年月價格以串起走勢圖
+  const existingMats = Array.from(new Set((state.purchaseQuotes || []).map(x => (x.material || '').trim()).filter(Boolean)));
+  document.getElementById('pqMaterialHints').innerHTML = existingMats.map(m => `<option value="${esc(m)}"></option>`).join('');
+
   document.getElementById('pqModalTitle').textContent = q ? `✏️ 編輯採購報價（${q.material}）` : '📦 新增原料採購報價建檔';
   document.getElementById('pq_id').value = q ? q.id : '';
-  document.getElementById('pq_date').value = q ? (q.date || todayStr()) : todayStr();
-  document.getElementById('pq_category').value = q ? (q.category || 'EPDM') : 'EPDM';
+  const dStr = q ? (q.date || todayStr()) : todayStr();
+  document.getElementById('pq_date').value = dStr;
+  document.getElementById('pq_yearMonth').value = q ? getPqYearMonth(q) : dStr.slice(0, 7);
+  document.getElementById('pq_category').value = q ? normalizePqCategory(q.category) : (pqTrendCat !== 'ALL' ? pqTrendCat : '橡膠 EPDM 系列');
   document.getElementById('pq_material').value = q ? (q.material || '') : '';
+  const pNum = q ? parsePqPriceNum(q) : '';
+  document.getElementById('pq_priceNum').value = pNum || '';
+  document.getElementById('pq_unit').value = q ? parsePqUnit(q) : pqTrendUnit;
   document.getElementById('pq_supplier').value = q ? (q.supplier || '') : '';
-  document.getElementById('pq_price').value = q ? (q.price || '') : '';
   document.getElementById('pq_termsPort').value = q ? (q.termsPort || '') : '';
   document.getElementById('pq_packaging').value = q ? (q.packaging || '') : '';
   document.getElementById('pq_form').value = q ? (q.form || '') : '';
@@ -3836,75 +4291,130 @@ function openPurchaseModal(qid) {
   document.getElementById('pq_chk_photo').checked = q ? Boolean(q.chkPhoto) : false;
   document.getElementById('pq_chk_tds').checked = q ? Boolean(q.chkTds) : false;
   document.getElementById('pq_note').value = q ? (q.note || '') : '';
+
+  draftPqPhotos = (q && Array.isArray(q.photos)) ? q.photos.map(p => ({ ...p, isNew: false })) : [];
+  draftPqFiles = (q && Array.isArray(q.files)) ? q.files.map(f => ({ ...f, isNew: false })) : [];
+  draftPqRemovedAttIds = [];
+  renderDraftPqAttachments();
   document.getElementById('purchaseModal').classList.add('open');
 }
 
 async function savePurchaseQuote() {
   const material = document.getElementById('pq_material').value.trim();
   const supplier = document.getElementById('pq_supplier').value.trim();
-  const price = document.getElementById('pq_price').value.trim();
-  if (!material || !supplier || !price) { alert('請填寫原料名稱、供應商與報價單價'); return; }
-
-  const id = document.getElementById('pq_id').value || ('PQ-' + Date.now().toString(36).toUpperCase());
-  const existing = (state.purchaseQuotes || []).find(x => x.id === id);
-  const obj = {
-    id,
-    date: document.getElementById('pq_date').value || todayStr(),
-    category: document.getElementById('pq_category').value,
-    material,
-    supplier,
-    price,
-    termsPort: document.getElementById('pq_termsPort').value.trim(),
-    packaging: document.getElementById('pq_packaging').value.trim(),
-    form: document.getElementById('pq_form').value,
-    moisture: document.getElementById('pq_moisture').value.trim(),
-    weightRule: document.getElementById('pq_weightRule').value,
-    paymentFree: document.getElementById('pq_paymentFree').value.trim(),
-    status: document.getElementById('pq_status').value,
-    specClaim: document.getElementById('pq_specClaim').value.trim(),
-    chkCo: document.getElementById('pq_chk_co').checked,
-    chkSds: document.getElementById('pq_chk_sds').checked,
-    chkFum: document.getElementById('pq_chk_fum').checked,
-    chkPhoto: document.getElementById('pq_chk_photo').checked,
-    chkTds: document.getElementById('pq_chk_tds').checked,
-    note: document.getElementById('pq_note').value.trim(),
-    createdBy: existing ? existing.createdBy : currentUser,
-    createdAt: existing ? existing.createdAt : Date.now(),
-    updatedBy: currentUser,
-    updatedAt: Date.now()
-  };
-
-  if (!Array.isArray(state.purchaseQuotes)) state.purchaseQuotes = [];
-  if (existing) {
-    const idx = state.purchaseQuotes.findIndex(x => x.id === id);
-    state.purchaseQuotes[idx] = obj;
-  } else {
-    state.purchaseQuotes.unshift(obj);
+  const priceNum = Number(document.getElementById('pq_priceNum').value);
+  const unit = document.getElementById('pq_unit').value;
+  if (!material || !supplier || !priceNum || priceNum <= 0) {
+    alert('請填寫產品名稱、供應商與大於 0 的價格數字（走勢圖需要價格數值）');
+    return;
   }
-  closeModal('purchaseModal');
-  await persistState(`✅ 已儲存採購報價【${material}】`);
-  renderApp();
+
+  const btn = document.getElementById('btnSavePq');
+  btn.disabled = true;
+  btn.textContent = '⏳ 正在儲存與上傳照片...';
+
+  try {
+    const id = document.getElementById('pq_id').value || ('PQ-' + Date.now().toString(36).toUpperCase());
+    const existing = (state.purchaseQuotes || []).find(x => x.id === id);
+
+    for (const p of draftPqPhotos) {
+      if (p.isNew && p.dataUrl) {
+        await saveAttachmentCloudAndLocal({
+          id: p.id, taskId: id, kind: 'pq_photo', name: p.name, size: p.size, mime: p.mime,
+          dataUrl: p.dataUrl, uploadedBy: currentUser, uploadedAt: Date.now()
+        });
+      }
+    }
+    for (const f of draftPqFiles) {
+      if (f.isNew && f.dataUrl) {
+        await saveAttachmentCloudAndLocal({
+          id: f.id, taskId: id, kind: 'pq_file', name: f.name, size: f.size, mime: f.mime,
+          dataUrl: f.dataUrl, uploadedBy: currentUser, uploadedAt: Date.now()
+        });
+      }
+    }
+    for (const delId of draftPqRemovedAttIds) {
+      await deleteAttachmentCloudAndLocal(delId);
+    }
+
+    const dVal = document.getElementById('pq_date').value || todayStr();
+    const ymVal = document.getElementById('pq_yearMonth').value || dVal.slice(0, 7);
+    const catVal = document.getElementById('pq_category').value;
+
+    const obj = {
+      id,
+      yearMonth: ymVal,
+      date: dVal,
+      category: catVal,
+      material,
+      supplier,
+      priceNum,
+      unit,
+      price: `${priceNum} ${unit}`,
+      termsPort: document.getElementById('pq_termsPort').value.trim(),
+      packaging: document.getElementById('pq_packaging').value.trim(),
+      form: document.getElementById('pq_form').value,
+      moisture: document.getElementById('pq_moisture').value.trim(),
+      weightRule: document.getElementById('pq_weightRule').value,
+      paymentFree: document.getElementById('pq_paymentFree').value.trim(),
+      status: document.getElementById('pq_status').value,
+      specClaim: document.getElementById('pq_specClaim').value.trim(),
+      chkCo: document.getElementById('pq_chk_co').checked,
+      chkSds: document.getElementById('pq_chk_sds').checked,
+      chkFum: document.getElementById('pq_chk_fum').checked,
+      chkPhoto: document.getElementById('pq_chk_photo').checked || draftPqPhotos.length > 0,
+      chkTds: document.getElementById('pq_chk_tds').checked,
+      photos: draftPqPhotos.map(p => ({ id: p.id, name: p.name, size: p.size, mime: p.mime })),
+      files: draftPqFiles.map(f => ({ id: f.id, name: f.name, size: f.size, mime: f.mime })),
+      note: document.getElementById('pq_note').value.trim(),
+      createdBy: existing ? existing.createdBy : currentUser,
+      createdAt: existing ? existing.createdAt : Date.now(),
+      updatedBy: currentUser,
+      updatedAt: Date.now()
+    };
+
+    if (!Array.isArray(state.purchaseQuotes)) state.purchaseQuotes = [];
+    if (existing) {
+      const idx = state.purchaseQuotes.findIndex(x => x.id === id);
+      state.purchaseQuotes[idx] = obj;
+    } else {
+      state.purchaseQuotes.unshift(obj);
+    }
+    pqTrendCat = catVal;
+    pqTrendUnit = unit;
+    closeModal('purchaseModal');
+    await persistState(`✅ 已儲存報價【${material}】並更新走勢圖`);
+    renderApp();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '💾 儲存報價與電子檔';
+  }
 }
 
 async function deletePurchaseQuote(qid) {
-  if (!confirm('確定刪除此筆採購報價紀錄？')) return;
+  if (!confirm('確定刪除此筆採購報價與其附件照片？')) return;
+  const q = (state.purchaseQuotes || []).find(x => x.id === qid);
+  if (q) {
+    for (const p of (q.photos || [])) await deleteAttachmentCloudAndLocal(p.id);
+    for (const f of (q.files || [])) await deleteAttachmentCloudAndLocal(f.id);
+  }
   state.purchaseQuotes = (state.purchaseQuotes || []).filter(x => x.id !== qid);
   await persistState('🗑️ 已刪除採購報價');
   renderApp();
 }
 
 function exportPurchaseCSV() {
-  const cols = ['報價日期','原料大類','原料名稱','供應商','報價單價','貿易條件/港口','包裝','膠塊型態','水份/雜質','計價扣重','付款/免櫃期','狀態','物性與索賠','缺件提醒','備註','最後更新者'];
+  const cols = ['報價年月','報價日期','產品類別','產品名稱','供應商','價格數字','單位','貿易條件/港口','包裝','膠塊型態','水份/雜質','計價扣重','付款/免櫃期','狀態','物性與索賠','照片數','檔案數','缺件提醒','備註','最後更新者'];
   const rows = [cols.join(',')];
   (state.purchaseQuotes || []).forEach(q => {
     const miss = getMissingDocs(q).join('、') || '齊全';
-    const vals = [q.date,q.category,q.material,q.supplier,q.price,q.termsPort,q.packaging,q.form,q.moisture,q.weightRule,q.paymentFree,q.status,q.specClaim,miss,q.note,q.updatedBy||q.createdBy];
+    const vals = [getPqYearMonth(q),q.date,normalizePqCategory(q.category),q.material,q.supplier,parsePqPriceNum(q),parsePqUnit(q),q.termsPort,q.packaging,q.form,q.moisture,q.weightRule,q.paymentFree,q.status,q.specClaim,(q.photos||[]).length,(q.files||[]).length,miss,q.note,q.updatedBy||q.createdBy];
     rows.push(vals.map(x => `"${String(x ?? '').replace(/"/g,'""')}"`).join(','));
   });
   const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `TIT_採購報價長期資料庫_${todayStr()}.csv`;
+  a.download = `TIT_採購報價與走勢資料庫_${todayStr()}.csv`;
   a.click();
   toast('📥 已匯出採購報價庫 CSV');
 }
