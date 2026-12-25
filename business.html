@@ -580,6 +580,14 @@
     font-size: 12.5px; font-weight: 700; display: none;
   }
 
+
+  /* 成交機率星等徽章（對應試算表配色）＆ 今日推銷達標標籤 */
+  .b-prob-3 { background: #991b1b; color: #ffffff; border: 1px solid #7f1d1d; }
+  .b-prob-2 { background: #ede9fe; color: #6d28d9; border: 1px solid #c4b5fd; }
+  .b-prob-1 { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
+  .daily-goal-ok { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+  .daily-goal-warn { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+
 </style>
 </head>
 <body>
@@ -587,7 +595,7 @@
 <!-- 內嵌快照資料區：已焊入專屬雲端連線鑰匙 -->
 <script id="embedded-snapshot" type="application/json">
 {
-  "version": "2.7",
+  "version": "2.8",
   "updatedAt": 0,
   "firebaseConfig": {
     "apiKey": "AIzaSyBpO_mIskiWSp_iueCV44GEB1bK0QZD-cA",
@@ -727,13 +735,21 @@
         <label>預估銷售金額（選填，僅業務與 Mars 可見）</label>
         <input id="f_amount" type="number" placeholder="例：350000" />
       </div>
-      <div class="field form-full">
+      <div class="field">
         <label>球在誰手上</label>
         <select id="f_ball">
           <option value="🟡 等對方回覆">🟡 等對方回覆</option>
           <option value="🔴 我方待辦">🔴 我方待辦</option>
           <option value="🟢 已報價待定">🟢 已報價待定</option>
           <option value="✅ 已結案">✅ 已結案</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>成交機率標記（對應星等漏斗）</label>
+        <select id="f_prob">
+          <option value="★">★ 曝光／初步推銷</option>
+          <option value="★★">★★ 報價／評估中</option>
+          <option value="★★★">★★★ 高機率／準備成交</option>
         </select>
       </div>
       <div class="field">
@@ -1080,13 +1096,21 @@
           <option value="🔧 客訴處理">🔧 客訴處理</option>
         </select>
       </div>
-      <div class="field form-full">
+      <div class="field">
         <label>查核狀態</label>
         <select id="v_auditStatus">
           <option value="🟢 有效推進">🟢 有效推進</option>
           <option value="🎁 公關維護">🎁 公關維護（送禮／寒暄）</option>
           <option value="🟡 待確認">🟡 待確認（等回覆）</option>
           <option value="🔴 無效拜訪">🔴 無效拜訪（無具體進展）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>成交機率（★～★★★）</label>
+        <select id="v_prob">
+          <option value="★">★ 曝光／初步推銷</option>
+          <option value="★★">★★ 報價／評估中</option>
+          <option value="★★★">★★★ 高機率／準備成交</option>
         </select>
       </div>
       <div class="field form-full">
@@ -1134,9 +1158,17 @@
           <option value="🔴 無效拜訪">🔴 無效拜訪（無具體進展）</option>
         </select>
       </div>
-      <div class="field form-full">
+      <div class="field">
         <label>重新計算下次追蹤日 <span id="va_postponeTag" style="color:#2563eb;"></span></label>
         <input id="va_nextDate" type="date" />
+      </div>
+      <div class="field">
+        <label>更新成交機率</label>
+        <select id="va_prob">
+          <option value="★">★ 曝光／初步推銷</option>
+          <option value="★★">★★ 報價／評估中</option>
+          <option value="★★★">★★★ 高機率／準備成交</option>
+        </select>
       </div>
       <div class="field form-full">
         <label>本次補充內容（會自動加上時間戳記並疊加在最上方）*</label>
@@ -1432,6 +1464,7 @@ let visitFilterRegion = 'ALL';
 let visitFilterGrade = 'ALL';
 let visitFilterMethod = 'ALL';
 let visitFilterPurpose = 'ALL';
+let visitFilterProb = 'ALL';
 let visitSearch = '';
 let pickerQuickFilter = 'ALL'; // ALL | ⭐ A級主力 | 🔵 B級報價中 | ⚪ C級開發/公關 | 北區 | 中區 | 南區 | 外銷／貿易
 
@@ -1461,6 +1494,8 @@ let currentTab = 'overview';
 let filterCat = 'ALL';
 let filterSearch = '';
 let filterBall = 'ALL';
+let filterProb = 'ALL';
+const DAILY_PUSH_GOAL = 3;
 let failedAttempts = 0;
 let lockUntil = 0;
 let idleTimer = null;
@@ -1609,6 +1644,23 @@ function calcPlus2Workday(baseDateStr) {
   return { date: fmtDate(target), postponed };
 }
 
+function probBadgeHtml(p) {
+  const val = p || '★';
+  const cls = val === '★★★' ? 'b-prob-3' : (val === '★★' ? 'b-prob-2' : 'b-prob-1');
+  return `<span class="badge ${cls}">${esc(val)}</span>`;
+}
+function getTodayPushCount(ownerName) {
+  const td = todayStr();
+  const vCnt = (state.visitLogs || []).filter(v => v.owner === ownerName && v.date === td).length;
+  const tCnt = (state.tasks || []).filter(t => t.owner === ownerName && t.visitDate === td).length;
+  return vCnt + tCnt;
+}
+function getHighProbCount(ownerName) {
+  const v3 = (state.visitLogs || []).filter(v => v.owner === ownerName && v.prob === '★★★').length;
+  const t3 = (state.tasks || []).filter(t => t.owner === ownerName && t.ball !== '✅ 已結案' && t.prob === '★★★').length;
+  return v3 + t3;
+}
+
 // ================= 5. 資料正規化與舊版無縫繼承 =================
 function normalizeTask(raw, idx) {
   const vDate = raw.visitDate || raw.date || todayStr();
@@ -1632,6 +1684,7 @@ function normalizeTask(raw, idx) {
     qty: raw.qty || raw.quantity || raw.tons || '',
     amount: Number(raw.amount || raw.salesAmount || 0) || 0,
     ball: raw.ball || (raw.status === '已結案' ? '✅ 已結案' : '🟡 等對方回覆'),
+    prob: raw.prob || '★',
     p1: raw.p1 || pts[0] || '',
     p2: raw.p2 || pts[1] || '',
     p3: raw.p3 || pts[2] || '',
@@ -2042,7 +2095,7 @@ async function connectFirebaseAndSync() {
 
 function downloadBundledHtml(includeCloud) {
   const snapshotObj = {
-    version: '2.7',
+    version: '2.8',
     updatedAt: Date.now(),
     firebaseConfig: includeCloud ? state.firebaseConfig : state.firebaseConfig,
     passwords: state.passwords,
@@ -2113,6 +2166,7 @@ async function handleLogin() {
     currentTab = (user === 'Mars') ? 'overview' : (user === '採購' ? 'purchase' : (DEPT_ACCOUNTS.includes(user) ? 'dept_inbox' : 'my_tasks'));
     filterCat = 'ALL';
     filterBall = 'ALL';
+    filterProb = 'ALL';
     filterSearch = '';
 
     const nowStr = fmtDateTime(Date.now());
@@ -2310,6 +2364,7 @@ function renderOverviewView() {
       <div class="kpi-card" style="--accent:#dc2626;"><div class="kpi-label">🔴 逾期未追蹤</div><div class="kpi-val">${overdue.length} 件</div><div class="kpi-sub">需立即聯繫防斷線</div></div>
       <div class="kpi-card" style="--accent:#d97706;"><div class="kpi-label">⚠️ 無效拜訪警示</div><div class="kpi-val">${invalid.length} 件</div><div class="kpi-sub">缺重點 4 或追蹤日</div></div>
       <div class="kpi-card" style="--accent:#0d9488;"><div class="kpi-label">🌐 國貿 / 🏭 廠務待辦</div><div class="kpi-val">${deptTrade} / ${deptFactory}</div><div class="kpi-sub">待處理跨部門請求</div></div>
+      <div class="kpi-card" style="--accent:#991b1b;"><div class="kpi-label">🔥 ★★★ 高機率案件</div><div class="kpi-val">${active.filter(t => t.prob === '★★★').length + (state.visitLogs || []).filter(v => v.prob === '★★★').length} 筆</div><div class="kpi-sub">高機率預估 $${active.filter(t => t.prob === '★★★').reduce((s,t)=>s+(Number(t.amount)||0),0).toLocaleString()}</div></div>
       <div class="kpi-card" style="--accent:#059669;"><div class="kpi-label">💰 進行中預估額</div><div class="kpi-val">$${totalAmt.toLocaleString()}</div><div class="kpi-sub">僅 Mars 戰情室可見</div></div>
     </div>
 
@@ -2325,7 +2380,7 @@ function renderOverviewView() {
             <div class="team-head"><span>${u === 'Mars' ? '👤 Mars（管理者）' : (u === 'TIT' ? '🏢 TIT 公司號' : '💼 ' + u)}</span><span style="font-size:12px;color:#2563eb;">看明細 →</span></div>
             <div class="team-login-meta">
               <span>🕒 登入：${ls ? esc(ls.lastTime.slice(5)) : '尚未登入'}</span>
-              <span>${ls ? `${esc(ls.device)} (${ls.count}次)` : '0次'}</span>
+              <span class="badge ${getTodayPushCount(u) >= DAILY_PUSH_GOAL ? 'daily-goal-ok' : 'daily-goal-warn'}">今日推銷 ${getTodayPushCount(u)}/${DAILY_PUSH_GOAL}</span>
             </div>
             <div class="team-mini" style="grid-template-columns:repeat(4,1fr);">
               <div class="mini-box"><b>${uAct}</b><span>任務中</span></div>
@@ -2442,6 +2497,7 @@ function renderTaskListView() {
   const filtered = list.filter(t => {
     if (filterCat !== 'ALL' && t.category !== filterCat) return false;
     if (filterBall !== 'ALL' && t.ball !== filterBall) return false;
+    if (filterProb !== 'ALL' && (t.prob || '★') !== filterProb) return false;
     if (filterSearch) {
       const q = filterSearch.toLowerCase();
       const hay = `${t.client} ${t.spec} ${t.route} ${t.terms} ${t.request} ${t.logs} ${t.p1} ${t.p4}`.toLowerCase();
@@ -2467,6 +2523,12 @@ function renderTaskListView() {
           <option value="🔴 我方待辦" ${filterBall==='🔴 我方待辦'?'selected':''}>🔴 我方待辦</option>
           <option value="🟢 已報價待定" ${filterBall==='🟢 已報價待定'?'selected':''}>🟢 已報價待定</option>
           <option value="✅ 已結案" ${filterBall==='✅ 已結案'?'selected':''}>✅ 已結案</option>
+        </select>
+        <select class="filter-select" onchange="setFilterProb(this.value)">
+          <option value="ALL" ${filterProb==='ALL'?'selected':''}>全部機率</option>
+          <option value="★★★" ${filterProb==='★★★'?'selected':''}>★★★ 高機率</option>
+          <option value="★★" ${filterProb==='★★'?'selected':''}>★★ 評估報價</option>
+          <option value="★" ${filterProb==='★'?'selected':''}>★ 曝光推銷</option>
         </select>
       </div>
     </div>
@@ -2586,6 +2648,7 @@ function renderTaskCard(t, deptPrivacyMode) {
           <span class="badge b-owner">${esc(t.owner)}</span>
           <span class="badge b-cat">${esc(t.category)}</span>
           <span class="badge ${ballCls}">${esc(t.ball)}</span>
+          ${probBadgeHtml(t.prob)}
           ${ov ? `<span class="badge b-warn">🔴 已逾期</span>` : ''}
           ${inv ? `<span class="badge b-warn">⚠️ 無效拜訪警示（缺重點4）</span>` : ''}
           ${t.postponed ? `<span class="badge b-mon">📅 遇休順延下週一</span>` : ''}
@@ -2867,6 +2930,7 @@ function openTaskModal(id) {
   document.getElementById('f_qty').value = t ? t.qty : '';
   document.getElementById('f_amount').value = t && t.amount ? t.amount : '';
   document.getElementById('f_ball').value = t ? t.ball : '🟡 等對方回覆';
+  document.getElementById('f_prob').value = t ? (t.prob || '★') : '★';
   document.getElementById('f_p1').value = t ? t.p1 : '';
   document.getElementById('f_p2').value = t ? t.p2 : '';
   document.getElementById('f_p3').value = t ? t.p3 : '';
@@ -2940,6 +3004,7 @@ async function saveTask() {
       qty: document.getElementById('f_qty').value.trim(),
       amount: Number(document.getElementById('f_amount').value) || 0,
       ball: document.getElementById('f_ball').value,
+      prob: document.getElementById('f_prob').value,
       p1: document.getElementById('f_p1').value.trim(),
       p2: document.getElementById('f_p2').value.trim(),
       p3: document.getElementById('f_p3').value.trim(),
@@ -3162,10 +3227,10 @@ function importJsonBackup(ev) {
 }
 
 function exportCSV() {
-  const cols = ['編號','負責人','分類','對象','拜訪日','追蹤日','品項規格','貨源去向','貿易條件','數量','預估金額','球權','重點1','重點2','重點3','重點4','跨部門','部門狀態','請求任務','部門回覆','照片數','文件數','雲端連結','更新紀錄','最後更新者'];
+  const cols = ['編號','負責人','分類','對象','拜訪日','追蹤日','品項規格','貨源去向','貿易條件','數量','預估金額','球權','成交機率','重點1','重點2','重點3','重點4','跨部門','部門狀態','請求任務','部門回覆','照片數','文件數','雲端連結','更新紀錄','最後更新者'];
   const rows = [cols.join(',')];
   state.tasks.forEach(t => {
-    const vals = [t.id,t.owner,t.category,t.client,t.visitDate,t.followDate,t.spec,t.route,t.terms,t.qty,t.amount,t.ball,t.p1,t.p2,t.p3,t.p4,t.dept,t.deptStatus,t.request,t.deptReply,(t.photos||[]).length,(t.files||[]).length,t.driveUrl||'',t.logs,t.updatedBy||''];
+    const vals = [t.id,t.owner,t.category,t.client,t.visitDate,t.followDate,t.spec,t.route,t.terms,t.qty,t.amount,t.ball,t.prob||'★',t.p1,t.p2,t.p3,t.p4,t.dept,t.deptStatus,t.request,t.deptReply,(t.photos||[]).length,(t.files||[]).length,t.driveUrl||'',t.logs,t.updatedBy||''];
     rows.push(vals.map(v => `"${String(v ?? '').replace(/"/g,'""')}"`).join(','));
   });
   const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
@@ -3178,6 +3243,7 @@ function exportCSV() {
 
 function setFilterCat(c) { filterCat = c; renderApp(); }
 function setFilterBall(b) { filterBall = b; renderApp(); }
+function setFilterProb(p) { filterProb = p; renderApp(); }
 function setFilterSearch(s) { filterSearch = s; renderTaskListView(); hydrateVisibleThumbnails(); }
 function closeModal(id) { document.getElementById(id).classList.remove('open'); }
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
@@ -3302,6 +3368,12 @@ function renderVisitsHubView() {
             <option value="📄 收款／對帳" ${visitFilterPurpose==='📄 收款／對帳'?'selected':''}>📄 收款／對帳</option>
             <option value="🔧 客訴處理" ${visitFilterPurpose==='🔧 客訴處理'?'selected':''}>🔧 客訴處理</option>
           </select>
+          <select class="filter-select" onchange="visitFilterProb=this.value;renderVisitsHubView()">
+            <option value="ALL" ${visitFilterProb==='ALL'?'selected':''}>全部機率</option>
+            <option value="★★★" ${visitFilterProb==='★★★'?'selected':''}>★★★ 高機率</option>
+            <option value="★★" ${visitFilterProb==='★★'?'selected':''}>★★ 評估報價</option>
+            <option value="★" ${visitFilterProb==='★'?'selected':''}>★ 曝光推銷</option>
+          </select>
         ` : ''}
       </div>
     </div>
@@ -3365,6 +3437,7 @@ function renderVisitsHubView() {
     const list = logs.filter(v => {
       if (visitFilterMethod !== 'ALL' && v.method !== visitFilterMethod) return false;
       if (visitFilterPurpose !== 'ALL' && v.purpose !== visitFilterPurpose) return false;
+      if (visitFilterProb !== 'ALL' && (v.prob || '★') !== visitFilterProb) return false;
       if (q && !`${v.company} ${v.contact} ${v.region || ''} ${v.grade || ''} ${v.summary} ${v.method} ${v.purpose}`.toLowerCase().includes(q)) return false;
       return true;
     }).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
@@ -3379,7 +3452,7 @@ function renderVisitsHubView() {
             <th>業務</th>
             <th>公司 / 窗口 / 分類</th>
             <th>接觸方式</th>
-            <th>拜訪目的</th>
+            <th>拜訪目的 / 機率</th>
             <th>查核摘要</th>
             <th>下次追蹤日</th>
             <th>查核狀態</th>
@@ -3396,7 +3469,10 @@ function renderVisitsHubView() {
                 <div style="margin-top:3px;display:flex;gap:4px;flex-wrap:wrap;">${gradeBadgeHtml(v.grade)}${regionBadgeHtml(v.region)}</div>
               </td>
               <td style="white-space:nowrap;">${esc(v.method)}</td>
-              <td style="white-space:nowrap;"><span class="badge ${v.purpose.includes('送禮')?'b-ball-them':'b-cat'}">${esc(v.purpose)}</span></td>
+              <td style="white-space:nowrap;">
+                <span class="badge ${v.purpose.includes('送禮')?'b-ball-them':'b-cat'}">${esc(v.purpose)}</span>
+                <div style="margin-top:4px;">${probBadgeHtml(v.prob)}</div>
+              </td>
               <td style="min-width:220px;white-space:pre-line;line-height:1.55;">${esc(v.summary || '—')}${v.updatedAt && v.updatedAt !== v.createdAt ? `<div style="font-size:11px;color:#94a3b8;margin-top:4px;">最後更新：${fmtDateTime(v.updatedAt)} (${esc(v.updatedBy || v.createdBy || '')})</div>` : ''}</td>
               <td style="white-space:nowrap;">${esc(v.nextDate || '—')}${v.postponed ? '<br><span class="badge b-mon">順延週一</span>' : ''}</td>
               <td style="white-space:nowrap;"><span class="badge ${v.auditStatus.includes('無效')?'b-warn':(v.auditStatus.includes('有效')?'b-ball-done':'b-ball-them')}">${esc(v.auditStatus)}</span></td>
@@ -3486,6 +3562,7 @@ function autoAdjustAuditStatus() {
     document.getElementById('v_auditStatus').value = '🎁 公關維護';
   } else {
     document.getElementById('v_auditStatus').value = '🟢 有效推進';
+    document.getElementById('v_prob').value = '★';
   }
 }
 
@@ -3601,26 +3678,29 @@ function renderMarsAuditRepBoard() {
     const invalidCnt = uLogs.filter(v => (v.auditStatus || '').includes('無效')).length;
     const lastLog = uLogs.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0))[0];
     const lastDate = lastLog ? lastLog.date : '';
-    const isZero = uLogs.length === 0;
-    const isStale = !isZero && lastDate < threeDaysAgo;
-    const statusBadge = isZero
-      ? '<span class="badge b-warn">🔴 尚未登記</span>'
-      : (isStale ? '<span class="badge b-ball-them">🟠 逾3天未登記</span>' : '<span class="badge b-ball-done">🟢 持續更新中</span>');
+    const todayPush = getTodayPushCount(u);
+    const highProbCnt = getHighProbCount(u);
+    const metToday = todayPush >= DAILY_PUSH_GOAL;
+    const isZero = uLogs.length === 0 && todayPush === 0;
+    const statusBadge = metToday
+      ? `<span class="badge daily-goal-ok">✅ 今日達標 ${todayPush}/${DAILY_PUSH_GOAL}</span>`
+      : `<span class="badge daily-goal-warn">⚠️ 今日 ${todayPush}/${DAILY_PUSH_GOAL} 件</span>`;
     const activeCls = visitFilterOwner === u ? 'active-filter' : '';
 
     return `
-      <div class="audit-rep-card ${isZero ? 'zero-warn' : ''} ${activeCls}" onclick="filterMarsByRep('${u}')">
+      <div class="audit-rep-card ${!metToday ? 'zero-warn' : ''} ${activeCls}" onclick="filterMarsByRep('${u}')">
         <div class="audit-rep-head">
           <span>${u === 'Mars' ? '👤 Mars' : (u === 'TIT' ? '🏢 TIT' : '💼 ' + u)}</span>
           ${statusBadge}
         </div>
-        <div class="audit-rep-nums">
-          <div class="audit-num-box"><b style="color:${weekCnt ? '#2563eb' : '#dc2626'};">${weekCnt}</b><span>近7天登記</span></div>
-          <div class="audit-num-box"><b>${uLogs.length}</b><span>累計總次</span></div>
+        <div class="audit-rep-nums" style="grid-template-columns:repeat(4,1fr);">
+          <div class="audit-num-box"><b style="color:${metToday ? '#059669' : '#dc2626'};">${todayPush}/${DAILY_PUSH_GOAL}</b><span>今日推銷</span></div>
+          <div class="audit-num-box"><b style="color:#991b1b;">${highProbCnt}</b><span>★★★高率</span></div>
+          <div class="audit-num-box"><b style="color:${weekCnt ? '#2563eb' : '#64748b'};">${weekCnt}</b><span>近7天記</span></div>
           <div class="audit-num-box"><b style="color:${invalidCnt ? '#dc2626' : '#059669'};">${invalidCnt}</b><span>無效警示</span></div>
         </div>
         <div class="audit-rep-foot">
-          <span>客戶 ${uClients.length} 家｜親訪 ${inPerson} / 電聯 ${phoneCnt}</span>
+          <span>累計 ${uLogs.length} 次（親訪 ${inPerson}/電聯 ${phoneCnt}）</span>
           <span>最後：${lastDate ? esc(lastDate.slice(5)) : '無'}</span>
         </div>
       </div>
@@ -3630,7 +3710,7 @@ function renderMarsAuditRepBoard() {
   return `
     <div class="panel-card" style="padding:14px;margin-bottom:14px;">
       <div class="panel-title" style="margin-bottom:10px;">
-        <span>👥 管理員檢討看板：各業務登記狀況（點選姓名直接篩選明細）</span>
+        <span>👥 管理員檢討看板：每日推銷目標（≥3件）＆ ★★★ 高機率追蹤</span>
         ${visitFilterOwner !== 'ALL' ? `<button class="btn btn-outline btn-sm" onclick="visitFilterOwner='ALL';renderVisitsHubView()">顯示全部業務</button>` : '<span style="font-size:12px;color:#64748b;">一眼看出誰沒在登記、方便會議檢討</span>'}
       </div>
       <div class="audit-board-grid" style="margin-bottom:0;">${cards}</div>
@@ -3664,6 +3744,7 @@ function openVisitLogModal(preClientId, editVid) {
     document.getElementById('v_method').value = editObj.method || '🚗 親自拜訪';
     document.getElementById('v_purpose').value = editObj.purpose || '💼 業務拜訪';
     document.getElementById('v_auditStatus').value = editObj.auditStatus || '🟢 有效推進';
+    document.getElementById('v_prob').value = editObj.prob || '★';
     document.getElementById('v_summary').value = editObj.summary || '';
   } else {
     document.getElementById('v_clientId').value = preClientId || list[0].id;
@@ -3711,6 +3792,7 @@ async function saveVisitLog() {
     nextDate: nextD || calc.date,
     postponed: (nextD === calc.date) ? calc.postponed : false,
     auditStatus,
+    prob: document.getElementById('v_prob').value || '★',
     createdBy: existing ? existing.createdBy : currentUser,
     createdAt: existing ? existing.createdAt : Date.now(),
     updatedBy: currentUser,
@@ -3739,6 +3821,7 @@ function openVisitAppendModal(vid) {
   document.getElementById('va_oldSummary').textContent = v.summary || '（原紀錄無摘要）';
   document.getElementById('va_method').value = '對方回電';
   document.getElementById('va_status').value = v.auditStatus || '🟢 有效推進';
+  document.getElementById('va_prob').value = v.prob || '★';
   const calc = calcPlus2Workday(todayStr());
   document.getElementById('va_nextDate').value = calc.date;
   document.getElementById('va_postponeTag').textContent = calc.postponed ? '（📅 遇休順延週一）' : '';
@@ -3760,6 +3843,7 @@ async function submitVisitAppend() {
   const newLine = `[${stamp} ${tag}] ${txt}`;
   v.summary = newLine + (v.summary ? '\n' + v.summary : '');
   v.auditStatus = document.getElementById('va_status').value;
+  v.prob = document.getElementById('va_prob').value || v.prob || '★';
   const nextD = document.getElementById('va_nextDate').value;
   const calc = calcPlus2Workday(todayStr());
   v.nextDate = nextD || calc.date;
@@ -3780,10 +3864,10 @@ async function deleteVisitLog(vid) {
 }
 
 function exportVisitAuditCSV() {
-  const cols = ['日期','負責業務','公司名稱','聯絡窗口','地區','客戶分級','接觸方式','拜訪目的','查核摘要','下次追蹤日','查核狀態','建檔者'];
+  const cols = ['日期','負責業務','公司名稱','聯絡窗口','地區','客戶分級','接觸方式','拜訪目的','成交機率','查核摘要','下次追蹤日','查核狀態','建檔者'];
   const rows = [cols.join(',')];
   (state.visitLogs || []).forEach(v => {
-    const vals = [v.date,v.owner,v.company,v.contact,v.region||'',v.grade||'',v.method,v.purpose,v.summary,v.nextDate,v.auditStatus,v.createdBy];
+    const vals = [v.date,v.owner,v.company,v.contact,v.region||'',v.grade||'',v.method,v.purpose,v.prob||'★',v.summary,v.nextDate,v.auditStatus,v.createdBy];
     rows.push(vals.map(x => `"${String(x ?? '').replace(/"/g,'""')}"`).join(','));
   });
   const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
