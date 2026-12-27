@@ -588,6 +588,70 @@
   .daily-goal-ok { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
   .daily-goal-warn { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
 
+
+  /* 銷售預估漏斗表 & 客戶全景對話抽屜 */
+  .company-link {
+    background: none; border: none; padding: 0; margin: 0;
+    color: #1d4ed8; font-weight: 800; font-size: 13.5px; cursor: pointer;
+    text-align: left; text-decoration: underline; text-underline-offset: 3px;
+  }
+  .company-link:hover { color: #1e40af; }
+  .funnel-chk {
+    width: 19px; height: 19px; cursor: pointer; accent-color: #2563eb;
+  }
+  .funnel-cnt-pill {
+    display: inline-block; min-width: 28px; text-align: center;
+    padding: 2px 6px; border-radius: 6px; font-weight: 800; font-size: 12px;
+    background: #f1f5f9; color: #334155;
+  }
+  .funnel-cnt-pill.hot { background: #fce7f3; color: #9d174d; }
+  .wd-tag {
+    display: inline-block; padding: 2px 6px; border-radius: 6px;
+    font-size: 11px; font-weight: 700; background: #ecfdf5; color: #065f46;
+  }
+  .hub-sec-title {
+    font-size: 13.5px; font-weight: 800; color: #0f172a;
+    margin: 14px 0 8px; padding-bottom: 5px; border-bottom: 1.5px solid #e2e8f0;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .hub-item {
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;
+    padding: 10px 12px; margin-bottom: 8px; font-size: 12.5px;
+  }
+
+
+  /* 管理員交辦任務 ＆ 各單位效率看板 */
+  .eff-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px; margin-bottom: 14px;
+  }
+  .eff-card {
+    background: #fff; border: 1.5px solid var(--border); border-radius: 12px;
+    padding: 12px 14px; box-shadow: var(--shadow); cursor: pointer;
+    transition: transform .12s, border-color .15s;
+  }
+  .eff-card:hover { transform: translateY(-2px); border-color: #60a5fa; }
+  .eff-card.active-filter { border-color: #2563eb; background: #eff6ff; box-shadow: 0 0 0 2px rgba(37,99,235,0.18); }
+  .eff-card.has-overdue { border-left: 5px solid #dc2626; }
+  .eff-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px; font-weight: 800; font-size: 14.5px; }
+  .eff-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; text-align: center; margin-bottom: 7px; }
+  .eff-m-box { background: #f8fafc; border-radius: 8px; padding: 6px 4px; }
+  .eff-m-box b { display: block; font-size: 14.5px; }
+  .eff-m-box span { font-size: 10.5px; color: var(--muted); }
+  .eff-foot { font-size: 11.5px; color: #475569; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
+  .ao-timeline {
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px;
+    padding: 9px 12px; margin-bottom: 10px; max-height: 160px; overflow-y: auto;
+  }
+  .ao-tl-row {
+    font-size: 12.5px; padding: 5px 0; border-bottom: 1px dashed #e2e8f0; color: #1e293b;
+  }
+  .ao-tl-row:last-child { border-bottom: none; }
+  .b-pri-hi { background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+  .b-pri-mid { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+  .b-pri-low { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
+  .b-st-review { background: #ffedd5; color: #c2410c; border: 1px solid #fdba74; }
+
 </style>
 </head>
 <body>
@@ -595,7 +659,7 @@
 <!-- 內嵌快照資料區：已焊入專屬雲端連線鑰匙 -->
 <script id="embedded-snapshot" type="application/json">
 {
-  "version": "2.8",
+  "version": "3.0",
   "updatedAt": 0,
   "firebaseConfig": {
     "apiKey": "AIzaSyBpO_mIskiWSp_iueCV44GEB1bK0QZD-cA",
@@ -612,7 +676,10 @@
   "loginLogs": [],
   "clients": [],
   "visitLogs": [],
-  "purchaseQuotes": []
+  "purchaseQuotes": [],
+  "salesFunnel": [],
+  "inventoryBaseline": { "amount": 41468327, "kg": 1632145 },
+  "adminOrders": []
 }
 </script>
 
@@ -663,6 +730,7 @@
   <main class="container">
     <div id="cloudErrBanner" class="info-banner" style="display:none;background:#fef2f2;border-color:#fca5a5;color:#991b1b;"></div>
     <div id="migrationBanner" class="info-banner" style="display:none;"></div>
+    <div id="adminOrderAlertBanner" class="info-banner" style="display:none;background:#fff7ed;border-color:#fdba74;color:#9a3412;"></div>
     <div id="tabsBar" class="tabs-bar"></div>
     <div id="mainContent"></div>
   </main>
@@ -1334,6 +1402,228 @@
   </div>
 </div>
 
+
+<!-- 新增 / 編輯 銷售預估漏斗紀錄 Modal -->
+<div id="funnelModal" class="modal-backdrop">
+  <div class="modal" style="max-width:600px;">
+    <div class="modal-head">
+      <h3 id="fnModalTitle">📈 新增銷售預估漏斗紀錄</h3>
+      <button class="close-x" onclick="closeModal('funnelModal')">✕</button>
+    </div>
+    <input type="hidden" id="fn_id" />
+    <div class="form-grid">
+      <div class="field">
+        <label>負責業務</label>
+        <select id="fn_owner">
+          <option value="Garvey">Garvey</option>
+          <option value="TIT">TIT（公司號）</option>
+          <option value="Mars">Mars</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>廠商 / 客戶名稱 *</label>
+        <input id="fn_company" list="fnCompanyHints" placeholder="例：坤廣、加金、仁翔、益碁" />
+        <datalist id="fnCompanyHints"></datalist>
+      </div>
+      <div class="field form-full">
+        <label>推銷項目 / 料號 *</label>
+        <input id="fn_item" placeholder="例：BR切割、SEBS 65A純料、EPDM 601、NBR 6240 正牌" />
+      </div>
+      <div class="field">
+        <label>成交機率（★～★★★）*</label>
+        <select id="fn_prob">
+          <option value="★">★ 曝光／初步推銷</option>
+          <option value="★★">★★ 報價／評估中</option>
+          <option value="★★★">★★★ 高機率／準備成交</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>類別</label>
+        <select id="fn_category">
+          <option value="開發">開發</option>
+          <option value="回收">回收</option>
+          <option value="再製一廠">再製一廠</option>
+          <option value="再製二廠">再製二廠</option>
+          <option value="貿易">貿易</option>
+          <option value="代工">代工</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>銷售日期 *</label>
+        <input id="fn_salesDate" type="date" />
+      </div>
+      <div class="field">
+        <label>預估出貨日期</label>
+        <input id="fn_estShipDate" type="date" />
+      </div>
+      <div class="field">
+        <label>單價（NT$ / KG）</label>
+        <input id="fn_unitPrice" type="number" step="0.1" placeholder="例：49.6" oninput="updateFunnelValPreview()" />
+      </div>
+      <div class="field">
+        <label>數量（KG）</label>
+        <input id="fn_qtyKg" type="number" step="1" placeholder="例：24000" oninput="updateFunnelValPreview()" />
+      </div>
+      <div class="field form-full">
+        <div id="fn_valPreview" style="background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;padding:9px 12px;border-radius:10px;font-size:13.5px;font-weight:800;">
+          💰 預估價值：NT$0
+        </div>
+      </div>
+      <div class="field">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;background:#f8fafc;border:1px solid #cbd5e1;padding:9px 12px;border-radius:10px;">
+          <input id="fn_quoted" type="checkbox" class="funnel-chk" style="margin:0;" />
+          <span>J 欄：已提供報價單</span>
+        </label>
+      </div>
+      <div class="field">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;background:#f0fdf4;border:1px solid #86efac;padding:9px 12px;border-radius:10px;color:#166534;">
+          <input id="fn_signed" type="checkbox" class="funnel-chk" style="margin:0;" />
+          <span>K 欄：客戶確認有回簽（計入成交）</span>
+        </label>
+      </div>
+      <div class="field form-full">
+        <label>備註 / 未成交原因（選填）</label>
+        <input id="fn_note" placeholder="例：價格差 2 元待談、等客戶試車結果..." />
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeModal('funnelModal')">取消</button>
+      <button class="btn btn-green" onclick="saveFunnelItem()">💾 儲存至銷售漏斗</button>
+    </div>
+  </div>
+</div>
+
+<!-- 設定廠內庫存基準值 Modal（Mars 專用） -->
+<div id="invBaselineModal" class="modal-backdrop">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-head">
+      <h3>🏭 更新庫存基準值（計算銷售比例用）</h3>
+      <button class="close-x" onclick="closeModal('invBaselineModal')">✕</button>
+    </div>
+    <div class="field" style="margin-bottom:12px;">
+      <label>目前總庫存金額（NT$）</label>
+      <input id="inv_amount" type="number" placeholder="例：41468327" />
+    </div>
+    <div class="field" style="margin-bottom:12px;">
+      <label>目前總庫存重量（KG）</label>
+      <input id="inv_kg" type="number" placeholder="例：1632145" />
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeModal('invBaselineModal')">取消</button>
+      <button class="btn btn-blue" onclick="saveInventoryBaseline()">💾 儲存基準值</button>
+    </div>
+  </div>
+</div>
+
+<!-- 🏢 客戶全景對話紀錄 Modal（點擊廠商名稱直接彈出） -->
+<div id="clientHistoryModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('clientHistoryModal')">
+  <div class="modal" style="max-width:740px;">
+    <div class="modal-head">
+      <h3 id="ch_title">🏢 客戶全景對話與交易紀錄</h3>
+      <button class="close-x" onclick="closeModal('clientHistoryModal')">✕</button>
+    </div>
+    <div id="ch_body"></div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeModal('clientHistoryModal')">關閉</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- 📢 管理員指派任務 Modal（Mars 專用） -->
+<div id="adminOrderModal" class="modal-backdrop">
+  <div class="modal" style="max-width:600px;">
+    <div class="modal-head">
+      <h3 id="aoModalTitle">📢 指派新任務給各單位</h3>
+      <button class="close-x" onclick="closeModal('adminOrderModal')">✕</button>
+    </div>
+    <input type="hidden" id="ao_id" />
+    <div class="form-grid">
+      <div class="field">
+        <label>指派單位 / 負責人 *</label>
+        <select id="ao_assignee">
+          <option value="Garvey">💼 Garvey（業務）</option>
+          <option value="TIT">🏢 TIT（公司號）</option>
+          <option value="國貿">🌐 國貿</option>
+          <option value="廠務">🏭 廠務</option>
+          <option value="採購">📦 採購</option>
+          <option value="Mars">👤 Mars（自辦備忘）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>任務類別</label>
+        <select id="ao_category">
+          <option value="💼 業務開發與追蹤">💼 業務開發與追蹤</option>
+          <option value="💰 報價與訂單">💰 報價與訂單</option>
+          <option value="🌐 國貿與船務">🌐 國貿與船務</option>
+          <option value="🏭 廠務與生產">🏭 廠務與生產</option>
+          <option value="📦 採購與尋料">📦 採購與尋料</option>
+          <option value="📌 其他交辦">📌 其他交辦</option>
+        </select>
+      </div>
+      <div class="field form-full">
+        <label>任務標題 / 事項名稱 *</label>
+        <input id="ao_title" placeholder="例：追蹤正新 EPDM 601 報價、確認坤廣 SEBS 抽粒進度、查印度運費" />
+      </div>
+      <div class="field">
+        <label>優先度</label>
+        <select id="ao_priority">
+          <option value="🔥 緊急">🔥 緊急（優先處理）</option>
+          <option value="⚡ 重要" selected>⚡ 重要</option>
+          <option value="📌 一般">📌 一般</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>預計完成／追蹤死線 * <span id="ao_postponeTag" style="color:#2563eb;"></span></label>
+        <input id="ao_dueDate" type="date" />
+      </div>
+      <div class="field form-full">
+        <label>具體交辦內容與要求（讓對方一眼看懂要做什麼、要回報什麼）</label>
+        <textarea id="ao_detail" placeholder="例：請於週三前確認客戶是否接受 NT$48/KG，並回報預計拉貨數量與交期..."></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeModal('adminOrderModal')">取消</button>
+      <button class="btn btn-green" onclick="saveAdminOrder()">📢 確認指派並同步雲端</button>
+    </div>
+  </div>
+</div>
+
+<!-- 📝 任務回報進度 / 更新狀態 Modal（各單位與管理員共用） -->
+<div id="adminOrderReplyModal" class="modal-backdrop">
+  <div class="modal" style="max-width:540px;">
+    <div class="modal-head">
+      <h3 id="aorTitle">📝 回報進度與更新狀態</h3>
+      <button class="close-x" onclick="closeModal('adminOrderReplyModal')">✕</button>
+    </div>
+    <input type="hidden" id="aor_id" />
+    <div id="aorTaskPreview" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:12.5px;color:#334155;"></div>
+    <div class="form-grid">
+      <div class="field">
+        <label>更新進度狀態 *</label>
+        <select id="aor_status">
+          <option value="🔴 待接收">🔴 待接收</option>
+          <option value="🟡 處理中">🟡 處理中</option>
+          <option value="🟠 待老闆確認">🟠 待老闆確認（已完成待驗收）</option>
+          <option value="🟢 已完成結案">🟢 已完成結案</option>
+        </select>
+      </div>
+      <div class="field" id="aorDueWrap">
+        <label>調整追蹤死線（選填）</label>
+        <input id="aor_dueDate" type="date" />
+      </div>
+      <div class="field form-full">
+        <label>本次回報進度 / 執行說明（自動記錄日期時間與回報人，完整留存）*</label>
+        <textarea id="aor_note" placeholder="例：已致電客戶陳經理，對方表示明天下午回覆最終數量；或已完成報價並寄出檔案..."></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-outline" onclick="closeModal('adminOrderReplyModal')">取消</button>
+      <button class="btn btn-blue" onclick="submitAdminOrderReply()">✅ 送出回報並記錄時間</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 
 <script>
@@ -1477,8 +1767,20 @@ let state = {
   loginLogs: [],
   clients: [],
   visitLogs: [],
-  purchaseQuotes: []
+  purchaseQuotes: [],
+  salesFunnel: [],
+  inventoryBaseline: { amount: 41468327, kg: 1632145 },
+  adminOrders: []
 };
+let aoFilterUnit = 'ALL';
+let aoFilterStatus = 'ACTIVE';
+let aoSearch = '';
+let fnFilterStart = '';
+let fnFilterEnd = '';
+let fnFilterCat = 'ALL';
+let fnFilterProb = 'ALL';
+let fnFilterOwner = 'ALL';
+let fnSearch = '';
 let pqFilterCat = 'ALL';
 let pqFilterStatus = 'ALL';
 let pqSearch = '';
@@ -1653,12 +1955,14 @@ function getTodayPushCount(ownerName) {
   const td = todayStr();
   const vCnt = (state.visitLogs || []).filter(v => v.owner === ownerName && v.date === td).length;
   const tCnt = (state.tasks || []).filter(t => t.owner === ownerName && t.visitDate === td).length;
-  return vCnt + tCnt;
+  const fCnt = (state.salesFunnel || []).filter(f => f.owner === ownerName && f.salesDate === td).length;
+  return vCnt + tCnt + fCnt;
 }
 function getHighProbCount(ownerName) {
   const v3 = (state.visitLogs || []).filter(v => v.owner === ownerName && v.prob === '★★★').length;
   const t3 = (state.tasks || []).filter(t => t.owner === ownerName && t.ball !== '✅ 已結案' && t.prob === '★★★').length;
-  return v3 + t3;
+  const f3 = (state.salesFunnel || []).filter(f => f.owner === ownerName && f.prob === '★★★' && !f.signed).length;
+  return v3 + t3 + f3;
 }
 
 // ================= 5. 資料正規化與舊版無縫繼承 =================
@@ -1783,7 +2087,7 @@ function showCloudErrorBanner(errCode, errMsg) {
 }
 
 function loadInitialState() {
-  let embedded = { updatedAt: 0, firebaseConfig: null, passwords: null, tasks: [], loginStats: {}, loginLogs: [], clients: [], visitLogs: [], purchaseQuotes: [] };
+  let embedded = { updatedAt: 0, firebaseConfig: null, passwords: null, tasks: [], loginStats: {}, loginLogs: [], clients: [], visitLogs: [], purchaseQuotes: [], salesFunnel: [], inventoryBaseline: { amount: 41468327, kg: 1632145 }, adminOrders: [] };
   try {
     const el = document.getElementById('embedded-snapshot');
     if (el && el.textContent.trim()) embedded = JSON.parse(el.textContent);
@@ -1805,7 +2109,10 @@ function loadInitialState() {
       loginLogs: Array.isArray(embedded.loginLogs) ? embedded.loginLogs : [],
       clients: Array.isArray(embedded.clients) ? embedded.clients : [],
       visitLogs: Array.isArray(embedded.visitLogs) ? embedded.visitLogs : [],
-      purchaseQuotes: Array.isArray(embedded.purchaseQuotes) ? embedded.purchaseQuotes : []
+      purchaseQuotes: Array.isArray(embedded.purchaseQuotes) ? embedded.purchaseQuotes : [],
+      salesFunnel: Array.isArray(embedded.salesFunnel) ? embedded.salesFunnel : [],
+      inventoryBaseline: embedded.inventoryBaseline || { amount: 41468327, kg: 1632145 },
+      adminOrders: Array.isArray(embedded.adminOrders) ? embedded.adminOrders : []
     };
   } else if (local) {
     state = {
@@ -1817,7 +2124,10 @@ function loadInitialState() {
       loginLogs: Array.isArray(local.loginLogs) ? local.loginLogs : [],
       clients: Array.isArray(local.clients) ? local.clients : [],
       visitLogs: Array.isArray(local.visitLogs) ? local.visitLogs : [],
-      purchaseQuotes: Array.isArray(local.purchaseQuotes) ? local.purchaseQuotes : []
+      purchaseQuotes: Array.isArray(local.purchaseQuotes) ? local.purchaseQuotes : [],
+      salesFunnel: Array.isArray(local.salesFunnel) ? local.salesFunnel : [],
+      inventoryBaseline: local.inventoryBaseline || { amount: 41468327, kg: 1632145 },
+      adminOrders: Array.isArray(local.adminOrders) ? local.adminOrders : []
     };
   } else {
     state = {
@@ -1829,7 +2139,10 @@ function loadInitialState() {
       loginLogs: [],
       clients: [],
       visitLogs: [],
-      purchaseQuotes: []
+      purchaseQuotes: [],
+      salesFunnel: [],
+      inventoryBaseline: { amount: 41468327, kg: 1632145 },
+      adminOrders: []
     };
   }
 
@@ -1866,6 +2179,9 @@ function loadInitialState() {
   }
   if (!Array.isArray(state.visitLogs)) state.visitLogs = [];
   if (!Array.isArray(state.purchaseQuotes)) state.purchaseQuotes = [];
+  if (!Array.isArray(state.salesFunnel)) state.salesFunnel = [];
+  if (!state.inventoryBaseline) state.inventoryBaseline = { amount: 41468327, kg: 1632145 };
+  if (!Array.isArray(state.adminOrders)) state.adminOrders = [];
   saveLocalState();
 
   if (state.firebaseConfig) {
@@ -1890,7 +2206,10 @@ async function persistState(showToastMsg) {
         loginLogs: state.loginLogs,
         clients: state.clients || [],
         visitLogs: state.visitLogs || [],
-        purchaseQuotes: state.purchaseQuotes || []
+        purchaseQuotes: state.purchaseQuotes || [],
+        salesFunnel: state.salesFunnel || [],
+        inventoryBaseline: state.inventoryBaseline || { amount: 41468327, kg: 1632145 },
+        adminOrders: state.adminOrders || []
       });
       await db.collection('sales_task_warroom_v1').doc('main').set(payload, { merge: true });
       showCloudErrorBanner('', '');
@@ -1962,24 +2281,33 @@ function initFirebaseBackground(cfg, mergeUploadLocal) {
         const remoteClients = Array.isArray(remote.clients) ? remote.clients : [];
         const remoteVisitLogs = Array.isArray(remote.visitLogs) ? remote.visitLogs : [];
         const remotePQ = Array.isArray(remote.purchaseQuotes) ? remote.purchaseQuotes : [];
+        const remoteFN = Array.isArray(remote.salesFunnel) ? remote.salesFunnel : [];
+        const remoteAO = Array.isArray(remote.adminOrders) ? remote.adminOrders : [];
 
         // 永遠採用智慧合併，絕不用空的雲端資料覆蓋掉本機尚未上傳的資料
         const mergedTasks = mergeById(remoteTasks, state.tasks, normalizeTask);
         const mergedClients = mergeById(remoteClients, state.clients, null);
         const mergedVisitLogs = mergeById(remoteVisitLogs, state.visitLogs, null);
         const mergedPQ = mergeById(remotePQ, state.purchaseQuotes, null);
+        const mergedFN = mergeById(remoteFN, state.salesFunnel, null);
+        const mergedAO = mergeById(remoteAO, state.adminOrders, null);
 
         const localHadExtra =
           mergedTasks.length > remoteTasks.length ||
           mergedClients.length > remoteClients.length ||
           mergedVisitLogs.length > remoteVisitLogs.length ||
           mergedPQ.length > remotePQ.length ||
+          mergedFN.length > remoteFN.length ||
+          mergedAO.length > remoteAO.length ||
           (state.updatedAt || 0) > (remote.updatedAt || 0);
 
         state.tasks = mergedTasks;
         state.clients = mergedClients.length ? mergedClients : GARVEY_39_SEED.map(c => ({ ...c, region: '', grade: '', materialNote: '', memo: '', createdAt: 1, updatedAt: 1 }));
         state.visitLogs = mergedVisitLogs;
         state.purchaseQuotes = mergedPQ;
+        state.salesFunnel = mergedFN;
+        state.adminOrders = mergedAO;
+        if (remote.inventoryBaseline) state.inventoryBaseline = remote.inventoryBaseline;
         // 密碼以雲端為主（若雲端已有設定）
         state.passwords = { ...DEFAULT_PASSWORDS, ...state.passwords, ...(remote.passwords || {}) };
         state.loginStats = { ...(state.loginStats || {}), ...(remote.loginStats || {}) };
@@ -1996,7 +2324,10 @@ function initFirebaseBackground(cfg, mergeUploadLocal) {
             loginLogs: state.loginLogs,
             clients: state.clients,
             visitLogs: state.visitLogs,
-            purchaseQuotes: state.purchaseQuotes || []
+            purchaseQuotes: state.purchaseQuotes || [],
+            salesFunnel: state.salesFunnel || [],
+            inventoryBaseline: state.inventoryBaseline || { amount: 41468327, kg: 1632145 },
+            adminOrders: state.adminOrders || []
           }), { merge: true });
         }
       } else {
@@ -2010,7 +2341,10 @@ function initFirebaseBackground(cfg, mergeUploadLocal) {
           loginLogs: state.loginLogs,
           clients: state.clients,
           visitLogs: state.visitLogs,
-          purchaseQuotes: state.purchaseQuotes || []
+          purchaseQuotes: state.purchaseQuotes || [],
+          salesFunnel: state.salesFunnel || [],
+          inventoryBaseline: state.inventoryBaseline || { amount: 41468327, kg: 1632145 },
+          adminOrders: state.adminOrders || []
         }));
       }
 
@@ -2033,6 +2367,9 @@ function initFirebaseBackground(cfg, mergeUploadLocal) {
           if (Array.isArray(d.clients) && d.clients.length) state.clients = d.clients;
           state.visitLogs = Array.isArray(d.visitLogs) ? d.visitLogs : [];
           state.purchaseQuotes = Array.isArray(d.purchaseQuotes) ? d.purchaseQuotes : [];
+          state.salesFunnel = Array.isArray(d.salesFunnel) ? d.salesFunnel : [];
+          state.adminOrders = Array.isArray(d.adminOrders) ? d.adminOrders : [];
+          if (d.inventoryBaseline) state.inventoryBaseline = d.inventoryBaseline;
           state.updatedAt = d.updatedAt;
           saveLocalState();
           if (currentUser) renderApp();
@@ -2095,7 +2432,7 @@ async function connectFirebaseAndSync() {
 
 function downloadBundledHtml(includeCloud) {
   const snapshotObj = {
-    version: '2.8',
+    version: '3.0',
     updatedAt: Date.now(),
     firebaseConfig: includeCloud ? state.firebaseConfig : state.firebaseConfig,
     passwords: state.passwords,
@@ -2104,7 +2441,10 @@ function downloadBundledHtml(includeCloud) {
     loginLogs: state.loginLogs,
     clients: state.clients || [],
     visitLogs: state.visitLogs || [],
-    purchaseQuotes: state.purchaseQuotes || []
+    purchaseQuotes: state.purchaseQuotes || [],
+    salesFunnel: state.salesFunnel || [],
+    inventoryBaseline: state.inventoryBaseline || { amount: 41468327, kg: 1632145 },
+    adminOrders: state.adminOrders || []
   };
   const docClone = document.documentElement.cloneNode(true);
   const appEl = docClone.querySelector('#appShell');
@@ -2249,6 +2589,7 @@ function renderApp() {
 
   const ta = document.getElementById('topActions');
   let btns = '';
+  if (isMars) btns += `<button class="btn btn-amber" onclick="openAdminOrderModal()">📢 指派任務</button>`;
   if (isProc) btns += `<button class="btn btn-green" onclick="openPurchaseModal()">＋ 新增採購報價</button>`;
   else if (!isDept) btns += `<button class="btn btn-green" onclick="openTaskModal()">＋ 新增任務</button>`;
   if (isMars) {
@@ -2264,13 +2605,39 @@ function renderApp() {
   fab.onclick = isProc ? () => openPurchaseModal() : () => openTaskModal();
   renderTabsAndNav();
 
-  if (isDept) renderDeptInboxView();
+  const aoBanner = document.getElementById('adminOrderAlertBanner');
+  if (aoBanner) {
+    if (!isMars) {
+      const myOpenAO = (state.adminOrders || []).filter(o => o.assignee === currentUser && o.status !== '🟢 已完成結案');
+      if (myOpenAO.length > 0 && currentTab !== 'admin_orders') {
+        const ovCnt = myOpenAO.filter(isAdminOrderOverdue).length;
+        aoBanner.style.display = 'flex';
+        aoBanner.innerHTML = `<span>📢 <b>老闆交辦提醒</b>：您目前有 <b>${myOpenAO.length} 件</b>交辦任務待處理／回報進度${ovCnt ? `（其中 <b style="color:#dc2626;">${ovCnt} 件已逾期</b>）` : ''}。</span>
+          <button class="btn btn-amber btn-sm" onclick="switchTab('admin_orders')">立即查看並回報 →</button>`;
+      } else {
+        aoBanner.style.display = 'none';
+      }
+    } else {
+      const reviewCnt = (state.adminOrders || []).filter(o => o.status === '🟠 待老闆確認').length;
+      if (reviewCnt > 0 && currentTab !== 'admin_orders') {
+        aoBanner.style.display = 'flex';
+        aoBanner.innerHTML = `<span>🔔 <b>回報驗收提醒</b>：各單位有 <b>${reviewCnt} 件</b>交辦任務已回報完成，等待您確認結案。</span>
+          <button class="btn btn-blue btn-sm" onclick="aoFilterStatus='🟠 待老闆確認';switchTab('admin_orders')">前往驗收 →</button>`;
+      } else {
+        aoBanner.style.display = 'none';
+      }
+    }
+  }
+
+  if (currentTab === 'admin_orders') renderAdminOrdersView();
+  else if (isDept) renderDeptInboxView();
   else if (isProc && currentTab === 'dept_inbox') renderDeptInboxView();
   else if ((isMars || isProc) && currentTab === 'purchase') renderPurchaseDBView();
   else if (isMars && currentTab === 'overview') renderOverviewView();
   else if (isMars && currentTab === 'requests') renderCrossDeptBoard();
   else if (isMars && currentTab === 'logins') renderLoginMonitorView();
   else if (!isDept && !isProc && currentTab === 'visits') renderVisitsHubView();
+  else if (!isDept && !isProc && currentTab === 'funnel') renderSalesFunnelView();
   else renderTaskListView();
 
   // 非同步載入目前畫面上的照片縮圖
@@ -2288,12 +2655,18 @@ function renderTabsAndNav() {
   const pendingDept = countBy(t => t.dept && t.deptStatus !== '🟢 已完成回報' && t.ball !== '✅ 已結案');
 
   let tabs = [];
+  const openAOCount = (state.adminOrders || []).filter(o => o.status !== '🟢 已完成結案').length;
+  const urgentAOCount = (state.adminOrders || []).filter(o => o.status === '🟠 待老闆確認' || isAdminOrderOverdue(o)).length;
+  const myOpenAOCount = (state.adminOrders || []).filter(o => o.assignee === currentUser && o.status !== '🟢 已完成結案').length;
+
   if (isMars) {
     tabs = [
       { id: 'overview', label: '📊 總覽戰情室', ico: '📊', short: '總覽' },
+      { id: 'admin_orders', label: '📢 交辦＆單位效率', ico: '📢', short: '交辦效率', cnt: openAOCount, red: urgentAOCount > 0 },
       { id: 'owner:Garvey', label: '💼 Garvey', ico: '💼', short: 'Garvey', cnt: countBy(t => t.owner === 'Garvey') },
       { id: 'owner:TIT', label: '🏢 TIT', ico: '🏢', short: 'TIT', cnt: countBy(t => t.owner === 'TIT') },
       { id: 'owner:Mars', label: '👤 Mars', ico: '👤', short: 'Mars', cnt: countBy(t => t.owner === 'Mars') },
+      { id: 'funnel', label: '📈 銷售預估漏斗', ico: '📈', short: '預估漏斗', cnt: (state.salesFunnel || []).length },
       { id: 'trade', label: '🚢 雙向貿易／代工', ico: '🚢', short: '貿易', cnt: countBy(t => ['📤 我方賣出','📥 我方買進／尋料','⚙️ 委外代工／抽粒'].includes(t.category)) },
       { id: 'purchase', label: '📦 採購報價資料庫', ico: '📦', short: '採購報價', cnt: (state.purchaseQuotes || []).length },
       { id: 'requests', label: '🆘 跨部門看板', ico: '🆘', short: '跨部門', cnt: pendingDept, red: pendingDept > 0 },
@@ -2304,16 +2677,20 @@ function renderTabsAndNav() {
     const myPending = countBy(t => t.dept === '採購' && t.deptStatus !== '🟢 已完成回報');
     tabs = [
       { id: 'purchase', label: '📦 採購報價長期資料庫', ico: '📦', short: '報價庫', cnt: (state.purchaseQuotes || []).length },
+      { id: 'admin_orders', label: '📢 老闆交辦任務', ico: '📢', short: '老闆交辦', cnt: myOpenAOCount, red: myOpenAOCount > 0 },
       { id: 'dept_inbox', label: '📬 指派給【採購】的協作任務', ico: '📬', short: '待辦協作', cnt: myPending, red: myPending > 0 }
     ];
   } else if (isDept) {
     const myPending = countBy(t => t.dept === currentUser && t.deptStatus !== '🟢 已完成回報');
     tabs = [
+      { id: 'admin_orders', label: '📢 老闆交辦任務', ico: '📢', short: '老闆交辦', cnt: myOpenAOCount, red: myOpenAOCount > 0 },
       { id: 'dept_inbox', label: `📬 指派給【${currentUser}】的協作任務`, ico: '📬', short: '待辦協作', cnt: myPending, red: myPending > 0 }
     ];
   } else {
     tabs = [
+      { id: 'admin_orders', label: '📢 老闆交辦任務', ico: '📢', short: '老闆交辦', cnt: myOpenAOCount, red: myOpenAOCount > 0 },
       { id: 'my_tasks', label: `💼 ${currentUser} 的進度表`, ico: '💼', short: '我的任務', cnt: countBy(t => t.owner === currentUser) },
+      { id: 'funnel', label: '📈 銷售預估漏斗', ico: '📈', short: '預估漏斗', cnt: (state.salesFunnel || []).filter(f => f.owner === currentUser).length },
       { id: 'my_trade', label: '🚢 我的雙向貿易', ico: '🚢', short: '貿易代工', cnt: countBy(t => t.owner === currentUser && ['📤 我方賣出','📥 我方買進／尋料','⚙️ 委外代工／抽粒'].includes(t.category)) },
       { id: 'visits', label: '📇 客戶與拜訪查核', ico: '📇', short: '拜訪查核', cnt: (state.clients || []).filter(c => c.owner === currentUser).length }
     ];
@@ -2327,12 +2704,12 @@ function renderTabsAndNav() {
   `).join('');
 
   const mobileTabs = isMars
-    ? [tabs[0], tabs[5], tabs[7], tabs[8], { id: '_pwd', ico: '⚙️', short: '設定', action: 'openCloudModal()' }]
+    ? [tabs[0], tabs[1], tabs[5], tabs[7], { id: '_pwd', ico: '⚙️', short: '設定', action: 'openCloudModal()' }]
     : (isProc
-      ? [tabs[0], tabs[1], { id: '_pwd', ico: '🔐', short: '改密碼', action: 'openPwdModal()' }]
+      ? [tabs[0], tabs[1], tabs[2], { id: '_pwd', ico: '🔐', short: '改密碼', action: 'openPwdModal()' }]
       : (isDept
-        ? [tabs[0], { id: '_pwd', ico: '🔐', short: '改密碼', action: 'openPwdModal()' }]
-        : [tabs[0], tabs[1], tabs[2], { id: '_pwd', ico: '🔐', short: '改密碼', action: 'openPwdModal()' }]));
+        ? [tabs[0], tabs[1], { id: '_pwd', ico: '🔐', short: '改密碼', action: 'openPwdModal()' }]
+        : [tabs[0], tabs[1], tabs[2], tabs[4], { id: '_pwd', ico: '🔐', short: '改密碼', action: 'openPwdModal()' }]));
 
   mn.innerHTML = `<div class="mobile-nav-inner">` + mobileTabs.map(t => `
     <button class="m-nav-btn ${currentTab === t.id ? 'active' : ''}" onclick="${t.action || `switchTab('${t.id}')`}">
@@ -4501,6 +4878,754 @@ function exportPurchaseCSV() {
   a.download = `TIT_採購報價與走勢資料庫_${todayStr()}.csv`;
   a.click();
   toast('📥 已匯出採購報價庫 CSV');
+}
+
+
+// ================= 17. 銷售預估漏斗表（對應試算表）＆ 客戶全景對話紀錄 =================
+function getWeekdayZh(dateStr) {
+  if (!dateStr) return '—';
+  const d = new Date(dateStr + 'T00:00:00');
+  if (isNaN(d.getTime())) return '—';
+  return ['週日','週一','週二','週三','週四','週五','週六'][d.getDay()];
+}
+
+function diffDaysBetween(d1, d2) {
+  if (!d1 || !d2) return '';
+  const t1 = new Date(d1 + 'T00:00:00').getTime();
+  const t2 = new Date(d2 + 'T00:00:00').getTime();
+  if (isNaN(t1) || isNaN(t2)) return '';
+  return Math.round((t2 - t1) / 86400000);
+}
+
+function getCompanyInteractionCount(companyName) {
+  const key = String(companyName || '').trim().toLowerCase();
+  if (!key) return 0;
+  const fCnt = (state.salesFunnel || []).filter(f => String(f.company || '').trim().toLowerCase() === key).length;
+  const vCnt = (state.visitLogs || []).filter(v => String(v.company || '').trim().toLowerCase() === key).length;
+  const tCnt = (state.tasks || []).filter(t => String(t.client || '').trim().toLowerCase().includes(key)).length;
+  return fCnt + vCnt + tCnt;
+}
+
+function renderSalesFunnelView() {
+  const isMars = currentUser === 'Mars';
+  let all = state.salesFunnel || [];
+  if (!isMars) all = all.filter(f => f.owner === currentUser);
+
+  const inv = state.inventoryBaseline || { amount: 41468327, kg: 1632145 };
+  const invAmt = Number(inv.amount) || 0;
+  const invKg = Number(inv.kg) || 0;
+
+  const q = fnSearch.trim().toLowerCase();
+  const filtered = all.filter(f => {
+    if (isMars && fnFilterOwner !== 'ALL' && f.owner !== fnFilterOwner) return false;
+    if (fnFilterCat !== 'ALL' && f.category !== fnFilterCat) return false;
+    if (fnFilterProb !== 'ALL' && (f.prob || '★') !== fnFilterProb) return false;
+    if (fnFilterStart && (f.salesDate || '') < fnFilterStart) return false;
+    if (fnFilterEnd && (f.salesDate || '') > fnFilterEnd) return false;
+    if (q && !`${f.company} ${f.item} ${f.category} ${f.note || ''} ${f.owner}`.toLowerCase().includes(q)) return false;
+    return true;
+  }).sort((a, b) => (b.salesDate || '').localeCompare(a.salesDate || '') || (b.updatedAt || 0) - (a.updatedAt || 0));
+
+  const totalEstVal = filtered.reduce((s, f) => s + ((Number(f.unitPrice) || 0) * (Number(f.qtyKg) || 0)), 0);
+  const totalClosedVal = filtered.filter(f => f.signed).reduce((s, f) => s + ((Number(f.unitPrice) || 0) * (Number(f.qtyKg) || 0)), 0);
+  const invSalesPct = invAmt > 0 ? ((totalClosedVal / invAmt) * 100).toFixed(2) : '0.00';
+  const estSalesPct = totalEstVal > 0 ? ((totalClosedVal / totalEstVal) * 100).toFixed(2) : '0.00';
+
+  const cats = ['ALL', '開發', '回收', '再製一廠', '再製二廠', '貿易', '代工'];
+
+  let html = `
+    <div class="kpi-grid">
+      <div class="kpi-card" style="--accent:#0f172a;">
+        <div class="kpi-label">🏭 庫存基準（金額 / KG）${isMars ? ' <a href="javascript:void(0)" onclick="openInvBaselineModal()" style="color:#2563eb;">[修改]</a>' : ''}</div>
+        <div class="kpi-val" style="font-size:20px;">NT$${invAmt.toLocaleString()}</div>
+        <div class="kpi-sub">${invKg.toLocaleString()} KG</div>
+      </div>
+      <div class="kpi-card" style="--accent:#2563eb;">
+        <div class="kpi-label">💰 期間－預估價值總和</div>
+        <div class="kpi-val" style="font-size:20px;color:#1d4ed8;">NT$${Math.round(totalEstVal).toLocaleString()}</div>
+        <div class="kpi-sub">篩選範圍共 ${filtered.length} 筆</div>
+      </div>
+      <div class="kpi-card" style="--accent:#059669;">
+        <div class="kpi-label">✅ 成交金額（K 欄已回簽）</div>
+        <div class="kpi-val" style="font-size:20px;color:#059669;">NT$${Math.round(totalClosedVal).toLocaleString()}</div>
+        <div class="kpi-sub">已回簽 ${filtered.filter(f => f.signed).length} 筆</div>
+      </div>
+      <div class="kpi-card" style="--accent:#7c3aed;">
+        <div class="kpi-label">📊 庫存金額銷售比例</div>
+        <div class="kpi-val" style="font-size:20px;">${invSalesPct}%</div>
+        <div class="kpi-sub">金額預估成交率：<b>${estSalesPct}%</b></div>
+      </div>
+    </div>
+
+    <div class="subtab-bar">
+      <div style="font-weight:800;font-size:15px;color:#0f172a;">📈 銷售預估漏斗表（點擊「廠商名稱」直接查看該客戶所有對話紀錄）</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-green btn-sm" onclick="openFunnelModal()">＋ 新增推銷預估</button>
+        <button class="btn btn-slate btn-sm" onclick="exportFunnelCSV()">📥 匯出漏斗 CSV</button>
+      </div>
+    </div>
+
+    <div class="filter-panel">
+      <div class="cat-pills">
+        ${cats.map(c => `<button class="pill ${fnFilterCat===c?'active':''}" onclick="fnFilterCat='${c}';renderSalesFunnelView()">${c==='ALL'?'全部類別':c}</button>`).join('')}
+      </div>
+      <div class="search-row">
+        <input class="search-input" placeholder="🔍 搜尋廠商、項目、料號或備註..." value="${esc(fnSearch)}" oninput="fnSearch=this.value;renderSalesFunnelView()" />
+        <input type="date" class="filter-select" title="起始銷售日" value="${esc(fnFilterStart)}" onchange="fnFilterStart=this.value;renderSalesFunnelView()" />
+        <span style="font-size:12px;color:#64748b;">～</span>
+        <input type="date" class="filter-select" title="結束銷售日" value="${esc(fnFilterEnd)}" onchange="fnFilterEnd=this.value;renderSalesFunnelView()" />
+        ${isMars ? `
+          <select class="filter-select" onchange="fnFilterOwner=this.value;renderSalesFunnelView()">
+            <option value="ALL" ${fnFilterOwner==='ALL'?'selected':''}>全部業務</option>
+            <option value="Garvey" ${fnFilterOwner==='Garvey'?'selected':''}>Garvey</option>
+            <option value="TIT" ${fnFilterOwner==='TIT'?'selected':''}>TIT</option>
+            <option value="Mars" ${fnFilterOwner==='Mars'?'selected':''}>Mars</option>
+          </select>
+        ` : ''}
+        <select class="filter-select" onchange="fnFilterProb=this.value;renderSalesFunnelView()">
+          <option value="ALL" ${fnFilterProb==='ALL'?'selected':''}>全部機率</option>
+          <option value="★★★" ${fnFilterProb==='★★★'?'selected':''}>★★★ 高機率</option>
+          <option value="★★" ${fnFilterProb==='★★'?'selected':''}>★★ 評估報價</option>
+          <option value="★" ${fnFilterProb==='★'?'selected':''}>★ 曝光推銷</option>
+        </select>
+      </div>
+    </div>
+  `;
+
+  if (!filtered.length) {
+    html += `<div class="empty-box">目前尚無符合條件的銷售預估紀錄，點擊「＋ 新增推銷預估」開始建檔。</div>`;
+  } else {
+    html += `<div class="panel-card" style="padding:10px;"><div class="table-wrap"><table class="info-table" style="min-width:980px;">
+      <thead>
+        <tr>
+          <th style="text-align:center;">次數</th>
+          <th>廠商（點我看對話）</th>
+          <th>項目</th>
+          <th>機率</th>
+          <th>銷售日期 / 星期</th>
+          <th>預估出貨 / 天數</th>
+          <th>類別</th>
+          <th style="text-align:center;" title="J欄：提供報價單">J 報價單</th>
+          <th style="text-align:center;" title="K欄：客戶確認有回簽">K 已回簽</th>
+          <th style="text-align:right;">單價(NT$)</th>
+          <th style="text-align:right;">數量(KG)</th>
+          <th style="text-align:right;">預估價值</th>
+          <th>操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${filtered.map(f => {
+          const cnt = getCompanyInteractionCount(f.company);
+          const days = diffDaysBetween(f.salesDate, f.estShipDate);
+          const estVal = (Number(f.unitPrice) || 0) * (Number(f.qtyKg) || 0);
+          return `
+            <tr style="${f.signed ? 'background:#f0fdf4;' : ''}">
+              <td style="text-align:center;"><span class="funnel-cnt-pill ${cnt >= 10 ? 'hot' : ''}">${cnt}</span></td>
+              <td style="white-space:nowrap;">
+                <button type="button" class="company-link" onclick="openClientHistoryModal('${esc(f.company)}')">${esc(f.company)}</button>
+                ${isMars ? `<div style="font-size:11px;color:#64748b;">${esc(f.owner)}</div>` : ''}
+              </td>
+              <td><b>${esc(f.item)}</b>${f.note ? `<div style="font-size:11.5px;color:#64748b;">${esc(f.note)}</div>` : ''}</td>
+              <td style="white-space:nowrap;">${probBadgeHtml(f.prob)}</td>
+              <td style="white-space:nowrap;">${esc(f.salesDate || '—')} <span class="wd-tag">${getWeekdayZh(f.salesDate)}</span></td>
+              <td style="white-space:nowrap;">${esc(f.estShipDate || '—')}${days !== '' ? ` <span style="font-size:11.5px;color:#475569;font-weight:700;">(${days}天)</span>` : ''}</td>
+              <td style="white-space:nowrap;"><span class="badge b-id">${esc(f.category || '—')}</span></td>
+              <td style="text-align:center;"><input type="checkbox" class="funnel-chk" ${f.quoted ? 'checked' : ''} onchange="toggleFunnelCheck('${esc(f.id)}','quoted',this.checked)" /></td>
+              <td style="text-align:center;"><input type="checkbox" class="funnel-chk" ${f.signed ? 'checked' : ''} onchange="toggleFunnelCheck('${esc(f.id)}','signed',this.checked)" /></td>
+              <td style="text-align:right;white-space:nowrap;">${f.unitPrice ? 'NT$' + Number(f.unitPrice).toLocaleString() : '—'}</td>
+              <td style="text-align:right;white-space:nowrap;">${f.qtyKg ? Number(f.qtyKg).toLocaleString() : '—'}</td>
+              <td style="text-align:right;white-space:nowrap;font-weight:800;color:${f.signed ? '#059669' : '#0f172a'};">NT$${Math.round(estVal).toLocaleString()}</td>
+              <td>
+                <div class="row-act-group">
+                  <button class="btn btn-outline btn-sm" onclick="openFunnelModal('${esc(f.id)}')" title="編輯">✏️</button>
+                  <button class="btn btn-outline btn-sm" style="color:#dc2626;" onclick="deleteFunnelItem('${esc(f.id)}')" title="刪除">🗑️</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('')}
+      </tbody>
+    </table></div></div>`;
+  }
+
+  document.getElementById('mainContent').innerHTML = html;
+}
+
+function updateFunnelValPreview() {
+  const p = Number(document.getElementById('fn_unitPrice').value) || 0;
+  const q = Number(document.getElementById('fn_qtyKg').value) || 0;
+  document.getElementById('fn_valPreview').textContent = `💰 預估價值：NT$${Math.round(p * q).toLocaleString()}`;
+}
+
+function openFunnelModal(fid, preCompany) {
+  const f = fid ? (state.salesFunnel || []).find(x => x.id === fid) : null;
+  const knownCompanies = Array.from(new Set([
+    ...(state.clients || []).map(c => c.company),
+    ...(state.salesFunnel || []).map(x => x.company),
+    ...(state.visitLogs || []).map(v => v.company)
+  ].filter(Boolean))).sort();
+  document.getElementById('fnCompanyHints').innerHTML = knownCompanies.map(c => `<option value="${esc(c)}"></option>`).join('');
+
+  document.getElementById('fnModalTitle').textContent = f ? `✏️ 編輯銷售預估（${f.company}）` : '📈 新增銷售預估漏斗紀錄';
+  document.getElementById('fn_id').value = f ? f.id : '';
+  const ownerSel = document.getElementById('fn_owner');
+  ownerSel.value = f ? f.owner : (SALES_ACCOUNTS.includes(currentUser) ? currentUser : 'Mars');
+  ownerSel.disabled = (currentUser !== 'Mars');
+
+  document.getElementById('fn_company').value = f ? f.company : (preCompany || '');
+  document.getElementById('fn_item').value = f ? f.item : '';
+  document.getElementById('fn_prob').value = f ? (f.prob || '★') : '★';
+  document.getElementById('fn_category').value = f ? (f.category || '開發') : '開發';
+  document.getElementById('fn_salesDate').value = f ? (f.salesDate || todayStr()) : todayStr();
+  document.getElementById('fn_estShipDate').value = f ? (f.estShipDate || '') : '';
+  document.getElementById('fn_unitPrice').value = f && f.unitPrice ? f.unitPrice : '';
+  document.getElementById('fn_qtyKg').value = f && f.qtyKg ? f.qtyKg : '';
+  document.getElementById('fn_quoted').checked = f ? Boolean(f.quoted) : false;
+  document.getElementById('fn_signed').checked = f ? Boolean(f.signed) : false;
+  document.getElementById('fn_note').value = f ? (f.note || '') : '';
+  updateFunnelValPreview();
+  document.getElementById('funnelModal').classList.add('open');
+}
+
+async function saveFunnelItem() {
+  const company = document.getElementById('fn_company').value.trim();
+  const item = document.getElementById('fn_item').value.trim();
+  if (!company || !item) { alert('請填寫廠商名稱與推銷項目'); return; }
+
+  const id = document.getElementById('fn_id').value || ('FN-' + Date.now().toString(36).toUpperCase());
+  const existing = (state.salesFunnel || []).find(x => x.id === id);
+  const obj = {
+    id,
+    owner: document.getElementById('fn_owner').value,
+    company,
+    item,
+    prob: document.getElementById('fn_prob').value,
+    category: document.getElementById('fn_category').value,
+    salesDate: document.getElementById('fn_salesDate').value || todayStr(),
+    estShipDate: document.getElementById('fn_estShipDate').value,
+    unitPrice: Number(document.getElementById('fn_unitPrice').value) || 0,
+    qtyKg: Number(document.getElementById('fn_qtyKg').value) || 0,
+    quoted: document.getElementById('fn_quoted').checked,
+    signed: document.getElementById('fn_signed').checked,
+    note: document.getElementById('fn_note').value.trim(),
+    createdBy: existing ? existing.createdBy : currentUser,
+    createdAt: existing ? existing.createdAt : Date.now(),
+    updatedBy: currentUser,
+    updatedAt: Date.now()
+  };
+
+  if (!Array.isArray(state.salesFunnel)) state.salesFunnel = [];
+  if (existing) {
+    const idx = state.salesFunnel.findIndex(x => x.id === id);
+    state.salesFunnel[idx] = obj;
+  } else {
+    state.salesFunnel.unshift(obj);
+  }
+  closeModal('funnelModal');
+  await persistState(`✅ 已儲存【${company}】銷售預估`);
+  renderApp();
+}
+
+async function toggleFunnelCheck(fid, field, checked) {
+  const f = (state.salesFunnel || []).find(x => x.id === fid);
+  if (!f) return;
+  f[field] = Boolean(checked);
+  f.updatedBy = currentUser;
+  f.updatedAt = Date.now();
+  const label = field === 'quoted' ? '提供報價單' : '客戶確認回簽';
+  await persistState(`✅ 【${f.company}】已${checked ? '勾選' : '取消'}${label}`);
+  renderApp();
+}
+
+async function deleteFunnelItem(fid) {
+  if (!confirm('確定刪除此筆銷售預估紀錄？')) return;
+  state.salesFunnel = (state.salesFunnel || []).filter(x => x.id !== fid);
+  await persistState('🗑️ 已刪除銷售預估紀錄');
+  renderApp();
+}
+
+function openInvBaselineModal() {
+  if (currentUser !== 'Mars') return;
+  const inv = state.inventoryBaseline || { amount: 41468327, kg: 1632145 };
+  document.getElementById('inv_amount').value = inv.amount || 0;
+  document.getElementById('inv_kg').value = inv.kg || 0;
+  document.getElementById('invBaselineModal').classList.add('open');
+}
+
+async function saveInventoryBaseline() {
+  state.inventoryBaseline = {
+    amount: Number(document.getElementById('inv_amount').value) || 0,
+    kg: Number(document.getElementById('inv_kg').value) || 0
+  };
+  closeModal('invBaselineModal');
+  await persistState('✅ 已更新庫存基準值');
+  renderApp();
+}
+
+function exportFunnelCSV() {
+  const cols = ['負責業務','次數','廠商','項目','機率','銷售日期','星期','預估出貨日期','天數','類別','J提供報價單','K客戶確認回簽','單價(NT$)','數量(KG)','預估價值(NT$)','備註'];
+  const rows = [cols.join(',')];
+  const isMars = currentUser === 'Mars';
+  (state.salesFunnel || []).filter(f => isMars || f.owner === currentUser).forEach(f => {
+    const cnt = getCompanyInteractionCount(f.company);
+    const days = diffDaysBetween(f.salesDate, f.estShipDate);
+    const val = Math.round((Number(f.unitPrice) || 0) * (Number(f.qtyKg) || 0));
+    const arr = [f.owner,cnt,f.company,f.item,f.prob||'★',f.salesDate,getWeekdayZh(f.salesDate),f.estShipDate||'',days,f.category,f.quoted?'是':'否',f.signed?'是':'否',f.unitPrice||0,f.qtyKg||0,val,f.note||''];
+    rows.push(arr.map(x => `"${String(x ?? '').replace(/"/g,'""')}"`).join(','));
+  });
+  const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `TIT_銷售預估漏斗表_${todayStr()}.csv`;
+  a.click();
+  toast('📥 已匯出銷售預估漏斗 CSV');
+}
+
+// 🏢 點選公司名稱 ➔ 開啟該客戶全景對話與交易紀錄
+function openClientHistoryModal(companyName) {
+  const key = String(companyName || '').trim().toLowerCase();
+  const isMars = currentUser === 'Mars';
+  const clientRec = (state.clients || []).find(c => String(c.company || '').trim().toLowerCase() === key && (isMars || c.owner === currentUser));
+  const vLogs = (state.visitLogs || []).filter(v => String(v.company || '').trim().toLowerCase() === key && (isMars || v.owner === currentUser))
+    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
+  const fLogs = (state.salesFunnel || []).filter(f => String(f.company || '').trim().toLowerCase() === key && (isMars || f.owner === currentUser))
+    .sort((a, b) => (b.salesDate || '').localeCompare(a.salesDate || ''));
+  const tLogs = (state.tasks || []).filter(t => String(t.client || '').trim().toLowerCase().includes(key) && (isMars || t.owner === currentUser))
+    .sort((a, b) => (b.visitDate || '').localeCompare(a.visitDate || ''));
+
+  document.getElementById('ch_title').textContent = `🏢 ${companyName} — 客戶全景對話與交易紀錄`;
+
+  let bodyHtml = `
+    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:12px;padding:12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <div style="font-size:13px;color:#1e3a8a;">
+        <b>累計總互動：${vLogs.length + fLogs.length + tLogs.length} 次</b>
+        ${clientRec ? `<br>窗口：${esc(clientRec.contact || '未填')} ｜ ${esc(clientRec.region || '未分區')} ｜ ${esc(clientRec.grade || '未分級')}${clientRec.materialNote ? ' ｜ 用料：' + esc(clientRec.materialNote) : ''}` : '<br><span style="color:#64748b;">（此廠商尚未建立客戶主檔，可於拜訪查核頁補建）</span>'}
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        ${clientRec ? `<button class="btn btn-blue btn-sm" onclick="closeModal('clientHistoryModal');openVisitLogModal('${esc(clientRec.id)}')">⚡ 登記新對話 (+1)</button>` : ''}
+        <button class="btn btn-green btn-sm" onclick="closeModal('clientHistoryModal');openFunnelModal(null,'${esc(companyName)}')">＋ 新增預估漏斗</button>
+      </div>
+    </div>
+
+    <div class="hub-sec-title"><span>📋 拜訪與電話對話紀錄（${vLogs.length} 筆）</span></div>
+    ${vLogs.length ? vLogs.map(v => `
+      <div class="hub-item">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
+          <div><b>${esc(v.date)}</b> ${esc(v.method)} <span class="badge b-cat">${esc(v.purpose)}</span> ${probBadgeHtml(v.prob)}</div>
+          <div><button class="btn btn-blue btn-sm" style="height:26px;font-size:11.5px;" onclick="closeModal('clientHistoryModal');openVisitAppendModal('${esc(v.id)}')">📝 補充回電</button></div>
+        </div>
+        <div style="white-space:pre-line;color:#1e293b;">${esc(v.summary || '（無摘要）')}</div>
+      </div>
+    `).join('') : '<div style="font-size:12.5px;color:#94a3b8;padding:6px 0;">尚無拜訪或電話查核紀錄</div>'}
+
+    <div class="hub-sec-title"><span>📈 銷售預估漏斗紀錄（${fLogs.length} 筆）</span></div>
+    ${fLogs.length ? fLogs.map(f => {
+      const val = Math.round((Number(f.unitPrice) || 0) * (Number(f.qtyKg) || 0));
+      return `
+        <div class="hub-item">
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+            <div><b>${esc(f.salesDate)}</b> ｜ <b>${esc(f.item)}</b> ${probBadgeHtml(f.prob)} <span class="badge b-id">${esc(f.category)}</span></div>
+            <div style="font-weight:800;color:${f.signed ? '#059669' : '#1d4ed8'};">NT$${val.toLocaleString()} ${f.signed ? '✅已回簽' : (f.quoted ? '📄已報價' : '')}</div>
+          </div>
+          ${f.note ? `<div style="color:#64748b;margin-top:4px;">備註：${esc(f.note)}</div>` : ''}
+        </div>
+      `;
+    }).join('') : '<div style="font-size:12.5px;color:#94a3b8;padding:6px 0;">尚無銷售預估紀錄</div>'}
+
+    <div class="hub-sec-title"><span>🎯 相關業務與雙向貿易任務（${tLogs.length} 筆）</span></div>
+    ${tLogs.length ? tLogs.map(t => `
+      <div class="hub-item">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:4px;">
+          <div><b>${esc(t.visitDate)}</b> ｜ ${esc(t.category)} ｜ ${esc(t.spec || t.client)} ${probBadgeHtml(t.prob)}</div>
+          <span class="badge b-id">${esc(t.ball)}</span>
+        </div>
+        ${t.logs ? `<div style="white-space:pre-line;color:#451a03;background:#fffbeb;padding:6px 8px;border-radius:7px;">${esc(t.logs)}</div>` : ''}
+      </div>
+    `).join('') : '<div style="font-size:12.5px;color:#94a3b8;padding:6px 0;">尚無相關任務紀錄</div>'}
+  `;
+
+  document.getElementById('ch_body').innerHTML = bodyHtml;
+  document.getElementById('clientHistoryModal').classList.add('open');
+}
+
+
+// ================= 18. 管理員交辦任務 ＆ 各單位效率追蹤模組 =================
+const AO_UNITS = ['Garvey', 'TIT', '國貿', '廠務', '採購'];
+
+function isAdminOrderOverdue(o) {
+  return o.status !== '🟢 已完成結案' && o.dueDate && o.dueDate < todayStr();
+}
+
+function fmtDurationHours(ms) {
+  if (!ms || ms < 0) return '—';
+  const hrs = ms / 3600000;
+  if (hrs < 1) return Math.max(1, Math.round(ms / 60000)) + ' 分鐘';
+  if (hrs < 48) return hrs.toFixed(1) + ' 小時';
+  return (hrs / 24).toFixed(1) + ' 天';
+}
+
+function calcUnitEfficiency(unitName, allOrders) {
+  const list = allOrders.filter(o => o.assignee === unitName);
+  const total = list.length;
+  const doneList = list.filter(o => o.status === '🟢 已完成結案');
+  const openList = list.filter(o => o.status !== '🟢 已完成結案');
+  const overdueCnt = openList.filter(isAdminOrderOverdue).length;
+  const reviewCnt = list.filter(o => o.status === '🟠 待老闆確認').length;
+
+  // 準時完成率（完成日 <= 死線）
+  const onTimeDone = doneList.filter(o => !o.dueDate || (o.completedDate && o.completedDate <= o.dueDate)).length;
+  const onTimeRate = doneList.length ? Math.round((onTimeDone / doneList.length) * 100) : null;
+
+  // 平均首次回應時間
+  const replied = list.filter(o => o.firstReplyAt && o.assignedAt && o.firstReplyAt >= o.assignedAt);
+  const avgRespMs = replied.length ? replied.reduce((s, o) => s + (o.firstReplyAt - o.assignedAt), 0) / replied.length : 0;
+
+  // 平均結案耗時
+  const timedDone = doneList.filter(o => o.completedAt && o.assignedAt && o.completedAt >= o.assignedAt);
+  const avgDoneMs = timedDone.length ? timedDone.reduce((s, o) => s + (o.completedAt - o.assignedAt), 0) / timedDone.length : 0;
+
+  return { total, openCnt: openList.length, doneCnt: doneList.length, overdueCnt, reviewCnt, onTimeRate, avgRespMs, avgDoneMs };
+}
+
+function renderAdminOrdersView() {
+  const isMars = currentUser === 'Mars';
+  const all = state.adminOrders || [];
+  const scopeList = isMars ? all : all.filter(o => o.assignee === currentUser);
+
+  const openCnt = scopeList.filter(o => o.status !== '🟢 已完成結案').length;
+  const overdueCnt = scopeList.filter(isAdminOrderOverdue).length;
+  const reviewCnt = scopeList.filter(o => o.status === '🟠 待老闆確認').length;
+  const doneList = scopeList.filter(o => o.status === '🟢 已完成結案');
+  const onTimeDone = doneList.filter(o => !o.dueDate || (o.completedDate && o.completedDate <= o.dueDate)).length;
+  const overallOnTime = doneList.length ? Math.round((onTimeDone / doneList.length) * 100) + '%' : '—';
+
+  let html = `
+    <div class="kpi-grid">
+      <div class="kpi-card" style="--accent:#2563eb;"><div class="kpi-label">📢 進行中交辦任務</div><div class="kpi-val">${openCnt} 件</div><div class="kpi-sub">累計總交辦 ${scopeList.length} 件</div></div>
+      <div class="kpi-card" style="--accent:#dc2626;"><div class="kpi-label">🔴 已逾追蹤死線</div><div class="kpi-val">${overdueCnt} 件</div><div class="kpi-sub">需優先催辦回報</div></div>
+      <div class="kpi-card" style="--accent:#ea580c;"><div class="kpi-label">🟠 待老闆驗收確認</div><div class="kpi-val">${reviewCnt} 件</div><div class="kpi-sub">單位已回報完成</div></div>
+      <div class="kpi-card" style="--accent:#059669;"><div class="kpi-label">✅ 已結案 / 準時率</div><div class="kpi-val">${doneList.length} 件</div><div class="kpi-sub">準時完成率：<b>${overallOnTime}</b></div></div>
+    </div>
+  `;
+
+  // 管理員專屬：各單位效率總覽看板
+  if (isMars) {
+    const unitCards = AO_UNITS.map(u => {
+      const m = calcUnitEfficiency(u, all);
+      const activeCls = aoFilterUnit === u ? 'active-filter' : '';
+      const ovCls = m.overdueCnt > 0 ? 'has-overdue' : '';
+      const rateLabel = m.onTimeRate !== null ? `${m.onTimeRate}%` : '—';
+      const rateColor = m.onTimeRate === null ? '#64748b' : (m.onTimeRate >= 80 ? '#059669' : '#dc2626');
+      return `
+        <div class="eff-card ${ovCls} ${activeCls}" onclick="aoFilterUnit=(aoFilterUnit==='${u}'?'ALL':'${u}');renderAdminOrdersView()">
+          <div class="eff-head">
+            <span>${u === 'Garvey' ? '💼 Garvey' : (u === 'TIT' ? '🏢 TIT' : (u === '國貿' ? '🌐 國貿' : (u === '廠務' ? '🏭 廠務' : '📦 採購')))}</span>
+            ${m.overdueCnt > 0 ? `<span class="badge b-warn">🔴 逾期 ${m.overdueCnt}</span>` : (m.reviewCnt > 0 ? `<span class="badge b-st-review">🟠 待驗收 ${m.reviewCnt}</span>` : `<span class="badge b-ball-done">進行中 ${m.openCnt}</span>`)}
+          </div>
+          <div class="eff-metrics">
+            <div class="eff-m-box"><b style="color:${rateColor};">${rateLabel}</b><span>準時率</span></div>
+            <div class="eff-m-box"><b style="color:#1d4ed8;">${fmtDurationHours(m.avgRespMs)}</b><span>平均回應</span></div>
+            <div class="eff-m-box"><b>${fmtDurationHours(m.avgDoneMs)}</b><span>平均結案</span></div>
+          </div>
+          <div class="eff-foot">
+            <span>總交辦 ${m.total} 件｜已完成 ${m.doneCnt} 件</span>
+            <span style="color:#2563eb;font-weight:700;">點此篩選 →</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    html += `
+      <div class="panel-card" style="padding:14px;margin-bottom:14px;">
+        <div class="panel-title" style="margin-bottom:10px;">
+          <span>🏆 各單位執行效率總覽（回應速度 × 準時結案率）</span>
+          ${aoFilterUnit !== 'ALL' ? `<button class="btn btn-outline btn-sm" onclick="aoFilterUnit='ALL';renderAdminOrdersView()">顯示全部單位</button>` : '<span style="font-size:12px;color:#64748b;">點選單位卡片即可檢視該單位所有交辦與回報紀錄</span>'}
+        </div>
+        <div class="eff-grid" style="margin-bottom:0;">${unitCards}</div>
+      </div>
+    `;
+  }
+
+  html += `
+    <div class="subtab-bar">
+      <div style="font-weight:800;font-size:15px;color:#0f172a;">${isMars ? '📋 交辦任務進度追蹤與完整回報紀錄' : `📢 老闆交辦給【${currentUser}】的任務（請定期回報進度）`}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        ${isMars ? `<button class="btn btn-amber btn-sm" onclick="openAdminOrderModal()">📢 指派新任務</button>` : ''}
+        ${isMars ? `<button class="btn btn-slate btn-sm" onclick="exportAdminOrdersCSV()">📥 匯出效率紀錄 CSV</button>` : ''}
+      </div>
+    </div>
+
+    <div class="filter-panel">
+      ${isMars ? `
+        <div class="cat-pills">
+          ${['ALL', ...AO_UNITS, 'Mars'].map(u => `<button class="pill ${aoFilterUnit===u?'active':''}" onclick="aoFilterUnit='${u}';renderAdminOrdersView()">${u==='ALL'?'全部單位':u}</button>`).join('')}
+        </div>
+      ` : ''}
+      <div class="search-row">
+        <input class="search-input" placeholder="🔍 搜尋任務標題、內容、回報紀錄或負責人..." value="${esc(aoSearch)}" oninput="aoSearch=this.value;renderAdminOrdersView()" />
+        <select class="filter-select" onchange="aoFilterStatus=this.value;renderAdminOrdersView()">
+          <option value="ACTIVE" ${aoFilterStatus==='ACTIVE'?'selected':''}>進行中（未結案）</option>
+          <option value="ALL" ${aoFilterStatus==='ALL'?'selected':''}>全部狀態</option>
+          <option value="OVERDUE" ${aoFilterStatus==='OVERDUE'?'selected':''}>🔴 僅看已逾期</option>
+          <option value="🔴 待接收" ${aoFilterStatus==='🔴 待接收'?'selected':''}>🔴 待接收</option>
+          <option value="🟡 處理中" ${aoFilterStatus==='🟡 處理中'?'selected':''}>🟡 處理中</option>
+          <option value="🟠 待老闆確認" ${aoFilterStatus==='🟠 待老闆確認'?'selected':''}>🟠 待老闆確認</option>
+          <option value="🟢 已完成結案" ${aoFilterStatus==='🟢 已完成結案'?'selected':''}>🟢 已完成結案</option>
+        </select>
+      </div>
+    </div>
+  `;
+
+  const q = aoSearch.trim().toLowerCase();
+  const filtered = scopeList.filter(o => {
+    if (isMars && aoFilterUnit !== 'ALL' && o.assignee !== aoFilterUnit) return false;
+    if (aoFilterStatus === 'ACTIVE' && o.status === '🟢 已完成結案') return false;
+    if (aoFilterStatus === 'OVERDUE' && !isAdminOrderOverdue(o)) return false;
+    if (!['ALL', 'ACTIVE', 'OVERDUE'].includes(aoFilterStatus) && o.status !== aoFilterStatus) return false;
+    if (q) {
+      const hTxt = (o.history || []).map(h => `${h.by} ${h.action} ${h.note}`).join(' ');
+      if (!`${o.title} ${o.detail} ${o.assignee} ${o.category} ${hTxt}`.toLowerCase().includes(q)) return false;
+    }
+    return true;
+  }).sort((a, b) => {
+    if (a.status === '🟢 已完成結案' && b.status !== '🟢 已完成結案') return 1;
+    if (a.status !== '🟢 已完成結案' && b.status === '🟢 已完成結案') return -1;
+    return (a.dueDate || '9999').localeCompare(b.dueDate || '9999');
+  });
+
+  if (!filtered.length) {
+    html += `<div class="empty-box">${isMars ? '目前尚無符合條件的交辦任務，點擊「📢 指派新任務」即可直接交辦給業務或各部門。' : '🎉 目前沒有待處理的老闆交辦任務！'}</div>`;
+  } else {
+    html += `<div class="task-list">` + filtered.map(o => {
+      const ov = isAdminOrderOverdue(o);
+      const isDone = o.status === '🟢 已完成結案';
+      const cardCls = isDone ? 'done' : (ov ? 'overdue' : '');
+      const priCls = (o.priority || '').includes('緊急') ? 'b-pri-hi' : ((o.priority || '').includes('重要') ? 'b-pri-mid' : 'b-pri-low');
+      const stCls = isDone ? 'b-ball-done' : (o.status === '🟠 待老闆確認' ? 'b-st-review' : (o.status === '🟡 處理中' ? 'b-ball-them' : 'b-ball-us'));
+      const respStr = o.firstReplyAt && o.assignedAt ? `⚡ ${fmtDurationHours(o.firstReplyAt - o.assignedAt)}內回應` : '⏳ 尚未回報';
+      const doneStr = isDone && o.completedAt && o.assignedAt ? ` ｜ 🏁 總耗時 ${fmtDurationHours(o.completedAt - o.assignedAt)}` : '';
+      const hist = Array.isArray(o.history) ? o.history : [];
+
+      return `
+        <div class="task-card ${cardCls}">
+          <div class="task-top">
+            <div class="task-badges">
+              <span class="badge b-id">${esc(o.id)}</span>
+              <span class="badge b-owner">指派對象：${esc(o.assignee)}</span>
+              <span class="badge ${priCls}">${esc(o.priority || '⚡ 重要')}</span>
+              <span class="badge b-cat">${esc(o.category || '📌 其他交辦')}</span>
+              <span class="badge ${stCls}">${esc(o.status || '🔴 待接收')}</span>
+              ${ov ? '<span class="badge b-warn">🔴 已逾期</span>' : ''}
+            </div>
+            <div style="font-size:12px;font-weight:800;color:${ov ? '#dc2626' : '#334155'};">
+              交辦：${esc(o.assignedDate)} ｜ 死線：${esc(o.dueDate || '未定')}
+            </div>
+          </div>
+
+          <div class="task-title">${esc(o.title)}</div>
+
+          ${o.detail ? `<div class="task-meta" style="display:block;white-space:pre-line;"><b>📌 交辦說明與要求：</b><br>${esc(o.detail)}</div>` : ''}
+
+          <div style="font-size:12px;color:#475569;margin-bottom:8px;font-weight:700;">
+            📊 效率指標：${respStr}${doneStr}${o.completedDate ? `（結案日 ${esc(o.completedDate)}）` : ''}
+          </div>
+
+          <div class="ao-timeline">
+            <div style="font-size:11.5px;font-weight:800;color:#64748b;margin-bottom:4px;">🕒 進度回報與異動紀錄（共 ${hist.length} 筆）</div>
+            ${hist.length ? hist.map(h => `
+              <div class="ao-tl-row">
+                <b style="color:#1e40af;">[${esc(h.timeStr)}] ${esc(h.by)}</b>
+                <span class="badge b-id" style="margin:0 4px;">${esc(h.action)}</span>
+                <span>${esc(h.note || '')}</span>
+              </div>
+            `).join('') : '<div style="font-size:12px;color:#94a3b8;">尚無回報紀錄</div>'}
+          </div>
+
+          <div class="card-actions">
+            <button class="btn btn-blue" onclick="openAdminOrderReplyModal('${esc(o.id)}')">${isMars ? '💬 催辦 / 補充進度' : '📝 回報進度 / 更新狀態'}</button>
+            ${isMars && !isDone ? `<button class="btn btn-green" onclick="quickCompleteAdminOrder('${esc(o.id)}', true)">✅ 驗收結案</button>` : ''}
+            ${isMars && isDone ? `<button class="btn btn-amber" onclick="quickCompleteAdminOrder('${esc(o.id)}', false)">↩️ 退回重辦</button>` : ''}
+            ${isMars ? `<button class="btn btn-outline" style="flex:0 0 auto;min-width:70px;" onclick="openAdminOrderModal('${esc(o.id)}')">✏️ 編輯</button>` : ''}
+            ${isMars ? `<button class="btn btn-outline" style="color:#dc2626;flex:0 0 auto;min-width:56px;" onclick="deleteAdminOrder('${esc(o.id)}')">🗑️</button>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('') + `</div>`;
+  }
+
+  document.getElementById('mainContent').innerHTML = html;
+}
+
+function openAdminOrderModal(oid) {
+  if (currentUser !== 'Mars') { toast('僅管理員 Mars 可指派新任務'); return; }
+  const o = oid ? (state.adminOrders || []).find(x => x.id === oid) : null;
+  document.getElementById('aoModalTitle').textContent = o ? `✏️ 編輯交辦任務（${o.id}）` : '📢 指派新任務給各單位';
+  document.getElementById('ao_id').value = o ? o.id : '';
+  document.getElementById('ao_assignee').value = o ? o.assignee : (aoFilterUnit !== 'ALL' ? aoFilterUnit : 'Garvey');
+  document.getElementById('ao_category').value = o ? (o.category || '💼 業務開發與追蹤') : '💼 業務開發與追蹤';
+  document.getElementById('ao_title').value = o ? o.title : '';
+  document.getElementById('ao_priority').value = o ? (o.priority || '⚡ 重要') : '⚡ 重要';
+  if (o) {
+    document.getElementById('ao_dueDate').value = o.dueDate || '';
+    document.getElementById('ao_postponeTag').textContent = '';
+  } else {
+    const calc = calcPlus2Workday(todayStr());
+    document.getElementById('ao_dueDate').value = calc.date;
+    document.getElementById('ao_postponeTag').textContent = calc.postponed ? '（自動+2天遇休延週一）' : '（預設+2天）';
+  }
+  document.getElementById('ao_detail').value = o ? (o.detail || '') : '';
+  document.getElementById('adminOrderModal').classList.add('open');
+}
+
+async function saveAdminOrder() {
+  const title = document.getElementById('ao_title').value.trim();
+  const assignee = document.getElementById('ao_assignee').value;
+  if (!title) { alert('請填寫任務標題'); return; }
+
+  const id = document.getElementById('ao_id').value || ('AO-' + Date.now().toString(36).toUpperCase().slice(-5));
+  const existing = (state.adminOrders || []).find(x => x.id === id);
+  const nowTs = Date.now();
+  const nowShort = fmtDateTime(nowTs).slice(5);
+
+  const hist = existing ? (Array.isArray(existing.history) ? existing.history.slice() : []) : [];
+  if (!existing) {
+    hist.unshift({ ts: nowTs, timeStr: nowShort, by: currentUser, action: `指派給 ${assignee}`, note: document.getElementById('ao_detail').value.trim() || title });
+  } else {
+    hist.unshift({ ts: nowTs, timeStr: nowShort, by: currentUser, action: '更新任務內容', note: `死線：${document.getElementById('ao_dueDate').value || '未定'}` });
+  }
+
+  const obj = {
+    id,
+    title,
+    assignee,
+    category: document.getElementById('ao_category').value,
+    priority: document.getElementById('ao_priority').value,
+    detail: document.getElementById('ao_detail').value.trim(),
+    assignedDate: existing ? existing.assignedDate : todayStr(),
+    assignedAt: existing ? existing.assignedAt : nowTs,
+    dueDate: document.getElementById('ao_dueDate').value || calcPlus2Workday(todayStr()).date,
+    status: existing ? existing.status : '🔴 待接收',
+    firstReplyAt: existing ? (existing.firstReplyAt || 0) : 0,
+    completedAt: existing ? (existing.completedAt || 0) : 0,
+    completedDate: existing ? (existing.completedDate || '') : '',
+    history: hist,
+    createdBy: existing ? existing.createdBy : currentUser,
+    updatedBy: currentUser,
+    updatedAt: nowTs
+  };
+
+  if (!Array.isArray(state.adminOrders)) state.adminOrders = [];
+  if (existing) {
+    const idx = state.adminOrders.findIndex(x => x.id === id);
+    state.adminOrders[idx] = obj;
+  } else {
+    state.adminOrders.unshift(obj);
+  }
+  closeModal('adminOrderModal');
+  await persistState(`📢 已指派任務給【${assignee}】`);
+  renderApp();
+}
+
+function openAdminOrderReplyModal(oid) {
+  const o = (state.adminOrders || []).find(x => x.id === oid);
+  if (!o) return;
+  const isMars = currentUser === 'Mars';
+  document.getElementById('aor_id').value = o.id;
+  document.getElementById('aorTitle').textContent = isMars ? `💬 催辦 / 補充進度（${o.assignee}）` : `📝 回報進度（${o.title}）`;
+  document.getElementById('aorTaskPreview').innerHTML = `<b>${esc(o.title)}</b>（指派給：${esc(o.assignee)}｜死線：${esc(o.dueDate || '未定')}）${o.detail ? '<br>' + esc(o.detail) : ''}`;
+  document.getElementById('aor_status').value = (!isMars && o.status === '🔴 待接收') ? '🟡 處理中' : (o.status || '🟡 處理中');
+  document.getElementById('aor_dueDate').value = o.dueDate || '';
+  document.getElementById('aorDueWrap').style.display = isMars ? 'block' : 'none';
+  document.getElementById('aor_note').value = '';
+  document.getElementById('adminOrderReplyModal').classList.add('open');
+  setTimeout(() => document.getElementById('aor_note').focus(), 120);
+}
+
+async function submitAdminOrderReply() {
+  const oid = document.getElementById('aor_id').value;
+  const o = (state.adminOrders || []).find(x => x.id === oid);
+  if (!o) return;
+  const note = document.getElementById('aor_note').value.trim();
+  if (!note) { alert('請填寫本次進度回報或說明內容'); return; }
+
+  const nowTs = Date.now();
+  const nowShort = fmtDateTime(nowTs).slice(5);
+  const newStatus = document.getElementById('aor_status').value;
+  const isMars = currentUser === 'Mars';
+
+  if (!isMars && !o.firstReplyAt) {
+    o.firstReplyAt = nowTs;
+  }
+  if (newStatus === '🟢 已完成結案' && !o.completedAt) {
+    o.completedAt = nowTs;
+    o.completedDate = todayStr();
+  } else if (newStatus !== '🟢 已完成結案') {
+    o.completedAt = 0;
+    o.completedDate = '';
+  }
+
+  o.status = newStatus;
+  if (isMars && document.getElementById('aor_dueDate').value) {
+    o.dueDate = document.getElementById('aor_dueDate').value;
+  }
+  if (!Array.isArray(o.history)) o.history = [];
+  o.history.unshift({ ts: nowTs, timeStr: nowShort, by: currentUser, action: newStatus, note });
+  o.updatedBy = currentUser;
+  o.updatedAt = nowTs;
+
+  closeModal('adminOrderReplyModal');
+  await persistState(`✅ 已記錄進度回報（${newStatus}）`);
+  renderApp();
+}
+
+async function quickCompleteAdminOrder(oid, markDone) {
+  const o = (state.adminOrders || []).find(x => x.id === oid);
+  if (!o) return;
+  const nowTs = Date.now();
+  const nowShort = fmtDateTime(nowTs).slice(5);
+  if (markDone) {
+    o.status = '🟢 已完成結案';
+    o.completedAt = nowTs;
+    o.completedDate = todayStr();
+    if (!o.firstReplyAt) o.firstReplyAt = nowTs;
+    o.history = Array.isArray(o.history) ? o.history : [];
+    o.history.unshift({ ts: nowTs, timeStr: nowShort, by: currentUser, action: '✅ 驗收結案', note: '管理員已確認結案' });
+  } else {
+    o.status = '🟡 處理中';
+    o.completedAt = 0;
+    o.completedDate = '';
+    o.history = Array.isArray(o.history) ? o.history : [];
+    o.history.unshift({ ts: nowTs, timeStr: nowShort, by: currentUser, action: '↩️ 退回重辦', note: '管理員退回請再確認更新' });
+  }
+  o.updatedBy = currentUser;
+  o.updatedAt = nowTs;
+  await persistState(markDone ? `✅ 已驗收結案【${o.title}】` : `↩️ 已退回【${o.title}】`);
+  renderApp();
+}
+
+async function deleteAdminOrder(oid) {
+  if (!confirm('確定刪除此筆交辦任務與其所有回報紀錄？')) return;
+  state.adminOrders = (state.adminOrders || []).filter(x => x.id !== oid);
+  await persistState('🗑️ 已刪除交辦任務');
+  renderApp();
+}
+
+function exportAdminOrdersCSV() {
+  const cols = ['編號','指派單位','優先度','類別','任務標題','交辦說明','交辦日期','追蹤死線','目前狀態','是否逾期','首次回應耗時','結案總耗時','結案日期','完整回報紀錄'];
+  const rows = [cols.join(',')];
+  (state.adminOrders || []).forEach(o => {
+    const resp = o.firstReplyAt && o.assignedAt ? fmtDurationHours(o.firstReplyAt - o.assignedAt) : '尚未回報';
+    const done = o.completedAt && o.assignedAt ? fmtDurationHours(o.completedAt - o.assignedAt) : '';
+    const histTxt = (o.history || []).map(h => `[${h.timeStr} ${h.by} ${h.action}] ${h.note}`).join(' | ');
+    const arr = [o.id,o.assignee,o.priority,o.category,o.title,o.detail,o.assignedDate,o.dueDate,o.status,isAdminOrderOverdue(o)?'是':'否',resp,done,o.completedDate||'',histTxt];
+    rows.push(arr.map(x => `"${String(x ?? '').replace(/"/g,'""')}"`).join(','));
+  });
+  const blob = new Blob(['\uFEFF' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `TIT_管理員交辦與單位效率紀錄_${todayStr()}.csv`;
+  a.click();
+  toast('📥 已匯出各單位交辦與效率紀錄 CSV');
 }
 
 loadInitialState();
