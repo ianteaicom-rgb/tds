@@ -143,19 +143,20 @@
 
   .container { max-width: 1380px; margin: 0 auto; padding: 16px; }
 
-  /* 桌面分頁列 */
+  /* 桌面分頁列（自動換行兩排整齊排列，免左右滑動） */
   .tabs-bar {
-    display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px;
-    scrollbar-width: none;
+    display: flex; flex-wrap: wrap; gap: 7px; padding-bottom: 4px; margin-bottom: 14px;
   }
-  .tabs-bar::-webkit-scrollbar { display: none; }
   .tab-btn {
-    flex-shrink: 0; height: 42px; padding: 0 16px; border-radius: 12px;
+    height: 38px; padding: 0 13px; border-radius: 11px;
     border: 1px solid var(--border); background: #fff; color: #334155;
-    font-size: 14px; font-weight: 700; cursor: pointer;
+    font-size: 13.5px; font-weight: 700; cursor: pointer;
     display: inline-flex; align-items: center; gap: 6px;
     box-shadow: 0 2px 6px rgba(15,23,42,0.03);
+    transition: background .15s, border-color .15s, transform .1s;
   }
+  .tab-btn:hover { border-color: #93c5fd; background: #f8fafc; }
+  .tab-btn.active:hover { background: var(--navy); border-color: var(--navy); }
   .tab-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
   .tab-count {
     font-size: 11px; padding: 1px 7px; border-radius: 999px;
@@ -652,6 +653,24 @@
   .b-pri-low { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
   .b-st-review { background: #ffedd5; color: #c2410c; border: 1px solid #fdba74; }
 
+
+  /* 快速回到最上方懸浮按鈕 */
+  .back-top-btn {
+    position: fixed; right: 22px; bottom: 24px; z-index: 49;
+    height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.2);
+    background: linear-gradient(135deg, #1e293b, #0f172a); color: #fff;
+    font-size: 13px; font-weight: 800; cursor: pointer;
+    display: none; align-items: center; gap: 5px;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.35);
+    transition: transform .15s, opacity .2s;
+  }
+  .back-top-btn:hover { transform: translateY(-2px); background: #2563eb; }
+  .back-top-btn.show { display: inline-flex; }
+  @media (max-width: 768px) {
+    .back-top-btn { right: 16px; bottom: 142px; height: 42px; padding: 0 13px; font-size: 12.5px; }
+    .tab-btn { height: 35px; padding: 0 10px; font-size: 12.5px; }
+  }
+
 </style>
 </head>
 <body>
@@ -659,7 +678,7 @@
 <!-- 內嵌快照資料區：已焊入專屬雲端連線鑰匙 -->
 <script id="embedded-snapshot" type="application/json">
 {
-  "version": "3.0",
+  "version": "3.1",
   "updatedAt": 0,
   "firebaseConfig": {
     "apiKey": "AIzaSyBpO_mIskiWSp_iueCV44GEB1bK0QZD-cA",
@@ -736,6 +755,7 @@
   </main>
 
   <button id="fabAdd" class="fab-add" onclick="openTaskModal()" title="新增任務">＋</button>
+  <button id="backToTopBtn" class="back-top-btn" onclick="scrollToTopSmooth()" title="快速回到最上方">⬆️ 回頂部</button>
   <nav id="mobileNav" class="mobile-nav"></nav>
 </div>
 
@@ -2432,7 +2452,7 @@ async function connectFirebaseAndSync() {
 
 function downloadBundledHtml(includeCloud) {
   const snapshotObj = {
-    version: '3.0',
+    version: '3.1',
     updatedAt: Date.now(),
     firebaseConfig: includeCloud ? state.firebaseConfig : state.firebaseConfig,
     passwords: state.passwords,
@@ -5627,6 +5647,18 @@ function exportAdminOrdersCSV() {
   a.click();
   toast('📥 已匯出各單位交辦與效率紀錄 CSV');
 }
+
+
+// 快速回到最上方
+function scrollToTopSmooth() {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+window.addEventListener('scroll', () => {
+  const btn = document.getElementById('backToTopBtn');
+  if (!btn) return;
+  if (window.scrollY > 240) btn.classList.add('show');
+  else btn.classList.remove('show');
+});
 
 loadInitialState();
 </script>
