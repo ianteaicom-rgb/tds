@@ -678,7 +678,7 @@
 <!-- 內嵌快照資料區：已焊入專屬雲端連線鑰匙 -->
 <script id="embedded-snapshot" type="application/json">
 {
-  "version": "3.1",
+  "version": "3.2",
   "updatedAt": 0,
   "firebaseConfig": {
     "apiKey": "AIzaSyBpO_mIskiWSp_iueCV44GEB1bK0QZD-cA",
@@ -896,7 +896,7 @@
       </div>
 
       <div class="field form-full">
-        <label>📎 文件檔案上傳（最多 3 筆：PDF / Excel / Word，單檔上限 650 KB）</label>
+        <label>📎 文件檔案上傳（最多 3 筆：PDF / Excel / Word，單檔上限 5 MB，大檔自動分塊同步）</label>
         <div class="upload-zone">
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
             <label class="btn btn-blue btn-sm" style="margin:0;cursor:pointer;color:#fff;">
@@ -910,7 +910,7 @@
       </div>
 
       <div class="field form-full">
-        <label>🔗 外部雲端大檔連結（選填，若檔案超過 650 KB 可貼 Google 雲端連結）</label>
+        <label>🔗 外部雲端大檔連結（選填，若檔案超過 5 MB 可貼 Google 雲端連結）</label>
         <input id="f_driveUrl" placeholder="https://drive.google.com/..." />
       </div>
 
@@ -1387,7 +1387,7 @@
       </div>
 
       <div class="field form-full">
-        <label>📎 電子檔案附件（選填，最多 2 筆：PDF / Excel / Word，單檔上限 650 KB）</label>
+        <label>📎 電子檔案附件（選填，最多 2 筆：PDF / Excel / Word，單檔上限 5 MB，大檔自動分塊同步）</label>
         <div class="upload-zone">
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
             <label class="btn btn-blue btn-sm" style="margin:0;cursor:pointer;color:#fff;">
@@ -1723,7 +1723,8 @@ const DEFAULT_PASSWORDS = {
 
 const MAX_PHOTOS = 5;
 const MAX_FILES = 3;
-const MAX_FILE_BYTES = 650 * 1024; // 650 KB
+const MAX_FILE_BYTES = 5 * 1024 * 1024; // 5 MB
+const ATT_CHUNK_CHARS = 700000; // 每塊約 700KB，自動分塊突破 Firestore 單筆 1MB 限制
 
 
 // 預載 Garvey 行程 39 家客戶主檔
@@ -1888,9 +1889,33 @@ async function saveAttachmentCloudAndLocal(attObj) {
   await idbPutAtt(attObj);
   if (cloudConnected && db) {
     try {
-      await db.collection(ATT_COLLECTION).doc(attObj.id).set(attObj);
+      const rawUrl = attObj.dataUrl || '';
+      if (rawUrl.length > ATT_CHUNK_CHARS) {
+        const totalChunks = Math.ceil(rawUrl.length / ATT_CHUNK_CHARS);
+        // 每次並行上傳 3 塊，避免手機網路壅塞
+        for (let i = 0; i < totalChunks; i += 3) {
+          const batchPromises = [];
+          for (let j = i; j < Math.min(i + 3, totalChunks); j++) {
+            const slice = rawUrl.slice(j * ATT_CHUNK_CHARS, (j + 1) * ATT_CHUNK_CHARS);
+            batchPromises.push(
+              db.collection(ATT_COLLECTION).doc(`${attObj.id}_c${j}`).set({
+                parentId: attObj.id,
+                index: j,
+                data: slice
+              })
+            );
+          }
+          await Promise.all(batchPromises);
+        }
+        const meta = { ...attObj, chunked: true, totalChunks };
+        delete meta.dataUrl;
+        await db.collection(ATT_COLLECTION).doc(attObj.id).set(meta);
+      } else {
+        await db.collection(ATT_COLLECTION).doc(attObj.id).set(attObj);
+      }
     } catch (e) {
       console.warn('Cloud attachment write failed:', e);
+      toast('⚠️ 附件雲端上傳異常，目前僅暫存本機');
     }
   }
 }
@@ -1903,6 +1928,21 @@ async function fetchAttachmentData(attId) {
       const snap = await db.collection(ATT_COLLECTION).doc(attId).get();
       if (snap.exists) {
         const d = snap.data();
+        if (d.chunked && d.totalChunks > 0) {
+          const chunkSnaps = await Promise.all(
+            Array.from({ length: d.totalChunks }, (_, idx) =>
+              db.collection(ATT_COLLECTION).doc(`${attId}_c${idx}`).get()
+            )
+          );
+          const parts = [];
+          for (const cs of chunkSnaps) {
+            if (!cs.exists) return null;
+            parts.push(cs.data().data || '');
+          }
+          const fullObj = { ...d, dataUrl: parts.join('') };
+          await idbPutAtt(fullObj);
+          return fullObj;
+        }
         await idbPutAtt(d);
         return d;
       }
@@ -1917,6 +1957,17 @@ async function deleteAttachmentCloudAndLocal(attId) {
   await idbDelAtt(attId);
   if (cloudConnected && db) {
     try {
+      const snap = await db.collection(ATT_COLLECTION).doc(attId).get();
+      if (snap.exists) {
+        const d = snap.data();
+        if (d.chunked && d.totalChunks > 0) {
+          await Promise.all(
+            Array.from({ length: d.totalChunks }, (_, idx) =>
+              db.collection(ATT_COLLECTION).doc(`${attId}_c${idx}`).delete().catch(() => {})
+            )
+          );
+        }
+      }
       await db.collection(ATT_COLLECTION).doc(attId).delete();
     } catch (e) {}
   }
@@ -2452,7 +2503,7 @@ async function connectFirebaseAndSync() {
 
 function downloadBundledHtml(includeCloud) {
   const snapshotObj = {
-    version: '3.1',
+    version: '3.2',
     updatedAt: Date.now(),
     firebaseConfig: includeCloud ? state.firebaseConfig : state.firebaseConfig,
     passwords: state.passwords,
@@ -3183,7 +3234,7 @@ async function handleFileUpload(ev) {
 
   for (const f of slice) {
     if (f.size > MAX_FILE_BYTES) {
-      alert(`檔案「${f.name}」大小為 ${fmtSize(f.size)}，超過單檔上限 650 KB。\n建議改貼到下方的「🔗 外部雲端大檔連結」欄位！`);
+      alert(`檔案「${f.name}」大小為 ${fmtSize(f.size)}，超過單檔上限 5 MB。\n建議改貼到下方的「🔗 外部雲端大檔連結」欄位！`);
       continue;
     }
     try {
@@ -4677,7 +4728,7 @@ async function handlePqFileUpload(ev) {
   if (remain <= 0) { alert('每筆報價最多上傳 2 筆電子檔案'); return; }
   for (const f of files.slice(0, remain)) {
     if (f.size > MAX_FILE_BYTES) {
-      alert(`檔案「${f.name}」大小為 ${fmtSize(f.size)}，超過 650 KB 上限。`);
+      alert(`檔案「${f.name}」大小為 ${fmtSize(f.size)}，超過 5 MB 上限。`);
       continue;
     }
     try {
