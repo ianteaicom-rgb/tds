@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>📦 進口成本快速計算器</title>
-    <!-- 引入 Tailwind CSS 進行現代化排版 -->
+    <!-- 引入 Tailwind CSS 進行排版 -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- 引入 html2canvas，讓右下角摘要小卡可以單獨存成圖片 -->
+    <!-- 引入 html2canvas，讓右側卡片可以單獨存成圖片 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
         /* 隱藏預設數字輸入框的上下箭頭，讓畫面更簡潔 */
@@ -34,7 +34,7 @@
         </a>
     </div>
 
-    <!-- 大容器：使用 Flexbox 強制左 2/3、右 1/3 佈局 -->
+    <!-- 大容器：左 2/3、右 1/3 佈局 -->
     <div class="max-w-7xl w-full flex flex-col md:flex-row gap-6 items-start">
         
         <!-- ================= 左側：設定輸入區 (寬度 2/3) ================= -->
@@ -90,7 +90,7 @@
                             </select>
                         </div>
 
-                        <!-- 新增：貨櫃數量 -->
+                        <!-- 貨櫃數量 -->
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-1">貨櫃數量 (櫃)</label>
                             <div class="relative">
@@ -217,20 +217,28 @@
             </div>
         </div>
 
-        <!-- ================= 右側：結果顯示區 (寬度 1/3 且 Sticky 固定) ================= -->
+        <!-- ================= 右側：結果顯示區 (寬度 1/3 且固定於頂部) ================= -->
         <div class="w-full md:w-1/3 sticky top-6 space-y-6">
             
-            <!-- 單噸成本計算結果 -->
+            <!-- 右上角：單噸計算結果 -->
             <div class="bg-white rounded-2xl shadow-xl border border-gray-200 overflow-hidden">
-                <div class="bg-gray-800 px-6 py-4">
-                    <h2 class="text-xl font-bold text-white text-center">
-                        單噸計算結果
-                    </h2>
+                <!-- 操作列（下載圖片時不會被截進去） -->
+                <div class="bg-gray-800 px-5 py-3 flex items-center justify-between gap-2">
+                    <h2 class="text-base font-bold text-white">📊 單噸計算結果</h2>
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="btn-copy-per-ton" class="px-2.5 py-1 bg-white/15 hover:bg-white/25 text-white text-xs font-medium rounded-md transition-colors cursor-pointer">
+                            複製文字
+                        </button>
+                        <button type="button" id="btn-download-per-ton" class="px-2.5 py-1 bg-white text-gray-800 hover:bg-gray-100 text-xs font-bold rounded-md shadow-sm transition-colors cursor-pointer">
+                            下載圖片
+                        </button>
+                    </div>
                 </div>
                 
-                <div class="p-5 space-y-4 bg-gray-50">
+                <!-- 單噸計算結果截圖區 -->
+                <div id="per-ton-capture-area" class="p-5 space-y-4 bg-gray-50">
                     <!-- 1. 進口總成本 -->
-                    <div class="p-4 bg-white rounded-xl shadow-sm border border-gray-200 hover:border-gray-300 transition-colors">
+                    <div class="p-4 bg-white rounded-xl shadow-sm border border-gray-200">
                         <h4 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">階段一：進口總成本 (每噸)</h4>
                         <div class="flex justify-between items-center mb-1">
                             <span class="text-sm font-medium text-gray-500">美金 (USD)</span>
@@ -257,7 +265,7 @@
                 </div>
             </div>
 
-            <!-- ================= 右下角：整批預估摘要小卡 ================= -->
+            <!-- 右下角：整批預估摘要小卡 -->
             <div class="bg-white rounded-2xl shadow-xl border border-emerald-200 overflow-hidden">
                 <!-- 操作列（下載圖片時不會被截進去） -->
                 <div class="bg-emerald-700 px-5 py-3 flex items-center justify-between gap-2">
@@ -272,7 +280,7 @@
                     </div>
                 </div>
 
-                <!-- 實際要截圖存檔的乾淨區域 -->
+                <!-- 整批預估摘要截圖區 -->
                 <div id="summary-capture-area" class="p-5 bg-white space-y-3 text-sm">
                     <div class="flex justify-between items-baseline border-b border-gray-100 pb-2">
                         <span class="text-gray-500">購買成本</span>
@@ -315,7 +323,7 @@
     </div>
 
     <script>
-        // DOM 元素選取
+        // 取得輸入欄位
         const inputs = document.querySelectorAll('input, select');
         
         const freightSelect = document.getElementById('freight-select');
@@ -335,12 +343,16 @@
         const moistureLossInput = document.getElementById('moisture-loss');
         const packagingSelect = document.getElementById('packaging-select');
 
+        // 單噸結果顯示欄位與按鈕
         const usdResult = document.getElementById('usd-result');
         const twdResult = document.getElementById('twd-result');
         const finalUsdResult = document.getElementById('final-usd-result');
         const finalTwdResult = document.getElementById('final-twd-result');
+        const btnCopyPerTon = document.getElementById('btn-copy-per-ton');
+        const btnDownloadPerTon = document.getElementById('btn-download-per-ton');
+        const perTonCaptureArea = document.getElementById('per-ton-capture-area');
 
-        // 摘要小卡元素
+        // 摘要小卡顯示欄位與按鈕
         const sumPurchase = document.getElementById('sum-purchase');
         const sumMoisture = document.getElementById('sum-moisture');
         const sumLc = document.getElementById('sum-lc');
@@ -349,12 +361,11 @@
         const sumTotalTwd = document.getElementById('sum-total-twd');
         const sumPackaging = document.getElementById('sum-packaging');
         const sumFinishedQty = document.getElementById('sum-finished-qty');
-
         const btnCopySummary = document.getElementById('btn-copy-summary');
         const btnDownloadImg = document.getElementById('btn-download-img');
         const summaryCaptureArea = document.getElementById('summary-capture-area');
 
-        // 顯示或隱藏自訂欄位邏輯
+        // 顯示或隱藏自訂欄位
         function toggleCustomInputs() {
             if (freightSelect.value === 'custom') {
                 freightCustomWrapper.classList.remove('hidden');
@@ -369,7 +380,7 @@
             }
         }
 
-        // 計算邏輯
+        // 主計算邏輯
         function calculate() {
             // 1. 取得原料成本
             const material = parseFloat(materialInput.value) || 0;
@@ -426,14 +437,14 @@
             const finishedTons = totalImportTons * (1 - moistureLossRate);
             const finishedKg = Math.round(finishedTons * 1000);
 
-            // 更新單噸結果畫面
+            // 更新右上角單噸結果
             usdResult.textContent = '$' + totalUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             twdResult.textContent = 'NT$ ' + Math.round(totalTWD).toLocaleString('en-US');
             
             finalUsdResult.textContent = '$' + finalUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             finalTwdResult.textContent = 'NT$ ' + Math.round(finalTWD).toLocaleString('en-US');
 
-            // 更新右下角摘要小卡畫面
+            // 更新右下角整批預估摘要
             sumPurchase.textContent = `$${material.toLocaleString('en-US', { maximumFractionDigits: 2 })} / 噸`;
             sumMoisture.textContent = `${moistureLoss}%`;
             sumLc.textContent = `${lcPercent}%`;
@@ -444,7 +455,60 @@
             sumFinishedQty.textContent = `${finishedTons.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} 噸（${finishedKg.toLocaleString('en-US')} kg）`;
         }
 
-        // 一鍵複製文字
+        // 共用：複製文字功能
+        function copyTextWithFeedback(button, text) {
+            navigator.clipboard.writeText(text).then(() => {
+                const originalText = button.textContent;
+                button.textContent = '已複製！';
+                setTimeout(() => {
+                    button.textContent = originalText;
+                }, 1500);
+            });
+        }
+
+        // 共用：下載圖片功能
+        function downloadAreaAsImage(button, element, filePrefix, bgColor) {
+            const originalText = button.textContent;
+            button.textContent = '產圖中...';
+            
+            html2canvas(element, {
+                scale: 2,
+                backgroundColor: bgColor
+            }).then(canvas => {
+                const link = document.createElement('a');
+                const today = new Date().toISOString().slice(0, 10);
+                link.download = `${filePrefix}_${today}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                button.textContent = originalText;
+            }).catch(() => {
+                button.textContent = '產圖失敗';
+                setTimeout(() => {
+                    button.textContent = originalText;
+                }, 1500);
+            });
+        }
+
+        // 右上角「單噸計算結果」按鈕事件
+        btnCopyPerTon.addEventListener('click', () => {
+            const text = [
+                `【單噸成本計算結果】`,
+                `階段一：進口總成本（每噸）`,
+                `美金：${usdResult.textContent}`,
+                `台幣：${twdResult.textContent}`,
+                ``,
+                `階段二：最終製作成本（每噸）`,
+                `美金：${finalUsdResult.textContent}`,
+                `台幣：${finalTwdResult.textContent}`
+            ].join('\n');
+            copyTextWithFeedback(btnCopyPerTon, text);
+        });
+
+        btnDownloadPerTon.addEventListener('click', () => {
+            downloadAreaAsImage(btnDownloadPerTon, perTonCaptureArea, '單噸成本計算', '#f9fafb');
+        });
+
+        // 右下角「整批預估摘要」按鈕事件
         btnCopySummary.addEventListener('click', () => {
             const text = [
                 `【整批進口預估摘要】`,
@@ -456,40 +520,14 @@
                 `未來成品的包裝方式：${sumPackaging.textContent}`,
                 `預估製作後的成品數量：${sumFinishedQty.textContent}`
             ].join('\n');
-
-            navigator.clipboard.writeText(text).then(() => {
-                const originalText = btnCopySummary.textContent;
-                btnCopySummary.textContent = '已複製！';
-                setTimeout(() => {
-                    btnCopySummary.textContent = originalText;
-                }, 1500);
-            });
+            copyTextWithFeedback(btnCopySummary, text);
         });
 
-        // 單獨下載摘要小卡圖片
         btnDownloadImg.addEventListener('click', () => {
-            const originalText = btnDownloadImg.textContent;
-            btnDownloadImg.textContent = '產圖中...';
-            
-            html2canvas(summaryCaptureArea, {
-                scale: 2, // 提高解析度，字體更清晰
-                backgroundColor: '#ffffff'
-            }).then(canvas => {
-                const link = document.createElement('a');
-                const today = new Date().toISOString().slice(0, 10);
-                link.download = `進口預估摘要_${today}.png`;
-                link.href = canvas.toDataURL('image/png');
-                link.click();
-                btnDownloadImg.textContent = originalText;
-            }).catch(() => {
-                btnDownloadImg.textContent = '產圖失敗';
-                setTimeout(() => {
-                    btnDownloadImg.textContent = originalText;
-                }, 1500);
-            });
+            downloadAreaAsImage(btnDownloadImg, summaryCaptureArea, '進口預估摘要', '#ffffff');
         });
 
-        // 綁定事件監聽器
+        // 監聽輸入變動
         inputs.forEach(input => {
             input.addEventListener('input', () => {
                 toggleCustomInputs();
@@ -501,7 +539,7 @@
             });
         });
 
-        // 網頁載入時初始化執行一次
+        // 載入時先算一次
         toggleCustomInputs();
         calculate();
     </script>
