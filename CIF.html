@@ -39,12 +39,69 @@
         
         <!-- ================= 左側：設定輸入區 (寬度 2/3) ================= -->
         <div class="w-full md:w-2/3 space-y-6">
+
+            <!-- 卡片 0: 產品抬頭與來料規格 -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="bg-indigo-700 px-6 py-4">
+                    <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                        🏷️ 0. 產品基本資料（抬頭）
+                    </h2>
+                </div>
+                <div class="p-6 space-y-5">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                        <!-- 產品名稱 -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">產品名稱</label>
+                            <input type="text" id="product-name"
+                                class="block w-full rounded-lg border-gray-300 bg-gray-50 border py-2.5 px-3 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white transition-colors"
+                                placeholder="例如：EPDM 512E / BR">
+                        </div>
+
+                        <!-- 產地 -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">產地</label>
+                            <input type="text" id="origin"
+                                class="block w-full rounded-lg border-gray-300 bg-gray-50 border py-2.5 px-3 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white transition-colors"
+                                placeholder="例如：日本 / 美國 / 中東">
+                        </div>
+
+                        <!-- 供應商 -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">供應商</label>
+                            <input type="text" id="supplier"
+                                class="block w-full rounded-lg border-gray-300 bg-gray-50 border py-2.5 px-3 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white transition-colors"
+                                placeholder="輸入供應商名稱">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                        <!-- 來料包裝方式 -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">來料包裝方式</label>
+                            <select id="incoming-packaging" class="block w-full rounded-lg border-gray-300 bg-gray-50 border py-2.5 px-3 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white transition-colors">
+                                <option value="太空袋">太空袋</option>
+                                <option value="散裝">散裝</option>
+                                <option value="鐵箱">鐵箱</option>
+                            </select>
+                        </div>
+
+                        <!-- 是否需要大切 -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">是否需要大切</label>
+                            <select id="need-big-cut" class="block w-full rounded-lg border-gray-300 bg-gray-50 border py-2.5 px-3 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white transition-colors">
+                                <option value="否">否（不需大切）</option>
+                                <option value="是">是（需要大切）</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
             
             <!-- 卡片 1: 進口基礎設定 -->
             <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
                 <div class="bg-blue-600 px-6 py-4">
                     <h2 class="text-xl font-bold text-white flex items-center gap-2">
-                        1. 進口基礎設定
+                        🚢 1. 進口基礎設定
                     </h2>
                 </div>
                 <div class="p-6 space-y-5">
@@ -52,7 +109,7 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                         <!-- 1. 原料成本 -->
                         <div>
-                            <label class="block text-sm font-medium text-gray-700 mb-1">原料成本 (美金 / 噸)</label>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">購買原料成本 (美金 / 噸)</label>
                             <div class="relative">
                                 <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                     <span class="text-gray-500 sm:text-sm">$</span>
@@ -136,11 +193,11 @@
                             <label class="block text-sm font-medium text-gray-700 mb-1">關稅</label>
                             <div class="flex flex-col gap-2">
                                 <select id="tariff-select" class="block w-full rounded-lg border-gray-300 bg-gray-50 border py-2.5 px-3 text-gray-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-white transition-colors">
-                                    <option value="2">EPDM (2%)</option>
-                                    <option value="2.5">塑膠 (2.5%)</option>
-                                    <option value="3.5">橡膠 (3.5%)</option>
-                                    <option value="0">免關稅 (0%)</option>
-                                    <option value="custom">其他 (自己填)</option>
+                                    <option value="2" data-label="EPDM">EPDM (2%)</option>
+                                    <option value="2.5" data-label="塑膠">塑膠 (2.5%)</option>
+                                    <option value="3.5" data-label="橡膠">橡膠 (3.5%)</option>
+                                    <option value="0" data-label="免關稅">免關稅 (0%)</option>
+                                    <option value="custom" data-label="自訂">其他 (自己填)</option>
                                 </select>
 
                                 <!-- 自訂關稅輸入框 -->
@@ -206,7 +263,7 @@
                     
                     <!-- 8. 包裝選項 -->
                     <div class="sm:col-span-2">
-                        <label class="block text-sm font-medium text-gray-700 mb-1">包裝選項</label>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">未來成品包裝選項</label>
                         <select id="packaging-select" class="block w-full rounded-lg border-gray-300 bg-gray-50 border py-2.5 px-3 text-gray-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-white transition-colors">
                             <option value="0" data-label="棧板" selected>棧板 (+$0, 已含在加工費)</option>
                             <option value="45" data-label="好運鐵箱">好運鐵箱 (+$45 美金 / 噸)</option>
@@ -247,7 +304,7 @@
             <div class="bg-white rounded-2xl shadow-xl border border-gray-200 overflow-hidden">
                 <!-- 操作列（下載圖片時不會被截進去） -->
                 <div class="bg-gray-800 px-5 py-3.5 flex items-center justify-between gap-2">
-                    <h2 class="text-base font-bold text-white">📊 計算結果與整批摘要</h2>
+                    <h2 class="text-base font-bold text-white">📊 試算表與整批摘要</h2>
                     <div class="flex items-center gap-2">
                         <button type="button" id="btn-copy-all" class="px-2.5 py-1 bg-white/15 hover:bg-white/25 text-white text-xs font-medium rounded-md transition-colors cursor-pointer">
                             複製文字
@@ -259,33 +316,64 @@
                 </div>
                 
                 <!-- 合併後的截圖區 -->
-                <div id="all-capture-area" class="p-5 bg-white space-y-5">
+                <div id="all-capture-area" class="p-5 bg-white space-y-4">
+
+                    <!-- 最上方：產品抬頭與來料規格摘要 -->
+                    <div class="p-3.5 bg-indigo-50/70 rounded-xl border border-indigo-200 space-y-2 text-xs">
+                        <div class="flex items-start justify-between gap-2 border-b border-indigo-200/70 pb-2">
+                            <div>
+                                <div class="text-[11px] font-bold text-indigo-500">產品名稱</div>
+                                <div class="text-base font-black text-indigo-950 leading-snug" id="sum-product-name">（未填寫產品名稱）</div>
+                            </div>
+                            <span id="sum-big-cut-badge" class="shrink-0 px-2 py-0.5 rounded-full text-[11px] font-bold bg-gray-200 text-gray-700">
+                                不需大切
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-x-3 gap-y-1.5 pt-0.5">
+                            <div>
+                                <span class="text-indigo-600/80">產地：</span>
+                                <span class="font-bold text-gray-900" id="sum-origin">—</span>
+                            </div>
+                            <div>
+                                <span class="text-indigo-600/80">供應商：</span>
+                                <span class="font-bold text-gray-900" id="sum-supplier">—</span>
+                            </div>
+                            <div>
+                                <span class="text-indigo-600/80">來料包裝：</span>
+                                <span class="font-bold text-gray-900" id="sum-incoming-pkg">太空袋</span>
+                            </div>
+                            <div>
+                                <span class="text-indigo-600/80">是否大切：</span>
+                                <span class="font-bold text-gray-900" id="sum-big-cut-text">否</span>
+                            </div>
+                        </div>
+                    </div>
                     
-                    <!-- 上半部：單噸計算結果 -->
-                    <div class="space-y-3">
+                    <!-- 中段：單噸計算結果 -->
+                    <div class="space-y-2.5">
                         <div class="text-xs font-bold text-gray-400 tracking-wider uppercase">單噸成本試算</div>
                         
                         <!-- 1. 進口總成本 -->
-                        <div class="p-3.5 bg-gray-50 rounded-xl border border-gray-200">
-                            <h4 class="text-xs font-bold text-gray-500 mb-1.5">階段一：進口總成本 (每噸)</h4>
-                            <div class="flex justify-between items-center mb-1">
+                        <div class="p-3 bg-gray-50 rounded-xl border border-gray-200">
+                            <h4 class="text-xs font-bold text-gray-500 mb-1">階段一：進口總成本 (每噸)</h4>
+                            <div class="flex justify-between items-center mb-0.5">
                                 <span class="text-xs font-medium text-gray-500">美金 (USD)</span>
                                 <span class="text-base font-semibold text-gray-700" id="usd-result">$0.00</span>
                             </div>
-                            <div class="flex justify-between items-center pt-1.5 border-t border-gray-200/70">
+                            <div class="flex justify-between items-center pt-1 border-t border-gray-200/70">
                                 <span class="text-xs font-medium text-gray-500">台幣 (TWD)</span>
                                 <span class="text-xl font-bold text-gray-800" id="twd-result">NT$ 0</span>
                             </div>
                         </div>
 
                         <!-- 2. 加工後最終製作成本 -->
-                        <div class="p-3.5 bg-blue-50 rounded-xl border border-blue-200">
-                            <h4 class="text-xs font-bold text-blue-600 mb-1.5">階段二：最終製作成本 (每噸)</h4>
-                            <div class="flex justify-between items-center mb-1">
+                        <div class="p-3 bg-blue-50 rounded-xl border border-blue-200">
+                            <h4 class="text-xs font-bold text-blue-600 mb-1">階段二：最終製作成本 (每噸)</h4>
+                            <div class="flex justify-between items-center mb-0.5">
                                 <span class="text-xs font-medium text-blue-700">美金 (USD)</span>
                                 <span class="text-base font-semibold text-blue-800" id="final-usd-result">$0.00</span>
                             </div>
-                            <div class="flex justify-between items-center pt-1.5 border-t border-blue-200">
+                            <div class="flex justify-between items-center pt-1 border-t border-blue-200">
                                 <span class="text-xs font-medium text-blue-700">台幣 (TWD)</span>
                                 <span class="text-2xl font-black text-blue-700" id="final-twd-result">NT$ 0</span>
                             </div>
@@ -295,27 +383,35 @@
                     <!-- 分隔線 -->
                     <hr class="border-dashed border-gray-200">
 
-                    <!-- 下半部：整批預估摘要 -->
-                    <div class="space-y-2.5 text-sm">
-                        <div class="text-xs font-bold text-emerald-700 tracking-wider uppercase mb-1">整批預估摘要</div>
+                    <!-- 下半部：計算條件與整批預估摘要 -->
+                    <div class="space-y-2 text-sm">
+                        <div class="text-xs font-bold text-emerald-700 tracking-wider uppercase mb-1">條件明細與整批預估</div>
 
-                        <div class="flex justify-between items-baseline border-b border-gray-100 pb-2">
-                            <span class="text-gray-500">購買成本</span>
+                        <div class="flex justify-between items-baseline border-b border-gray-100 pb-1.5">
+                            <span class="text-gray-500">購買原料成本</span>
                             <span class="font-bold text-gray-900 text-right" id="sum-purchase">$0 / 噸</span>
                         </div>
-                        <div class="flex justify-between items-baseline border-b border-gray-100 pb-2">
-                            <span class="text-gray-500">水份預估</span>
-                            <span class="font-bold text-gray-900 text-right" id="sum-moisture">0%</span>
+                        <div class="flex justify-between items-baseline border-b border-gray-100 pb-1.5">
+                            <span class="text-gray-500">關稅</span>
+                            <span class="font-bold text-gray-900 text-right" id="sum-tariff">EPDM (2%)</span>
                         </div>
-                        <div class="flex justify-between items-baseline border-b border-gray-100 pb-2">
+                        <div class="flex justify-between items-baseline border-b border-gray-100 pb-1.5">
                             <span class="text-gray-500">信用狀</span>
                             <span class="font-bold text-gray-900 text-right" id="sum-lc">0%</span>
                         </div>
-                        <div class="flex justify-between items-baseline border-b border-gray-100 pb-2">
+                        <div class="flex justify-between items-baseline border-b border-gray-100 pb-1.5">
+                            <span class="text-gray-500">加工費 (美金)</span>
+                            <span class="font-bold text-gray-900 text-right" id="sum-processing">$0 / 噸</span>
+                        </div>
+                        <div class="flex justify-between items-baseline border-b border-gray-100 pb-1.5">
+                            <span class="text-gray-500">水份預估</span>
+                            <span class="font-bold text-gray-900 text-right" id="sum-moisture">0%</span>
+                        </div>
+                        <div class="flex justify-between items-baseline border-b border-gray-100 pb-1.5">
                             <span class="text-gray-500">貨櫃數量</span>
                             <span class="font-bold text-gray-900 text-right" id="sum-containers">1 櫃 (共 24 噸)</span>
                         </div>
-                        <div class="flex flex-col border-b border-gray-100 pb-2">
+                        <div class="flex flex-col border-b border-gray-100 pb-1.5">
                             <div class="flex justify-between items-baseline">
                                 <span class="text-gray-500">整批預估支付金額</span>
                                 <span class="font-black text-emerald-700 text-base text-right" id="sum-total-usd">$0</span>
@@ -324,16 +420,15 @@
                                 約 NT$ 0
                             </div>
                         </div>
-                        <div class="flex justify-between items-baseline border-b border-gray-100 pb-2">
-                            <span class="text-gray-500">未來成品的包裝方式</span>
+                        <div class="flex justify-between items-baseline border-b border-gray-100 pb-1.5">
+                            <span class="text-gray-500">未來成品包裝方式</span>
                             <span class="font-bold text-gray-900 text-right" id="sum-packaging">棧板</span>
                         </div>
-                        <div class="flex justify-between items-baseline border-b border-gray-100 pb-2">
-                            <span class="text-gray-500">預估製作後的成品數量</span>
+                        <div class="flex justify-between items-baseline border-b border-gray-100 pb-1.5">
+                            <span class="text-gray-500">預估製作後成品數量</span>
                             <span class="font-black text-blue-700 text-base text-right" id="sum-finished-qty">0 噸</span>
                         </div>
-                        <!-- 新增：預估使用鐵箱數量與費用 -->
-                        <div class="flex flex-col pt-1">
+                        <div class="flex flex-col pt-0.5">
                             <div class="flex justify-between items-baseline">
                                 <span class="text-gray-500">預估使用鐵箱數</span>
                                 <span class="font-black text-amber-700 text-base text-right" id="sum-iron-boxes">0 只</span>
@@ -354,9 +449,17 @@
     </div>
 
     <script>
-        // 取得輸入欄位
+        // 取得所有輸入欄位
         const inputs = document.querySelectorAll('input, select');
-        
+
+        // 抬頭基本資料欄位
+        const productNameInput = document.getElementById('product-name');
+        const originInput = document.getElementById('origin');
+        const supplierInput = document.getElementById('supplier');
+        const incomingPackagingSelect = document.getElementById('incoming-packaging');
+        const needBigCutSelect = document.getElementById('need-big-cut');
+
+        // 進口與加工欄位
         const freightSelect = document.getElementById('freight-select');
         const freightCustomWrapper = document.getElementById('freight-custom-wrapper');
         const freightCustom = document.getElementById('freight-custom');
@@ -377,15 +480,25 @@
         const boxCapacityInput = document.getElementById('box-capacity');
         const recycledBoxPriceInput = document.getElementById('recycled-box-price');
 
-        // 結果顯示欄位
+        // 右側抬頭顯示元素
+        const sumProductName = document.getElementById('sum-product-name');
+        const sumOrigin = document.getElementById('sum-origin');
+        const sumSupplier = document.getElementById('sum-supplier');
+        const sumIncomingPkg = document.getElementById('sum-incoming-pkg');
+        const sumBigCutText = document.getElementById('sum-big-cut-text');
+        const sumBigCutBadge = document.getElementById('sum-big-cut-badge');
+
+        // 右側計算結果顯示元素
         const usdResult = document.getElementById('usd-result');
         const twdResult = document.getElementById('twd-result');
         const finalUsdResult = document.getElementById('final-usd-result');
         const finalTwdResult = document.getElementById('final-twd-result');
 
         const sumPurchase = document.getElementById('sum-purchase');
-        const sumMoisture = document.getElementById('sum-moisture');
+        const sumTariff = document.getElementById('sum-tariff');
         const sumLc = document.getElementById('sum-lc');
+        const sumProcessing = document.getElementById('sum-processing');
+        const sumMoisture = document.getElementById('sum-moisture');
         const sumContainers = document.getElementById('sum-containers');
         const sumTotalUsd = document.getElementById('sum-total-usd');
         const sumTotalTwd = document.getElementById('sum-total-twd');
@@ -417,6 +530,27 @@
 
         // 主計算邏輯
         function calculate() {
+            // 0. 更新抬頭資訊
+            const productName = productNameInput.value.trim();
+            const origin = originInput.value.trim();
+            const supplier = supplierInput.value.trim();
+            const incomingPkg = incomingPackagingSelect.value;
+            const needBigCut = needBigCutSelect.value;
+
+            sumProductName.textContent = productName || '（未填寫產品名稱）';
+            sumOrigin.textContent = origin || '—';
+            sumSupplier.textContent = supplier || '—';
+            sumIncomingPkg.textContent = incomingPkg;
+            sumBigCutText.textContent = needBigCut === '是' ? '是（需要大切）' : '否';
+
+            if (needBigCut === '是') {
+                sumBigCutBadge.textContent = '⚠️ 需要大切';
+                sumBigCutBadge.className = 'shrink-0 px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-800 border border-orange-300';
+            } else {
+                sumBigCutBadge.textContent = '不需大切';
+                sumBigCutBadge.className = 'shrink-0 px-2 py-0.5 rounded-full text-[11px] font-bold bg-gray-200 text-gray-700';
+            }
+
             // 1. 取得原料成本
             const material = parseFloat(materialInput.value) || 0;
 
@@ -439,12 +573,17 @@
             // 3. 取得匯率
             const exchange = parseFloat(exchangeInput.value) || 0;
 
-            // 4. 取得關稅
+            // 4. 取得關稅與顯示文字
             let tariffPercent = 0;
+            let tariffDisplayText = '';
             if (tariffSelect.value === 'custom') {
                 tariffPercent = parseFloat(tariffCustom.value) || 0;
+                tariffDisplayText = `自訂 (${tariffPercent}%)`;
             } else {
                 tariffPercent = parseFloat(tariffSelect.value) || 0;
+                const selectedTariff = tariffSelect.options[tariffSelect.selectedIndex];
+                const tariffLabel = selectedTariff.getAttribute('data-label') || '';
+                tariffDisplayText = `${tariffLabel} (${tariffPercent}%)`;
             }
             const tariffRate = tariffPercent / 100;
 
@@ -475,126 +614,9 @@
             let finalUSD = 0;
             let finalTWD = 0;
             if (packagingValue === 'recycled') {
-                // 回收鐵箱依成品每噸台幣費用計入（900元 ÷ 1.26噸）
                 const recycledPerTonUsd = exchange > 0 ? (recycledPerTonTwd / exchange) : 0;
                 finalUSD = ((totalUSD + processingFee) / (1 - moistureLossRate)) + recycledPerTonUsd;
                 finalTWD = finalUSD * exchange;
             } else {
                 const packagingCost = parseFloat(packagingValue) || 0;
-                finalUSD = (totalUSD + processingFee + packagingCost) / (1 - moistureLossRate);
-                finalTWD = finalUSD * exchange;
-            }
-
-            // 8. 計算整批摘要與鐵箱需求數
-            const batchTotalUSD = totalUSD * totalImportTons;
-            const batchTotalTWD = batchTotalUSD * exchange;
-            const finishedTons = totalImportTons * (1 - moistureLossRate);
-            const finishedKg = Math.round(finishedTons * 1000);
-
-            const exactBoxes = finishedKg / boxCapacityKg;
-            const neededBoxes = Math.ceil(exactBoxes);
-            const recycledTotalTwd = neededBoxes * recycledBoxPriceTwd;
-
-            // 更新單噸結果
-            usdResult.textContent = '$' + totalUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            twdResult.textContent = 'NT$ ' + Math.round(totalTWD).toLocaleString('en-US');
-            
-            finalUsdResult.textContent = '$' + finalUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-            finalTwdResult.textContent = 'NT$ ' + Math.round(finalTWD).toLocaleString('en-US');
-
-            // 更新整批預估摘要
-            sumPurchase.textContent = `$${material.toLocaleString('en-US', { maximumFractionDigits: 2 })} / 噸`;
-            sumMoisture.textContent = `${moistureLoss}%`;
-            sumLc.textContent = `${lcPercent}%`;
-            sumContainers.textContent = `${containerCount} 櫃（${tonsPerContainer}T × ${containerCount} = ${totalImportTons.toLocaleString('en-US', { maximumFractionDigits: 2 })} 噸）`;
-            sumTotalUsd.textContent = 'USD $' + Math.round(batchTotalUSD).toLocaleString('en-US');
-            sumTotalTwd.textContent = '約 NT$ ' + Math.round(batchTotalTWD).toLocaleString('en-US');
-            sumPackaging.textContent = packagingValue === 'recycled'
-                ? `${packagingLabel}（NT$ ${recycledBoxPriceTwd.toLocaleString('en-US')}/只）`
-                : packagingLabel;
-            sumFinishedQty.textContent = `${finishedTons.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} 噸（${finishedKg.toLocaleString('en-US')} kg）`;
-
-            // 更新鐵箱預估顯示
-            sumIronBoxes.textContent = `${neededBoxes.toLocaleString('en-US')} 只`;
-            sumIronBoxesDetail.textContent = `精算 ${exactBoxes.toFixed(2)} 只（${boxCapacityKg.toLocaleString('en-US')} kg/只）`;
-
-            if (packagingValue === 'recycled') {
-                sumRecycledBoxCost.classList.remove('hidden');
-                sumRecycledBoxCost.textContent = `回收鐵箱預估總費：NT$ ${recycledTotalTwd.toLocaleString('en-US')}（${neededBoxes} 只 × NT$ ${recycledBoxPriceTwd.toLocaleString('en-US')}）`;
-            } else {
-                sumRecycledBoxCost.classList.add('hidden');
-            }
-        }
-
-        // 一鍵複製全部結果文字
-        btnCopyAll.addEventListener('click', () => {
-            const lines = [
-                `【單噸成本試算】`,
-                `階段一（進口總成本）：${usdResult.textContent} / ${twdResult.textContent}`,
-                `階段二（最終製作成本）：${finalUsdResult.textContent} / ${finalTwdResult.textContent}`,
-                ``,
-                `【整批預估摘要】`,
-                `購買成本：${sumPurchase.textContent}`,
-                `水份預估：${sumMoisture.textContent}`,
-                `信用狀：${sumLc.textContent}`,
-                `貨櫃數量：${sumContainers.textContent}`,
-                `整批預估支付金額：${sumTotalUsd.textContent}（${sumTotalTwd.textContent}）`,
-                `未來成品的包裝方式：${sumPackaging.textContent}`,
-                `預估製作後的成品數量：${sumFinishedQty.textContent}`,
-                `預估使用鐵箱數：${sumIronBoxes.textContent}（${sumIronBoxesDetail.textContent}）`
-            ];
-
-            if (!sumRecycledBoxCost.classList.contains('hidden')) {
-                lines.push(sumRecycledBoxCost.textContent);
-            }
-
-            navigator.clipboard.writeText(lines.join('\n')).then(() => {
-                const originalText = btnCopyAll.textContent;
-                btnCopyAll.textContent = '已複製！';
-                setTimeout(() => {
-                    btnCopyAll.textContent = originalText;
-                }, 1500);
-            });
-        });
-
-        // 一鍵下載整張結果圖片
-        btnDownloadAll.addEventListener('click', () => {
-            const originalText = btnDownloadAll.textContent;
-            btnDownloadAll.textContent = '產圖中...';
-            
-            html2canvas(allCaptureArea, {
-                scale: 2,
-                backgroundColor: '#ffffff'
-            }).then(canvas => {
-                const link = document.createElement('a');
-                const today = new Date().toISOString().slice(0, 10);
-                link.download = `進口成本與整批摘要_${today}.png`;
-                link.href = canvas.toDataURL('image/png');
-                link.click();
-                btnDownloadAll.textContent = originalText;
-            }).catch(() => {
-                btnDownloadAll.textContent = '產圖失敗';
-                setTimeout(() => {
-                    btnDownloadAll.textContent = originalText;
-                }, 1500);
-            });
-        });
-
-        // 監聽輸入變動
-        inputs.forEach(input => {
-            input.addEventListener('input', () => {
-                toggleCustomInputs();
-                calculate();
-            });
-            input.addEventListener('change', () => {
-                toggleCustomInputs();
-                calculate();
-            });
-        });
-
-        // 載入時先算一次
-        toggleCustomInputs();
-        calculate();
-    </script>
-</body>
-</html>
+                finalUSD = (totalUSD + processingFee + packagingCost)
