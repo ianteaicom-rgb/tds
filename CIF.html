@@ -54,7 +54,7 @@
                             <label class="block text-sm font-medium text-gray-700 mb-1">產品名稱</label>
                             <input type="text" id="product-name"
                                 class="block w-full rounded-lg border-gray-300 bg-gray-50 border py-2.5 px-3 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white transition-colors"
-                                placeholder="例如：EPDM 512E / BR">
+                                placeholder="例如：SSBR不含油 / EPDM">
                         </div>
 
                         <!-- 產地 -->
@@ -62,7 +62,7 @@
                             <label class="block text-sm font-medium text-gray-700 mb-1">產地</label>
                             <input type="text" id="origin"
                                 class="block w-full rounded-lg border-gray-300 bg-gray-50 border py-2.5 px-3 text-gray-900 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 focus:bg-white transition-colors"
-                                placeholder="例如：日本 / 美國 / 中東">
+                                placeholder="例如：韓國 / 日本 / 美國">
                         </div>
 
                         <!-- 供應商 -->
@@ -449,174 +449,304 @@
     </div>
 
     <script>
-        // 取得所有輸入欄位
-        const inputs = document.querySelectorAll('input, select');
+        document.addEventListener('DOMContentLoaded', () => {
+            // 取得所有輸入欄位
+            const inputs = document.querySelectorAll('input, select');
 
-        // 抬頭基本資料欄位
-        const productNameInput = document.getElementById('product-name');
-        const originInput = document.getElementById('origin');
-        const supplierInput = document.getElementById('supplier');
-        const incomingPackagingSelect = document.getElementById('incoming-packaging');
-        const needBigCutSelect = document.getElementById('need-big-cut');
+            // 抬頭基本資料欄位
+            const productNameInput = document.getElementById('product-name');
+            const originInput = document.getElementById('origin');
+            const supplierInput = document.getElementById('supplier');
+            const incomingPackagingSelect = document.getElementById('incoming-packaging');
+            const needBigCutSelect = document.getElementById('need-big-cut');
 
-        // 進口與加工欄位
-        const freightSelect = document.getElementById('freight-select');
-        const freightCustomWrapper = document.getElementById('freight-custom-wrapper');
-        const freightCustom = document.getElementById('freight-custom');
-        const tonsCustom = document.getElementById('tons-custom');
-        const containerCountInput = document.getElementById('container-count');
+            // 進口與加工欄位
+            const freightSelect = document.getElementById('freight-select');
+            const freightCustomWrapper = document.getElementById('freight-custom-wrapper');
+            const freightCustom = document.getElementById('freight-custom');
+            const tonsCustom = document.getElementById('tons-custom');
+            const containerCountInput = document.getElementById('container-count');
 
-        const tariffSelect = document.getElementById('tariff-select');
-        const tariffCustomWrapper = document.getElementById('tariff-custom-wrapper');
-        const tariffCustom = document.getElementById('tariff-custom');
+            const tariffSelect = document.getElementById('tariff-select');
+            const tariffCustomWrapper = document.getElementById('tariff-custom-wrapper');
+            const tariffCustom = document.getElementById('tariff-custom');
 
-        const materialInput = document.getElementById('material');
-        const exchangeInput = document.getElementById('exchange');
-        const lcInput = document.getElementById('lc');
-        const processingFeeInput = document.getElementById('processing-fee');
-        const moistureLossInput = document.getElementById('moisture-loss');
-        const packagingSelect = document.getElementById('packaging-select');
-        const optRecycledBox = document.getElementById('opt-recycled-box');
-        const boxCapacityInput = document.getElementById('box-capacity');
-        const recycledBoxPriceInput = document.getElementById('recycled-box-price');
+            const materialInput = document.getElementById('material');
+            const exchangeInput = document.getElementById('exchange');
+            const lcInput = document.getElementById('lc');
+            const processingFeeInput = document.getElementById('processing-fee');
+            const moistureLossInput = document.getElementById('moisture-loss');
+            const packagingSelect = document.getElementById('packaging-select');
+            const optRecycledBox = document.getElementById('opt-recycled-box');
+            const boxCapacityInput = document.getElementById('box-capacity');
+            const recycledBoxPriceInput = document.getElementById('recycled-box-price');
 
-        // 右側抬頭顯示元素
-        const sumProductName = document.getElementById('sum-product-name');
-        const sumOrigin = document.getElementById('sum-origin');
-        const sumSupplier = document.getElementById('sum-supplier');
-        const sumIncomingPkg = document.getElementById('sum-incoming-pkg');
-        const sumBigCutText = document.getElementById('sum-big-cut-text');
-        const sumBigCutBadge = document.getElementById('sum-big-cut-badge');
+            // 右側抬頭顯示元素
+            const sumProductName = document.getElementById('sum-product-name');
+            const sumOrigin = document.getElementById('sum-origin');
+            const sumSupplier = document.getElementById('sum-supplier');
+            const sumIncomingPkg = document.getElementById('sum-incoming-pkg');
+            const sumBigCutText = document.getElementById('sum-big-cut-text');
+            const sumBigCutBadge = document.getElementById('sum-big-cut-badge');
 
-        // 右側計算結果顯示元素
-        const usdResult = document.getElementById('usd-result');
-        const twdResult = document.getElementById('twd-result');
-        const finalUsdResult = document.getElementById('final-usd-result');
-        const finalTwdResult = document.getElementById('final-twd-result');
+            // 右側計算結果顯示元素
+            const usdResult = document.getElementById('usd-result');
+            const twdResult = document.getElementById('twd-result');
+            const finalUsdResult = document.getElementById('final-usd-result');
+            const finalTwdResult = document.getElementById('final-twd-result');
 
-        const sumPurchase = document.getElementById('sum-purchase');
-        const sumTariff = document.getElementById('sum-tariff');
-        const sumLc = document.getElementById('sum-lc');
-        const sumProcessing = document.getElementById('sum-processing');
-        const sumMoisture = document.getElementById('sum-moisture');
-        const sumContainers = document.getElementById('sum-containers');
-        const sumTotalUsd = document.getElementById('sum-total-usd');
-        const sumTotalTwd = document.getElementById('sum-total-twd');
-        const sumPackaging = document.getElementById('sum-packaging');
-        const sumFinishedQty = document.getElementById('sum-finished-qty');
-        const sumIronBoxes = document.getElementById('sum-iron-boxes');
-        const sumIronBoxesDetail = document.getElementById('sum-iron-boxes-detail');
-        const sumRecycledBoxCost = document.getElementById('sum-recycled-box-cost');
+            const sumPurchase = document.getElementById('sum-purchase');
+            const sumTariff = document.getElementById('sum-tariff');
+            const sumLc = document.getElementById('sum-lc');
+            const sumProcessing = document.getElementById('sum-processing');
+            const sumMoisture = document.getElementById('sum-moisture');
+            const sumContainers = document.getElementById('sum-containers');
+            const sumTotalUsd = document.getElementById('sum-total-usd');
+            const sumTotalTwd = document.getElementById('sum-total-twd');
+            const sumPackaging = document.getElementById('sum-packaging');
+            const sumFinishedQty = document.getElementById('sum-finished-qty');
+            const sumIronBoxes = document.getElementById('sum-iron-boxes');
+            const sumIronBoxesDetail = document.getElementById('sum-iron-boxes-detail');
+            const sumRecycledBoxCost = document.getElementById('sum-recycled-box-cost');
 
-        // 操作按鈕與截圖區域
-        const btnCopyAll = document.getElementById('btn-copy-all');
-        const btnDownloadAll = document.getElementById('btn-download-all');
-        const allCaptureArea = document.getElementById('all-capture-area');
+            // 操作按鈕與截圖區域
+            const btnCopyAll = document.getElementById('btn-copy-all');
+            const btnDownloadAll = document.getElementById('btn-download-all');
+            const allCaptureArea = document.getElementById('all-capture-area');
 
-        // 顯示或隱藏自訂欄位
-        function toggleCustomInputs() {
-            if (freightSelect.value === 'custom') {
-                freightCustomWrapper.classList.remove('hidden');
-            } else {
-                freightCustomWrapper.classList.add('hidden');
+            // 顯示或隱藏自訂欄位
+            function toggleCustomInputs() {
+                if (freightSelect.value === 'custom') {
+                    freightCustomWrapper.classList.remove('hidden');
+                } else {
+                    freightCustomWrapper.classList.add('hidden');
+                }
+
+                if (tariffSelect.value === 'custom') {
+                    tariffCustomWrapper.classList.remove('hidden');
+                } else {
+                    tariffCustomWrapper.classList.add('hidden');
+                }
             }
 
-            if (tariffSelect.value === 'custom') {
-                tariffCustomWrapper.classList.remove('hidden');
-            } else {
-                tariffCustomWrapper.classList.add('hidden');
+            // 主計算邏輯
+            function calculate() {
+                // 0. 更新抬頭資訊
+                const productName = productNameInput.value.trim();
+                const origin = originInput.value.trim();
+                const supplier = supplierInput.value.trim();
+                const incomingPkg = incomingPackagingSelect.value;
+                const needBigCut = needBigCutSelect.value;
+
+                sumProductName.textContent = productName || '（未填寫產品名稱）';
+                sumOrigin.textContent = origin || '—';
+                sumSupplier.textContent = supplier || '—';
+                sumIncomingPkg.textContent = incomingPkg;
+                sumBigCutText.textContent = needBigCut === '是' ? '是（需要大切）' : '否';
+
+                if (needBigCut === '是') {
+                    sumBigCutBadge.textContent = '⚠️ 需要大切';
+                    sumBigCutBadge.className = 'shrink-0 px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-800 border border-orange-300';
+                } else {
+                    sumBigCutBadge.textContent = '不需大切';
+                    sumBigCutBadge.className = 'shrink-0 px-2 py-0.5 rounded-full text-[11px] font-bold bg-gray-200 text-gray-700';
+                }
+
+                // 1. 取得原料成本
+                const material = parseFloat(materialInput.value) || 0;
+
+                // 2. 取得運費與單櫃噸數
+                let freight = 0;
+                let tonsPerContainer = 0;
+                if (freightSelect.value === 'custom') {
+                    freight = parseFloat(freightCustom.value) || 0;
+                    tonsPerContainer = parseFloat(tonsCustom.value) || 0;
+                } else {
+                    freight = parseFloat(freightSelect.value) || 0;
+                    const selectedOption = freightSelect.options[freightSelect.selectedIndex];
+                    tonsPerContainer = parseFloat(selectedOption.getAttribute('data-tons')) || 0;
+                }
+
+                // 貨櫃數量與總進貨噸數
+                const containerCount = Math.max(parseFloat(containerCountInput.value) || 0, 0);
+                const totalImportTons = tonsPerContainer * containerCount;
+
+                // 3. 取得匯率
+                const exchange = parseFloat(exchangeInput.value) || 0;
+
+                // 4. 取得關稅與顯示文字
+                let tariffPercent = 0;
+                let tariffDisplayText = '';
+                if (tariffSelect.value === 'custom') {
+                    tariffPercent = parseFloat(tariffCustom.value) || 0;
+                    tariffDisplayText = `自訂 (${tariffPercent}%)`;
+                } else {
+                    tariffPercent = parseFloat(tariffSelect.value) || 0;
+                    const selectedTariff = tariffSelect.options[tariffSelect.selectedIndex];
+                    const tariffLabel = selectedTariff.getAttribute('data-label') || '';
+                    tariffDisplayText = `${tariffLabel} (${tariffPercent}%)`;
+                }
+                const tariffRate = tariffPercent / 100;
+
+                // 5. 取得信用狀
+                const lcPercent = parseFloat(lcInput.value) || 0;
+                const lcRate = lcPercent / 100;
+
+                // 6. 計算每噸進口成本
+                const totalUSD = (material * (1 + tariffRate + lcRate)) + freight;
+                const totalTWD = totalUSD * exchange;
+
+                // 7. 取得加工費、水分損耗、鐵箱規格與包裝選項
+                const processingFee = parseFloat(processingFeeInput.value) || 0;
+                const moistureLoss = parseFloat(moistureLossInput.value) || 0;
+                const moistureLossRate = Math.min(moistureLoss / 100, 0.99);
+
+                const boxCapacityKg = Math.max(parseFloat(boxCapacityInput.value) || 1260, 1);
+                const recycledBoxPriceTwd = Math.max(parseFloat(recycledBoxPriceInput.value) || 0, 0);
+                const recycledPerTonTwd = recycledBoxPriceTwd / (boxCapacityKg / 1000);
+
+                // 更新「回收鐵箱」選項文字
+                optRecycledBox.textContent = `回收鐵箱 (NT$ ${recycledBoxPriceTwd.toLocaleString('en-US')} / 只，約 NT$ ${Math.round(recycledPerTonTwd).toLocaleString('en-US')} / 噸)`;
+
+                const packagingValue = packagingSelect.value;
+                const packagingLabel = packagingSelect.options[packagingSelect.selectedIndex].getAttribute('data-label') || packagingSelect.options[packagingSelect.selectedIndex].text;
+
+                // 計算加工後每噸最終製作成本
+                let finalUSD = 0;
+                let finalTWD = 0;
+                if (packagingValue === 'recycled') {
+                    const recycledPerTonUsd = exchange > 0 ? (recycledPerTonTwd / exchange) : 0;
+                    finalUSD = ((totalUSD + processingFee) / (1 - moistureLossRate)) + recycledPerTonUsd;
+                    finalTWD = finalUSD * exchange;
+                } else {
+                    const packagingCost = parseFloat(packagingValue) || 0;
+                    finalUSD = (totalUSD + processingFee + packagingCost) / (1 - moistureLossRate);
+                    finalTWD = finalUSD * exchange;
+                }
+
+                // 8. 計算整批摘要與鐵箱需求數
+                const batchTotalUSD = totalUSD * totalImportTons;
+                const batchTotalTWD = batchTotalUSD * exchange;
+                const finishedTons = totalImportTons * (1 - moistureLossRate);
+                const finishedKg = Math.round(finishedTons * 1000);
+
+                const exactBoxes = finishedKg / boxCapacityKg;
+                const neededBoxes = Math.ceil(exactBoxes);
+                const recycledTotalTwd = neededBoxes * recycledBoxPriceTwd;
+
+                // 更新單噸結果
+                usdResult.textContent = '$' + totalUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                twdResult.textContent = 'NT$ ' + Math.round(totalTWD).toLocaleString('en-US');
+                
+                finalUsdResult.textContent = '$' + finalUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                finalTwdResult.textContent = 'NT$ ' + Math.round(finalTWD).toLocaleString('en-US');
+
+                // 更新條件明細與整批預估摘要
+                sumPurchase.textContent = `USD $${material.toLocaleString('en-US', { maximumFractionDigits: 2 })} / 噸`;
+                sumTariff.textContent = tariffDisplayText;
+                sumLc.textContent = `${lcPercent}%`;
+                sumProcessing.textContent = `USD $${processingFee.toLocaleString('en-US', { maximumFractionDigits: 2 })} / 噸`;
+                sumMoisture.textContent = `${moistureLoss}%`;
+                sumContainers.textContent = `${containerCount} 櫃（${tonsPerContainer}T × ${containerCount} = ${totalImportTons.toLocaleString('en-US', { maximumFractionDigits: 2 })} 噸）`;
+                sumTotalUsd.textContent = 'USD $' + Math.round(batchTotalUSD).toLocaleString('en-US');
+                sumTotalTwd.textContent = '約 NT$ ' + Math.round(batchTotalTWD).toLocaleString('en-US');
+                sumPackaging.textContent = packagingValue === 'recycled'
+                    ? `${packagingLabel}（NT$ ${recycledBoxPriceTwd.toLocaleString('en-US')}/只）`
+                    : packagingLabel;
+                sumFinishedQty.textContent = `${finishedTons.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} 噸（${finishedKg.toLocaleString('en-US')} kg）`;
+
+                // 更新鐵箱預估顯示
+                sumIronBoxes.textContent = `${neededBoxes.toLocaleString('en-US')} 只`;
+                sumIronBoxesDetail.textContent = `精算 ${exactBoxes.toFixed(2)} 只（${boxCapacityKg.toLocaleString('en-US')} kg/只）`;
+
+                if (packagingValue === 'recycled') {
+                    sumRecycledBoxCost.classList.remove('hidden');
+                    sumRecycledBoxCost.textContent = `回收鐵箱預估總費：NT$ ${recycledTotalTwd.toLocaleString('en-US')}（${neededBoxes} 只 × NT$ ${recycledBoxPriceTwd.toLocaleString('en-US')}）`;
+                } else {
+                    sumRecycledBoxCost.classList.add('hidden');
+                }
             }
-        }
 
-        // 主計算邏輯
-        function calculate() {
-            // 0. 更新抬頭資訊
-            const productName = productNameInput.value.trim();
-            const origin = originInput.value.trim();
-            const supplier = supplierInput.value.trim();
-            const incomingPkg = incomingPackagingSelect.value;
-            const needBigCut = needBigCutSelect.value;
+            // 一鍵複製全部結果文字
+            btnCopyAll.addEventListener('click', () => {
+                const lines = [
+                    `【產品基本資料】`,
+                    `產品名稱：${sumProductName.textContent}`,
+                    `產地：${sumOrigin.textContent}`,
+                    `供應商：${sumSupplier.textContent}`,
+                    `來料包裝方式：${sumIncomingPkg.textContent}`,
+                    `是否需要大切：${sumBigCutText.textContent}`,
+                    ``,
+                    `【單噸成本試算】`,
+                    `階段一（進口總成本）：${usdResult.textContent} / ${twdResult.textContent}`,
+                    `階段二（最終製作成本）：${finalUsdResult.textContent} / ${finalTwdResult.textContent}`,
+                    ``,
+                    `【條件明細與整批預估】`,
+                    `購買原料成本：${sumPurchase.textContent}`,
+                    `關稅：${sumTariff.textContent}`,
+                    `信用狀：${sumLc.textContent}`,
+                    `加工費：${sumProcessing.textContent}`,
+                    `水份預估：${sumMoisture.textContent}`,
+                    `貨櫃數量：${sumContainers.textContent}`,
+                    `整批預估支付金額：${sumTotalUsd.textContent}（${sumTotalTwd.textContent}）`,
+                    `未來成品包裝方式：${sumPackaging.textContent}`,
+                    `預估製作後成品數量：${sumFinishedQty.textContent}`,
+                    `預估使用鐵箱數：${sumIronBoxes.textContent}（${sumIronBoxesDetail.textContent}）`
+                ];
 
-            sumProductName.textContent = productName || '（未填寫產品名稱）';
-            sumOrigin.textContent = origin || '—';
-            sumSupplier.textContent = supplier || '—';
-            sumIncomingPkg.textContent = incomingPkg;
-            sumBigCutText.textContent = needBigCut === '是' ? '是（需要大切）' : '否';
+                if (!sumRecycledBoxCost.classList.contains('hidden')) {
+                    lines.push(sumRecycledBoxCost.textContent);
+                }
 
-            if (needBigCut === '是') {
-                sumBigCutBadge.textContent = '⚠️ 需要大切';
-                sumBigCutBadge.className = 'shrink-0 px-2 py-0.5 rounded-full text-[11px] font-bold bg-orange-100 text-orange-800 border border-orange-300';
-            } else {
-                sumBigCutBadge.textContent = '不需大切';
-                sumBigCutBadge.className = 'shrink-0 px-2 py-0.5 rounded-full text-[11px] font-bold bg-gray-200 text-gray-700';
-            }
+                navigator.clipboard.writeText(lines.join('\n')).then(() => {
+                    const originalText = btnCopyAll.textContent;
+                    btnCopyAll.textContent = '已複製！';
+                    setTimeout(() => {
+                        btnCopyAll.textContent = originalText;
+                    }, 1500);
+                });
+            });
 
-            // 1. 取得原料成本
-            const material = parseFloat(materialInput.value) || 0;
+            // 一鍵下載整張結果圖片
+            btnDownloadAll.addEventListener('click', () => {
+                const originalText = btnDownloadAll.textContent;
+                btnDownloadAll.textContent = '產圖中...';
+                
+                html2canvas(allCaptureArea, {
+                    scale: 2,
+                    backgroundColor: '#ffffff'
+                }).then(canvas => {
+                    const link = document.createElement('a');
+                    const today = new Date().toISOString().slice(0, 10);
+                    const prodTag = productNameInput.value.trim().replace(/[\\/:*?"<>|]/g, '') || '進口成本試算';
+                    link.download = `${prodTag}_${today}.png`;
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                    btnDownloadAll.textContent = originalText;
+                }).catch(() => {
+                    btnDownloadAll.textContent = '產圖失敗';
+                    setTimeout(() => {
+                        btnDownloadAll.textContent = originalText;
+                    }, 1500);
+                });
+            });
 
-            // 2. 取得運費與單櫃噸數
-            let freight = 0;
-            let tonsPerContainer = 0;
-            if (freightSelect.value === 'custom') {
-                freight = parseFloat(freightCustom.value) || 0;
-                tonsPerContainer = parseFloat(tonsCustom.value) || 0;
-            } else {
-                freight = parseFloat(freightSelect.value) || 0;
-                const selectedOption = freightSelect.options[freightSelect.selectedIndex];
-                tonsPerContainer = parseFloat(selectedOption.getAttribute('data-tons')) || 0;
-            }
+            // 監聽輸入變動
+            inputs.forEach(input => {
+                input.addEventListener('input', () => {
+                    toggleCustomInputs();
+                    calculate();
+                });
+                input.addEventListener('change', () => {
+                    toggleCustomInputs();
+                    calculate();
+                });
+            });
 
-            // 貨櫃數量與總進貨噸數
-            const containerCount = Math.max(parseFloat(containerCountInput.value) || 0, 0);
-            const totalImportTons = tonsPerContainer * containerCount;
-
-            // 3. 取得匯率
-            const exchange = parseFloat(exchangeInput.value) || 0;
-
-            // 4. 取得關稅與顯示文字
-            let tariffPercent = 0;
-            let tariffDisplayText = '';
-            if (tariffSelect.value === 'custom') {
-                tariffPercent = parseFloat(tariffCustom.value) || 0;
-                tariffDisplayText = `自訂 (${tariffPercent}%)`;
-            } else {
-                tariffPercent = parseFloat(tariffSelect.value) || 0;
-                const selectedTariff = tariffSelect.options[tariffSelect.selectedIndex];
-                const tariffLabel = selectedTariff.getAttribute('data-label') || '';
-                tariffDisplayText = `${tariffLabel} (${tariffPercent}%)`;
-            }
-            const tariffRate = tariffPercent / 100;
-
-            // 5. 取得信用狀
-            const lcPercent = parseFloat(lcInput.value) || 0;
-            const lcRate = lcPercent / 100;
-
-            // 6. 計算每噸進口成本
-            const totalUSD = (material * (1 + tariffRate + lcRate)) + freight;
-            const totalTWD = totalUSD * exchange;
-
-            // 7. 取得加工費、水分損耗、鐵箱規格與包裝選項
-            const processingFee = parseFloat(processingFeeInput.value) || 0;
-            const moistureLoss = parseFloat(moistureLossInput.value) || 0;
-            const moistureLossRate = Math.min(moistureLoss / 100, 0.99);
-
-            const boxCapacityKg = Math.max(parseFloat(boxCapacityInput.value) || 1260, 1);
-            const recycledBoxPriceTwd = Math.max(parseFloat(recycledBoxPriceInput.value) || 0, 0);
-            const recycledPerTonTwd = recycledBoxPriceTwd / (boxCapacityKg / 1000);
-
-            // 更新「回收鐵箱」選項文字
-            optRecycledBox.textContent = `回收鐵箱 (NT$ ${recycledBoxPriceTwd.toLocaleString('en-US')} / 只，約 NT$ ${Math.round(recycledPerTonTwd).toLocaleString('en-US')} / 噸)`;
-
-            const packagingValue = packagingSelect.value;
-            const packagingLabel = packagingSelect.options[packagingSelect.selectedIndex].getAttribute('data-label') || packagingSelect.options[packagingSelect.selectedIndex].text;
-
-            // 計算加工後每噸最終製作成本
-            let finalUSD = 0;
-            let finalTWD = 0;
-            if (packagingValue === 'recycled') {
-                const recycledPerTonUsd = exchange > 0 ? (recycledPerTonTwd / exchange) : 0;
-                finalUSD = ((totalUSD + processingFee) / (1 - moistureLossRate)) + recycledPerTonUsd;
-                finalTWD = finalUSD * exchange;
-            } else {
-                const packagingCost = parseFloat(packagingValue) || 0;
-                finalUSD = (totalUSD + processingFee + packagingCost)
+            // 載入時先算一次
+            toggleCustomInputs();
+            calculate();
+        });
+    </script>
+</body>
+</html>
