@@ -6,7 +6,7 @@
     <title>📦 進口成本快速計算器</title>
     <!-- 引入 Tailwind CSS 進行排版 -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- 引入 html2canvas，讓右側卡片可以單獨存成圖片 -->
+    <!-- 引入 html2canvas，讓右側整張結果卡片可以一鍵存成圖片 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
         /* 隱藏預設數字輸入框的上下箭頭，讓畫面更簡潔 */
@@ -217,107 +217,100 @@
             </div>
         </div>
 
-        <!-- ================= 右側：結果顯示區 (寬度 1/3 且固定於頂部) ================= -->
-        <div class="w-full md:w-1/3 sticky top-6 space-y-6">
-            
-            <!-- 右上角：單噸計算結果 -->
+        <!-- ================= 右側：合併後的計算結果與整批摘要 (寬度 1/3 且固定於頂部) ================= -->
+        <div class="w-full md:w-1/3 sticky top-6">
             <div class="bg-white rounded-2xl shadow-xl border border-gray-200 overflow-hidden">
                 <!-- 操作列（下載圖片時不會被截進去） -->
-                <div class="bg-gray-800 px-5 py-3 flex items-center justify-between gap-2">
-                    <h2 class="text-base font-bold text-white">📊 單噸計算結果</h2>
+                <div class="bg-gray-800 px-5 py-3.5 flex items-center justify-between gap-2">
+                    <h2 class="text-base font-bold text-white">📊 計算結果與整批摘要</h2>
                     <div class="flex items-center gap-2">
-                        <button type="button" id="btn-copy-per-ton" class="px-2.5 py-1 bg-white/15 hover:bg-white/25 text-white text-xs font-medium rounded-md transition-colors cursor-pointer">
+                        <button type="button" id="btn-copy-all" class="px-2.5 py-1 bg-white/15 hover:bg-white/25 text-white text-xs font-medium rounded-md transition-colors cursor-pointer">
                             複製文字
                         </button>
-                        <button type="button" id="btn-download-per-ton" class="px-2.5 py-1 bg-white text-gray-800 hover:bg-gray-100 text-xs font-bold rounded-md shadow-sm transition-colors cursor-pointer">
+                        <button type="button" id="btn-download-all" class="px-2.5 py-1 bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold rounded-md shadow-sm transition-colors cursor-pointer">
                             下載圖片
                         </button>
                     </div>
                 </div>
                 
-                <!-- 單噸計算結果截圖區 -->
-                <div id="per-ton-capture-area" class="p-5 space-y-4 bg-gray-50">
-                    <!-- 1. 進口總成本 -->
-                    <div class="p-4 bg-white rounded-xl shadow-sm border border-gray-200">
-                        <h4 class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">階段一：進口總成本 (每噸)</h4>
-                        <div class="flex justify-between items-center mb-1">
-                            <span class="text-sm font-medium text-gray-500">美金 (USD)</span>
-                            <span class="text-lg font-semibold text-gray-700" id="usd-result">$0.00</span>
+                <!-- 合併後的截圖區 -->
+                <div id="all-capture-area" class="p-5 bg-white space-y-5">
+                    
+                    <!-- 上半部：單噸計算結果 -->
+                    <div class="space-y-3">
+                        <div class="text-xs font-bold text-gray-400 tracking-wider uppercase">單噸成本試算</div>
+                        
+                        <!-- 1. 進口總成本 -->
+                        <div class="p-3.5 bg-gray-50 rounded-xl border border-gray-200">
+                            <h4 class="text-xs font-bold text-gray-500 mb-1.5">階段一：進口總成本 (每噸)</h4>
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-xs font-medium text-gray-500">美金 (USD)</span>
+                                <span class="text-base font-semibold text-gray-700" id="usd-result">$0.00</span>
+                            </div>
+                            <div class="flex justify-between items-center pt-1.5 border-t border-gray-200/70">
+                                <span class="text-xs font-medium text-gray-500">台幣 (TWD)</span>
+                                <span class="text-xl font-bold text-gray-800" id="twd-result">NT$ 0</span>
+                            </div>
                         </div>
-                        <div class="flex justify-between items-center pt-2 border-t border-gray-100">
-                            <span class="text-sm font-medium text-gray-500">台幣 (TWD)</span>
-                            <span class="text-2xl font-bold text-gray-800" id="twd-result">NT$ 0</span>
+
+                        <!-- 2. 加工後最終製作成本 -->
+                        <div class="p-3.5 bg-blue-50 rounded-xl border border-blue-200">
+                            <h4 class="text-xs font-bold text-blue-600 mb-1.5">階段二：最終製作成本 (每噸)</h4>
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-xs font-medium text-blue-700">美金 (USD)</span>
+                                <span class="text-base font-semibold text-blue-800" id="final-usd-result">$0.00</span>
+                            </div>
+                            <div class="flex justify-between items-center pt-1.5 border-t border-blue-200">
+                                <span class="text-xs font-medium text-blue-700">台幣 (TWD)</span>
+                                <span class="text-2xl font-black text-blue-700" id="final-twd-result">NT$ 0</span>
+                            </div>
                         </div>
                     </div>
 
-                    <!-- 2. 加工後最終製作成本 -->
-                    <div class="p-4 bg-blue-50 rounded-xl shadow-md border border-blue-200">
-                        <h4 class="text-xs font-bold text-blue-600 uppercase tracking-wider mb-2">階段二：最終製作成本 (每噸)</h4>
-                        <div class="flex justify-between items-center mb-1">
-                            <span class="text-sm font-medium text-blue-700">美金 (USD)</span>
-                            <span class="text-lg font-semibold text-blue-800" id="final-usd-result">$0.00</span>
+                    <!-- 分隔線 -->
+                    <hr class="border-dashed border-gray-200">
+
+                    <!-- 下半部：整批預估摘要 -->
+                    <div class="space-y-2.5 text-sm">
+                        <div class="text-xs font-bold text-emerald-700 tracking-wider uppercase mb-1">整批預估摘要</div>
+
+                        <div class="flex justify-between items-baseline border-b border-gray-100 pb-2">
+                            <span class="text-gray-500">購買成本</span>
+                            <span class="font-bold text-gray-900 text-right" id="sum-purchase">$0 / 噸</span>
                         </div>
-                        <div class="flex justify-between items-center pt-2 border-t border-blue-200">
-                            <span class="text-sm font-medium text-blue-700">台幣 (TWD)</span>
-                            <span class="text-3xl font-black text-blue-700" id="final-twd-result">NT$ 0</span>
+                        <div class="flex justify-between items-baseline border-b border-gray-100 pb-2">
+                            <span class="text-gray-500">水份預估</span>
+                            <span class="font-bold text-gray-900 text-right" id="sum-moisture">0%</span>
+                        </div>
+                        <div class="flex justify-between items-baseline border-b border-gray-100 pb-2">
+                            <span class="text-gray-500">信用狀</span>
+                            <span class="font-bold text-gray-900 text-right" id="sum-lc">0%</span>
+                        </div>
+                        <div class="flex justify-between items-baseline border-b border-gray-100 pb-2">
+                            <span class="text-gray-500">貨櫃數量</span>
+                            <span class="font-bold text-gray-900 text-right" id="sum-containers">1 櫃 (共 24 噸)</span>
+                        </div>
+                        <div class="flex flex-col border-b border-gray-100 pb-2">
+                            <div class="flex justify-between items-baseline">
+                                <span class="text-gray-500">整批預估支付金額</span>
+                                <span class="font-black text-emerald-700 text-base text-right" id="sum-total-usd">$0</span>
+                            </div>
+                            <div class="text-right text-xs font-semibold text-gray-600 mt-0.5" id="sum-total-twd">
+                                約 NT$ 0
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-baseline border-b border-gray-100 pb-2">
+                            <span class="text-gray-500">未來成品的包裝方式</span>
+                            <span class="font-bold text-gray-900 text-right" id="sum-packaging">棧板</span>
+                        </div>
+                        <div class="flex justify-between items-baseline pt-1">
+                            <span class="text-gray-500">預估製作後的成品數量</span>
+                            <span class="font-black text-blue-700 text-base text-right" id="sum-finished-qty">0 噸</span>
                         </div>
                     </div>
+
                 </div>
             </div>
-
-            <!-- 右下角：整批預估摘要小卡 -->
-            <div class="bg-white rounded-2xl shadow-xl border border-emerald-200 overflow-hidden">
-                <!-- 操作列（下載圖片時不會被截進去） -->
-                <div class="bg-emerald-700 px-5 py-3 flex items-center justify-between gap-2">
-                    <h3 class="text-base font-bold text-white">📋 整批預估摘要</h3>
-                    <div class="flex items-center gap-2">
-                        <button type="button" id="btn-copy-summary" class="px-2.5 py-1 bg-white/15 hover:bg-white/25 text-white text-xs font-medium rounded-md transition-colors cursor-pointer">
-                            複製文字
-                        </button>
-                        <button type="button" id="btn-download-img" class="px-2.5 py-1 bg-white text-emerald-800 hover:bg-emerald-50 text-xs font-bold rounded-md shadow-sm transition-colors cursor-pointer">
-                            下載圖片
-                        </button>
-                    </div>
-                </div>
-
-                <!-- 整批預估摘要截圖區 -->
-                <div id="summary-capture-area" class="p-5 bg-white space-y-3 text-sm">
-                    <div class="flex justify-between items-baseline border-b border-gray-100 pb-2">
-                        <span class="text-gray-500">購買成本</span>
-                        <span class="font-bold text-gray-900 text-right" id="sum-purchase">$0 / 噸</span>
-                    </div>
-                    <div class="flex justify-between items-baseline border-b border-gray-100 pb-2">
-                        <span class="text-gray-500">水份預估</span>
-                        <span class="font-bold text-gray-900 text-right" id="sum-moisture">0%</span>
-                    </div>
-                    <div class="flex justify-between items-baseline border-b border-gray-100 pb-2">
-                        <span class="text-gray-500">信用狀</span>
-                        <span class="font-bold text-gray-900 text-right" id="sum-lc">0%</span>
-                    </div>
-                    <div class="flex justify-between items-baseline border-b border-gray-100 pb-2">
-                        <span class="text-gray-500">貨櫃數量</span>
-                        <span class="font-bold text-gray-900 text-right" id="sum-containers">1 櫃 (共 24 噸)</span>
-                    </div>
-                    <div class="flex flex-col border-b border-gray-100 pb-2">
-                        <div class="flex justify-between items-baseline">
-                            <span class="text-gray-500">整批預估支付金額</span>
-                            <span class="font-black text-emerald-700 text-base text-right" id="sum-total-usd">$0</span>
-                        </div>
-                        <div class="text-right text-xs font-semibold text-gray-600 mt-0.5" id="sum-total-twd">
-                            約 NT$ 0
-                        </div>
-                    </div>
-                    <div class="flex justify-between items-baseline border-b border-gray-100 pb-2">
-                        <span class="text-gray-500">未來成品的包裝方式</span>
-                        <span class="font-bold text-gray-900 text-right" id="sum-packaging">棧板</span>
-                    </div>
-                    <div class="flex justify-between items-baseline pt-1">
-                        <span class="text-gray-500">預估製作後的成品數量</span>
-                        <span class="font-black text-blue-700 text-base text-right" id="sum-finished-qty">0 噸</span>
-                    </div>
-                </div>
-            </div>
-
         </div>
 
     </div>
@@ -343,16 +336,12 @@
         const moistureLossInput = document.getElementById('moisture-loss');
         const packagingSelect = document.getElementById('packaging-select');
 
-        // 單噸結果顯示欄位與按鈕
+        // 結果顯示欄位
         const usdResult = document.getElementById('usd-result');
         const twdResult = document.getElementById('twd-result');
         const finalUsdResult = document.getElementById('final-usd-result');
         const finalTwdResult = document.getElementById('final-twd-result');
-        const btnCopyPerTon = document.getElementById('btn-copy-per-ton');
-        const btnDownloadPerTon = document.getElementById('btn-download-per-ton');
-        const perTonCaptureArea = document.getElementById('per-ton-capture-area');
 
-        // 摘要小卡顯示欄位與按鈕
         const sumPurchase = document.getElementById('sum-purchase');
         const sumMoisture = document.getElementById('sum-moisture');
         const sumLc = document.getElementById('sum-lc');
@@ -361,9 +350,11 @@
         const sumTotalTwd = document.getElementById('sum-total-twd');
         const sumPackaging = document.getElementById('sum-packaging');
         const sumFinishedQty = document.getElementById('sum-finished-qty');
-        const btnCopySummary = document.getElementById('btn-copy-summary');
-        const btnDownloadImg = document.getElementById('btn-download-img');
-        const summaryCaptureArea = document.getElementById('summary-capture-area');
+
+        // 操作按鈕與截圖區域
+        const btnCopyAll = document.getElementById('btn-copy-all');
+        const btnDownloadAll = document.getElementById('btn-download-all');
+        const allCaptureArea = document.getElementById('all-capture-area');
 
         // 顯示或隱藏自訂欄位
         function toggleCustomInputs() {
@@ -437,14 +428,14 @@
             const finishedTons = totalImportTons * (1 - moistureLossRate);
             const finishedKg = Math.round(finishedTons * 1000);
 
-            // 更新右上角單噸結果
+            // 更新單噸結果
             usdResult.textContent = '$' + totalUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             twdResult.textContent = 'NT$ ' + Math.round(totalTWD).toLocaleString('en-US');
             
             finalUsdResult.textContent = '$' + finalUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
             finalTwdResult.textContent = 'NT$ ' + Math.round(finalTWD).toLocaleString('en-US');
 
-            // 更新右下角整批預估摘要
+            // 更新整批預估摘要
             sumPurchase.textContent = `$${material.toLocaleString('en-US', { maximumFractionDigits: 2 })} / 噸`;
             sumMoisture.textContent = `${moistureLoss}%`;
             sumLc.textContent = `${lcPercent}%`;
@@ -455,63 +446,14 @@
             sumFinishedQty.textContent = `${finishedTons.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} 噸（${finishedKg.toLocaleString('en-US')} kg）`;
         }
 
-        // 共用：複製文字功能
-        function copyTextWithFeedback(button, text) {
-            navigator.clipboard.writeText(text).then(() => {
-                const originalText = button.textContent;
-                button.textContent = '已複製！';
-                setTimeout(() => {
-                    button.textContent = originalText;
-                }, 1500);
-            });
-        }
-
-        // 共用：下載圖片功能
-        function downloadAreaAsImage(button, element, filePrefix, bgColor) {
-            const originalText = button.textContent;
-            button.textContent = '產圖中...';
-            
-            html2canvas(element, {
-                scale: 2,
-                backgroundColor: bgColor
-            }).then(canvas => {
-                const link = document.createElement('a');
-                const today = new Date().toISOString().slice(0, 10);
-                link.download = `${filePrefix}_${today}.png`;
-                link.href = canvas.toDataURL('image/png');
-                link.click();
-                button.textContent = originalText;
-            }).catch(() => {
-                button.textContent = '產圖失敗';
-                setTimeout(() => {
-                    button.textContent = originalText;
-                }, 1500);
-            });
-        }
-
-        // 右上角「單噸計算結果」按鈕事件
-        btnCopyPerTon.addEventListener('click', () => {
+        // 一鍵複製全部結果文字
+        btnCopyAll.addEventListener('click', () => {
             const text = [
-                `【單噸成本計算結果】`,
-                `階段一：進口總成本（每噸）`,
-                `美金：${usdResult.textContent}`,
-                `台幣：${twdResult.textContent}`,
+                `【單噸成本試算】`,
+                `階段一（進口總成本）：${usdResult.textContent} / ${twdResult.textContent}`,
+                `階段二（最終製作成本）：${finalUsdResult.textContent} / ${finalTwdResult.textContent}`,
                 ``,
-                `階段二：最終製作成本（每噸）`,
-                `美金：${finalUsdResult.textContent}`,
-                `台幣：${finalTwdResult.textContent}`
-            ].join('\n');
-            copyTextWithFeedback(btnCopyPerTon, text);
-        });
-
-        btnDownloadPerTon.addEventListener('click', () => {
-            downloadAreaAsImage(btnDownloadPerTon, perTonCaptureArea, '單噸成本計算', '#f9fafb');
-        });
-
-        // 右下角「整批預估摘要」按鈕事件
-        btnCopySummary.addEventListener('click', () => {
-            const text = [
-                `【整批進口預估摘要】`,
+                `【整批預估摘要】`,
                 `購買成本：${sumPurchase.textContent}`,
                 `水份預估：${sumMoisture.textContent}`,
                 `信用狀：${sumLc.textContent}`,
@@ -520,11 +462,37 @@
                 `未來成品的包裝方式：${sumPackaging.textContent}`,
                 `預估製作後的成品數量：${sumFinishedQty.textContent}`
             ].join('\n');
-            copyTextWithFeedback(btnCopySummary, text);
+
+            navigator.clipboard.writeText(text).then(() => {
+                const originalText = btnCopyAll.textContent;
+                btnCopyAll.textContent = '已複製！';
+                setTimeout(() => {
+                    btnCopyAll.textContent = originalText;
+                }, 1500);
+            });
         });
 
-        btnDownloadImg.addEventListener('click', () => {
-            downloadAreaAsImage(btnDownloadImg, summaryCaptureArea, '進口預估摘要', '#ffffff');
+        // 一鍵下載整張結果圖片
+        btnDownloadAll.addEventListener('click', () => {
+            const originalText = btnDownloadAll.textContent;
+            btnDownloadAll.textContent = '產圖中...';
+            
+            html2canvas(allCaptureArea, {
+                scale: 2,
+                backgroundColor: '#ffffff'
+            }).then(canvas => {
+                const link = document.createElement('a');
+                const today = new Date().toISOString().slice(0, 10);
+                link.download = `進口成本與整批摘要_${today}.png`;
+                link.href = canvas.toDataURL('image/png');
+                link.click();
+                btnDownloadAll.textContent = originalText;
+            }).catch(() => {
+                btnDownloadAll.textContent = '產圖失敗';
+                setTimeout(() => {
+                    btnDownloadAll.textContent = originalText;
+                }, 1500);
+            });
         });
 
         // 監聽輸入變動
