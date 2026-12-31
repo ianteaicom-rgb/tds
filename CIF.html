@@ -206,12 +206,37 @@
                     
                     <!-- 8. 包裝選項 -->
                     <div class="sm:col-span-2">
-                        <label class="block text-sm font-medium text-gray-700 mb-1">包裝選項 (美金 / 噸)</label>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">包裝選項</label>
                         <select id="packaging-select" class="block w-full rounded-lg border-gray-300 bg-gray-50 border py-2.5 px-3 text-gray-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-white transition-colors">
                             <option value="0" data-label="棧板" selected>棧板 (+$0, 已含在加工費)</option>
-                            <option value="45" data-label="好運鐵箱">好運鐵箱 (+$45)</option>
-                            <option value="30" data-label="回收鐵箱">回收鐵箱 (+$30)</option>
+                            <option value="45" data-label="好運鐵箱">好運鐵箱 (+$45 美金 / 噸)</option>
+                            <option value="recycled" id="opt-recycled-box" data-label="回收鐵箱">回收鐵箱 (NT$ 900 / 只，約 NT$ 714 / 噸)</option>
                         </select>
+                    </div>
+
+                    <!-- 9. 鐵箱規格與回收鐵箱單價設定 -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">單只鐵箱裝載重量 (KG)</label>
+                        <div class="relative">
+                            <input type="number" id="box-capacity" value="1260" step="10" min="1"
+                                class="pr-10 block w-full rounded-lg border-gray-300 bg-gray-50 border py-2.5 px-3 text-gray-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-white transition-colors"
+                                placeholder="1260">
+                            <div class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                                <span class="text-gray-500 sm:text-sm">KG</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">回收鐵箱單價 (新台幣 / 只)</label>
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <span class="text-gray-500 sm:text-sm">NT$</span>
+                            </div>
+                            <input type="number" id="recycled-box-price" value="900" step="10" min="0"
+                                class="pl-12 block w-full rounded-lg border-gray-300 bg-gray-50 border py-2.5 px-3 text-gray-900 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-white transition-colors"
+                                placeholder="900">
+                        </div>
                     </div>
                 </div>
             </div>
@@ -303,9 +328,22 @@
                             <span class="text-gray-500">未來成品的包裝方式</span>
                             <span class="font-bold text-gray-900 text-right" id="sum-packaging">棧板</span>
                         </div>
-                        <div class="flex justify-between items-baseline pt-1">
+                        <div class="flex justify-between items-baseline border-b border-gray-100 pb-2">
                             <span class="text-gray-500">預估製作後的成品數量</span>
                             <span class="font-black text-blue-700 text-base text-right" id="sum-finished-qty">0 噸</span>
+                        </div>
+                        <!-- 新增：預估使用鐵箱數量與費用 -->
+                        <div class="flex flex-col pt-1">
+                            <div class="flex justify-between items-baseline">
+                                <span class="text-gray-500">預估使用鐵箱數</span>
+                                <span class="font-black text-amber-700 text-base text-right" id="sum-iron-boxes">0 只</span>
+                            </div>
+                            <div class="text-right text-xs text-gray-500 mt-0.5" id="sum-iron-boxes-detail">
+                                單只裝載 1,260 kg
+                            </div>
+                            <div class="text-right text-xs font-semibold text-amber-700 mt-0.5 hidden" id="sum-recycled-box-cost">
+                                回收鐵箱總費：NT$ 0
+                            </div>
                         </div>
                     </div>
 
@@ -335,6 +373,9 @@
         const processingFeeInput = document.getElementById('processing-fee');
         const moistureLossInput = document.getElementById('moisture-loss');
         const packagingSelect = document.getElementById('packaging-select');
+        const optRecycledBox = document.getElementById('opt-recycled-box');
+        const boxCapacityInput = document.getElementById('box-capacity');
+        const recycledBoxPriceInput = document.getElementById('recycled-box-price');
 
         // 結果顯示欄位
         const usdResult = document.getElementById('usd-result');
@@ -350,6 +391,9 @@
         const sumTotalTwd = document.getElementById('sum-total-twd');
         const sumPackaging = document.getElementById('sum-packaging');
         const sumFinishedQty = document.getElementById('sum-finished-qty');
+        const sumIronBoxes = document.getElementById('sum-iron-boxes');
+        const sumIronBoxesDetail = document.getElementById('sum-iron-boxes-detail');
+        const sumRecycledBoxCost = document.getElementById('sum-recycled-box-cost');
 
         // 操作按鈕與截圖區域
         const btnCopyAll = document.getElementById('btn-copy-all');
@@ -412,21 +456,44 @@
             const totalUSD = (material * (1 + tariffRate + lcRate)) + freight;
             const totalTWD = totalUSD * exchange;
 
-            // 7. 計算加工後每噸最終製作成本
+            // 7. 取得加工費、水分損耗、鐵箱規格與包裝選項
             const processingFee = parseFloat(processingFeeInput.value) || 0;
             const moistureLoss = parseFloat(moistureLossInput.value) || 0;
-            const packagingCost = parseFloat(packagingSelect.value) || 0;
+            const moistureLossRate = Math.min(moistureLoss / 100, 0.99);
+
+            const boxCapacityKg = Math.max(parseFloat(boxCapacityInput.value) || 1260, 1);
+            const recycledBoxPriceTwd = Math.max(parseFloat(recycledBoxPriceInput.value) || 0, 0);
+            const recycledPerTonTwd = recycledBoxPriceTwd / (boxCapacityKg / 1000);
+
+            // 更新「回收鐵箱」選項文字
+            optRecycledBox.textContent = `回收鐵箱 (NT$ ${recycledBoxPriceTwd.toLocaleString('en-US')} / 只，約 NT$ ${Math.round(recycledPerTonTwd).toLocaleString('en-US')} / 噸)`;
+
+            const packagingValue = packagingSelect.value;
             const packagingLabel = packagingSelect.options[packagingSelect.selectedIndex].getAttribute('data-label') || packagingSelect.options[packagingSelect.selectedIndex].text;
 
-            const moistureLossRate = Math.min(moistureLoss / 100, 0.99);
-            const finalUSD = (totalUSD + processingFee + packagingCost) / (1 - moistureLossRate);
-            const finalTWD = finalUSD * exchange;
+            // 計算加工後每噸最終製作成本
+            let finalUSD = 0;
+            let finalTWD = 0;
+            if (packagingValue === 'recycled') {
+                // 回收鐵箱依成品每噸台幣費用計入（900元 ÷ 1.26噸）
+                const recycledPerTonUsd = exchange > 0 ? (recycledPerTonTwd / exchange) : 0;
+                finalUSD = ((totalUSD + processingFee) / (1 - moistureLossRate)) + recycledPerTonUsd;
+                finalTWD = finalUSD * exchange;
+            } else {
+                const packagingCost = parseFloat(packagingValue) || 0;
+                finalUSD = (totalUSD + processingFee + packagingCost) / (1 - moistureLossRate);
+                finalTWD = finalUSD * exchange;
+            }
 
-            // 8. 計算整批摘要數據
+            // 8. 計算整批摘要與鐵箱需求數
             const batchTotalUSD = totalUSD * totalImportTons;
             const batchTotalTWD = batchTotalUSD * exchange;
             const finishedTons = totalImportTons * (1 - moistureLossRate);
             const finishedKg = Math.round(finishedTons * 1000);
+
+            const exactBoxes = finishedKg / boxCapacityKg;
+            const neededBoxes = Math.ceil(exactBoxes);
+            const recycledTotalTwd = neededBoxes * recycledBoxPriceTwd;
 
             // 更新單噸結果
             usdResult.textContent = '$' + totalUSD.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -442,13 +509,26 @@
             sumContainers.textContent = `${containerCount} 櫃（${tonsPerContainer}T × ${containerCount} = ${totalImportTons.toLocaleString('en-US', { maximumFractionDigits: 2 })} 噸）`;
             sumTotalUsd.textContent = 'USD $' + Math.round(batchTotalUSD).toLocaleString('en-US');
             sumTotalTwd.textContent = '約 NT$ ' + Math.round(batchTotalTWD).toLocaleString('en-US');
-            sumPackaging.textContent = packagingLabel;
+            sumPackaging.textContent = packagingValue === 'recycled'
+                ? `${packagingLabel}（NT$ ${recycledBoxPriceTwd.toLocaleString('en-US')}/只）`
+                : packagingLabel;
             sumFinishedQty.textContent = `${finishedTons.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} 噸（${finishedKg.toLocaleString('en-US')} kg）`;
+
+            // 更新鐵箱預估顯示
+            sumIronBoxes.textContent = `${neededBoxes.toLocaleString('en-US')} 只`;
+            sumIronBoxesDetail.textContent = `精算 ${exactBoxes.toFixed(2)} 只（${boxCapacityKg.toLocaleString('en-US')} kg/只）`;
+
+            if (packagingValue === 'recycled') {
+                sumRecycledBoxCost.classList.remove('hidden');
+                sumRecycledBoxCost.textContent = `回收鐵箱預估總費：NT$ ${recycledTotalTwd.toLocaleString('en-US')}（${neededBoxes} 只 × NT$ ${recycledBoxPriceTwd.toLocaleString('en-US')}）`;
+            } else {
+                sumRecycledBoxCost.classList.add('hidden');
+            }
         }
 
         // 一鍵複製全部結果文字
         btnCopyAll.addEventListener('click', () => {
-            const text = [
+            const lines = [
                 `【單噸成本試算】`,
                 `階段一（進口總成本）：${usdResult.textContent} / ${twdResult.textContent}`,
                 `階段二（最終製作成本）：${finalUsdResult.textContent} / ${finalTwdResult.textContent}`,
@@ -460,10 +540,15 @@
                 `貨櫃數量：${sumContainers.textContent}`,
                 `整批預估支付金額：${sumTotalUsd.textContent}（${sumTotalTwd.textContent}）`,
                 `未來成品的包裝方式：${sumPackaging.textContent}`,
-                `預估製作後的成品數量：${sumFinishedQty.textContent}`
-            ].join('\n');
+                `預估製作後的成品數量：${sumFinishedQty.textContent}`,
+                `預估使用鐵箱數：${sumIronBoxes.textContent}（${sumIronBoxesDetail.textContent}）`
+            ];
 
-            navigator.clipboard.writeText(text).then(() => {
+            if (!sumRecycledBoxCost.classList.contains('hidden')) {
+                lines.push(sumRecycledBoxCost.textContent);
+            }
+
+            navigator.clipboard.writeText(lines.join('\n')).then(() => {
                 const originalText = btnCopyAll.textContent;
                 btnCopyAll.textContent = '已複製！';
                 setTimeout(() => {
