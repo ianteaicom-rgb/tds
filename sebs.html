@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>找人代工成本計算器</title>
+    <title>找人代工成本與整批支出計算器</title>
     <!-- 引入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- 引入 html2canvas 支援右側摘要卡一鍵存成圖片 -->
@@ -51,61 +51,63 @@
 
     <!-- 主容器 -->
     <div class="max-w-7xl mx-auto">
-        <!-- 頁面頂部標題列 -->
-        <header class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div>
-                <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight flex items-center gap-2">
-                    <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-blue-600 text-white text-lg shadow-sm">⚙️</span>
-                    找人代工成本計算器
-                </h1>
-                <p class="text-sm text-slate-500 mt-1">即時試算原料入關、混料配比、代工費、額外包裝與毛利建議售價</p>
-            </div>
-            <div class="flex items-center gap-2">
-                <button type="button" id="btn-reset" class="px-3.5 py-2 text-xs font-semibold text-slate-600 bg-white hover:bg-slate-50 border border-slate-300 rounded-lg shadow-sm transition-colors cursor-pointer">
-                    ↺ 重設為預設值
+
+        <!-- ================= 頂部快速導覽列 ================= -->
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3 rounded-2xl shadow-sm border border-slate-200">
+            <div class="flex flex-wrap items-center gap-2.5">
+                <a href="https://hscode.customs.gov.tw/" target="_blank" rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-xl shadow-sm transition-colors">
+                    <span>🔍</span> 海關稅則查詢 (hscode.customs.gov.tw)
+                </a>
+                <button type="button" id="top-hscode-pill"
+                    class="inline-flex items-center gap-2 px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-xl text-sm font-bold transition-colors cursor-pointer"
+                    title="點擊一鍵複製 HS CODE">
+                    <span>HS CODE: <span id="top-hscode-text" class="font-mono tracking-wide">40021910</span></span>
+                    <span id="top-hscode-badge" class="px-2 py-0.5 rounded-md bg-amber-200/80 text-amber-900 text-xs font-bold">複製</span>
                 </button>
             </div>
+            <button type="button" id="btn-reset" class="px-3.5 py-2 text-xs font-semibold text-slate-600 bg-slate-50 hover:bg-slate-100 border border-slate-300 rounded-xl transition-colors cursor-pointer">
+                ↺ 重設為預設值
+            </button>
+        </div>
+
+        <!-- 頁面標題 -->
+        <header class="mb-5">
+            <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight flex items-center gap-2">
+                <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-blue-600 text-white text-lg shadow-sm">⚙️</span>
+                找人代工成本與整批支出計算器
+            </h1>
+            <p class="text-sm text-slate-500 mt-1">即時試算原料入關、A/B 混料配比、整批 B 料與代工必須支出及毛利建議報價</p>
         </header>
 
         <!-- 雙欄主佈局：桌面左 2/3、右 1/3 Sticky；手機自動垂直堆疊 -->
         <div class="flex flex-col lg:flex-row gap-6 items-start">
 
-            <!-- ================= 左側：輸入設定與對照表區 (2/3) ================= -->
+            <!-- ================= 左側：參數設定與對照表區 (2/3) ================= -->
             <div class="w-full lg:w-2/3 space-y-6">
 
-                <!-- 卡片 0：代工項目基本資料（抬頭） -->
-                <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                    <div class="px-6 py-4" style="background-color: #4338CA;">
-                        <h2 class="text-lg font-bold text-white flex items-center gap-2">
-                            <span>🏷️</span> 0. 代工項目基本資料（抬頭）
-                        </h2>
-                    </div>
-                    <div class="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
-                        <div>
-                            <label for="project-name" class="block text-sm font-semibold text-slate-700 mb-1.5">找人代工品名 / 案名</label>
-                            <input type="text" id="project-name" placeholder="例如：EPDM 混料代工"
-                                class="block w-full rounded-xl border border-slate-300 bg-slate-50 py-2.5 px-3.5 text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition">
-                        </div>
-                        <div>
-                            <label for="oem-factory" class="block text-sm font-semibold text-slate-700 mb-1.5">代工廠名稱 <span class="text-xs font-normal text-slate-400">(選填)</span></label>
-                            <input type="text" id="oem-factory" placeholder="輸入代工廠或配合廠商"
-                                class="block w-full rounded-xl border border-slate-300 bg-slate-50 py-2.5 px-3.5 text-slate-900 placeholder-slate-400 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition">
-                        </div>
-                    </div>
-                </section>
-
-                <!-- 卡片 1：原料 A 進口與入關成本 -->
+                <!-- 卡片 1：原料 A 進口、數量與稅則設定 -->
                 <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
                     <div class="px-6 py-4" style="background-color: #2563EB;">
                         <h2 class="text-lg font-bold text-white flex items-center gap-2">
-                            <span>🚢</span> 1. 原料 A 進口與入關成本
+                            <span>🚢</span> 1. 原料 A 進口、數量與稅則設定
                         </h2>
                     </div>
                     <div class="p-5 sm:p-6 space-y-5">
-                        <!-- 單價、匯率、L/C -->
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <!-- 投入數量、採購單價、匯率、L/C -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                             <div>
-                                <label for="price-a" class="block text-sm font-semibold text-slate-700 mb-1.5">原料 A 採購單價 (USD/噸)</label>
+                                <label for="qty-a" class="block text-sm font-semibold text-slate-700 mb-1.5">原料 A 投入數量 (噸)</label>
+                                <div class="relative">
+                                    <input type="number" id="qty-a" value="22" step="0.5" min="0"
+                                        class="pl-3.5 pr-9 block w-full rounded-xl border border-blue-300 bg-blue-50/40 py-2.5 text-slate-900 font-black focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition">
+                                    <span class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 text-xs font-bold">噸</span>
+                                </div>
+                                <div class="text-xs font-semibold text-blue-600 mt-1">對應重量：<span id="qty-a-kg-hint">22,000 KG</span></div>
+                            </div>
+
+                            <div>
+                                <label for="price-a" class="block text-sm font-semibold text-slate-700 mb-1.5">原料 A 單價 (USD/噸)</label>
                                 <div class="relative">
                                     <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 font-semibold">$</span>
                                     <input type="number" id="price-a" value="630" step="1" min="0"
@@ -115,10 +117,10 @@
 
                             <div>
                                 <div class="flex items-center justify-between mb-1.5">
-                                    <label for="fx-rate" class="block text-sm font-semibold text-slate-700">美金匯率 (USD/TWD)</label>
+                                    <label for="fx-rate" class="block text-sm font-semibold text-slate-700">美金匯率</label>
                                     <a href="https://www.cbc.gov.tw/" target="_blank" rel="noopener noreferrer"
-                                        class="text-xs font-medium text-blue-600 hover:text-blue-800 underline flex items-center gap-0.5">
-                                        央行匯率↗
+                                        class="text-xs font-medium text-blue-600 hover:text-blue-800 underline">
+                                        查詢央行匯率↗
                                     </a>
                                 </div>
                                 <input type="number" id="fx-rate" value="32.5" step="0.05" min="0.01"
@@ -138,7 +140,7 @@
                         <!-- 關稅快速選擇 + 自訂 -->
                         <div>
                             <label class="block text-sm font-semibold text-slate-700 mb-2">關稅稅率</label>
-                            <div class="flex flex-wrap gap-2" id="tariff-buttons">
+                            <div class="flex flex-wrap gap-2">
                                 <button type="button" data-tariff="0" data-label="免關稅 (0%)" class="tariff-btn pill-btn pill-btn-inactive px-3.5 py-2 rounded-xl border text-sm font-semibold cursor-pointer">免關稅 (0%)</button>
                                 <button type="button" data-tariff="2" data-label="EPDM (2%)" class="tariff-btn pill-btn pill-btn-active px-3.5 py-2 rounded-xl border text-sm font-semibold cursor-pointer">EPDM (2%)</button>
                                 <button type="button" data-tariff="2.5" data-label="塑膠 (2.5%)" class="tariff-btn pill-btn pill-btn-inactive px-3.5 py-2 rounded-xl border text-sm font-semibold cursor-pointer">塑膠 (2.5%)</button>
@@ -157,7 +159,7 @@
                         <!-- 運輸費用快速選擇 + 自訂 -->
                         <div>
                             <label class="block text-sm font-semibold text-slate-700 mb-2">運輸費用 (USD/噸)</label>
-                            <div class="flex flex-wrap gap-2" id="freight-buttons">
+                            <div class="flex flex-wrap gap-2">
                                 <button type="button" data-freight="40" class="freight-btn pill-btn pill-btn-inactive px-4 py-2 rounded-xl border text-sm font-semibold cursor-pointer">$40 USD/噸</button>
                                 <button type="button" data-freight="50" class="freight-btn pill-btn pill-btn-active px-4 py-2 rounded-xl border text-sm font-semibold cursor-pointer">$50 USD/噸</button>
                                 <button type="button" data-freight="custom" class="freight-btn pill-btn pill-btn-inactive px-4 py-2 rounded-xl border text-sm font-semibold cursor-pointer">自訂 (USD/噸)</button>
@@ -171,8 +173,25 @@
                             </div>
                         </div>
 
+                        <!-- 稅則 HS CODE 備忘與快速查詢列 -->
+                        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                            <label for="hscode-input" class="block text-xs font-bold text-slate-600 mb-2">稅則 HS CODE 備忘與快速查詢</label>
+                            <div class="flex flex-col sm:flex-row gap-2.5">
+                                <input type="text" id="hscode-input" value="40021910" placeholder="輸入 HS CODE 編號"
+                                    class="flex-1 rounded-xl border border-slate-300 bg-white py-2 px-3.5 text-slate-900 font-mono font-bold tracking-wider focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none">
+                                <button type="button" id="btn-copy-hscode"
+                                    class="px-4 py-2 bg-amber-100 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded-xl text-sm font-bold transition-colors cursor-pointer whitespace-nowrap">
+                                    📋 複製編號
+                                </button>
+                                <a href="https://hscode.customs.gov.tw/" target="_blank" rel="noopener noreferrer"
+                                    class="inline-flex items-center justify-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-bold transition-colors whitespace-nowrap">
+                                    🔍 前往稅則查詢 ↗
+                                </a>
+                            </div>
+                        </div>
+
                         <!-- 卡片 1 底部：即時入關後 A 成本條 -->
-                        <div class="mt-2 p-4 rounded-xl bg-blue-50 border border-blue-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <div class="p-4 rounded-xl bg-blue-50 border border-blue-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                             <div class="text-sm font-bold text-blue-900 flex items-center gap-1.5">
                                 <span>📦</span> 入關後原料 A 成本
                             </div>
@@ -188,53 +207,46 @@
                     </div>
                 </section>
 
-                <!-- 卡片 2：混料配比、代工費與包裝設定 -->
+                <!-- 卡片 2：混料配比、原料 B 與代工費設定 -->
                 <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
                     <div class="px-6 py-4" style="background-color: #334155;">
                         <h2 class="text-lg font-bold text-white flex items-center gap-2">
-                            <span>🧪</span> 2. 混料配比、代工費與包裝設定
+                            <span>🧪</span> 2. 混料配比、原料 B 與代工費設定
                         </h2>
                     </div>
                     <div class="p-5 sm:p-6 space-y-5">
                         <!-- 配比設定區 -->
                         <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <span class="text-sm font-bold text-slate-700">A / B 添加比例設定</span>
-                                <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer select-none">
-                                    <input type="checkbox" id="auto-sum-100" checked class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer">
-                                    A + B 自動合計 100%
-                                </label>
+                                <span class="text-sm font-bold text-slate-700">A / B 添加比例設定（自動合計 100%）</span>
+                                <span id="ratio-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                                    ✓ 合計 100.0%
+                                </span>
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                 <div>
                                     <label for="ratio-a" class="block text-xs font-semibold text-slate-600 mb-1">原料 A 添加比例 (%)</label>
                                     <div class="relative">
-                                        <input type="number" id="ratio-a" value="62.8" step="0.1" min="0" max="100"
+                                        <input type="number" id="ratio-a" value="62.8" step="0.1" min="0.1" max="99.9"
                                             class="pl-3.5 pr-8 block w-full rounded-xl border border-slate-300 bg-white py-2.5 text-slate-900 font-bold focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
                                         <span class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 font-semibold">%</span>
                                     </div>
                                 </div>
                                 <div>
-                                    <label for="ratio-b" class="block text-xs font-semibold text-slate-600 mb-1">原料 B 添加比例 (%)</label>
+                                    <label for="ratio-b" class="block text-xs font-semibold text-slate-600 mb-1">原料 B 添加比例 (%) <span class="text-slate-400 font-normal">(自動 = 100 - A)</span></label>
                                     <div class="relative">
-                                        <input type="number" id="ratio-b" value="37.2" step="0.1" min="0" max="100"
+                                        <input type="number" id="ratio-b" value="37.2" step="0.1" min="0.1" max="99.9"
                                             class="pl-3.5 pr-8 block w-full rounded-xl border border-slate-300 bg-white py-2.5 text-slate-900 font-bold focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
                                         <span class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 font-semibold">%</span>
                                     </div>
                                 </div>
-                            </div>
-                            <div class="flex items-center justify-between pt-1">
-                                <span class="text-xs text-slate-500">目前配比總計：</span>
-                                <span id="ratio-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
-                                    ✓ 合計 100.0%
-                                </span>
                             </div>
                         </div>
 
                         <!-- 原料 B 單價 & 代工費 -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <label for="price-b" class="block text-sm font-semibold text-slate-700 mb-1.5">原料 B 單價 (NT$/KG)</label>
+                                <label for="price-b" class="block text-sm font-semibold text-slate-700 mb-1.5">原料 B 採購單價 (NT$/KG)</label>
                                 <div class="relative">
                                     <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 text-xs font-bold">NT$</span>
                                     <input type="number" id="price-b" value="20" step="0.5" min="0"
@@ -242,7 +254,7 @@
                                 </div>
                             </div>
                             <div>
-                                <label for="oem-fee" class="block text-sm font-semibold text-slate-700 mb-1.5">代工費用 (NT$/KG，含包裝袋)</label>
+                                <label for="oem-fee" class="block text-sm font-semibold text-slate-700 mb-1.5">代工費用含包裝袋 (NT$/KG)</label>
                                 <div class="relative">
                                     <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 text-xs font-bold">NT$</span>
                                     <input type="number" id="oem-fee" value="15" step="0.5" min="0"
@@ -251,17 +263,25 @@
                             </div>
                         </div>
 
+                        <!-- 加工費計價基準切換 -->
+                        <div>
+                            <label class="block text-sm font-semibold text-slate-700 mb-2">加工費計價基準</label>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" data-basis="output" class="basis-btn pill-btn pill-btn-active px-4 py-2 rounded-xl border text-sm font-semibold cursor-pointer">依產出成品重（預設）</button>
+                                <button type="button" data-basis="input" class="basis-btn pill-btn pill-btn-inactive px-4 py-2 rounded-xl border text-sm font-semibold cursor-pointer">依投入總料重</button>
+                            </div>
+                        </div>
+
                         <!-- 額外包裝費 & 加工損耗 -->
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <label for="pkg-select" class="block text-sm font-semibold text-slate-700 mb-1.5">額外包裝費 (NT$/KG)</label>
-                                <select id="pkg-select"
-                                    class="block w-full rounded-xl border border-slate-300 bg-slate-50 py-2.5 px-3 text-slate-900 font-medium focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none">
-                                    <option value="0" selected>無 / 已含於代工費 (+NT$0)</option>
-                                    <option value="0.7142857">回收鐵箱 (900元/1260KG，+NT$0.7143/KG)</option>
-                                    <option value="custom">自訂 (NT$/KG)</option>
-                                </select>
-                                <div id="pkg-custom-wrap" class="hidden mt-2 relative">
+                                <label class="block text-sm font-semibold text-slate-700 mb-2">額外包裝費 (NT$/KG)</label>
+                                <div class="flex flex-wrap gap-1.5">
+                                    <button type="button" data-pkg="0" class="pkg-btn pill-btn pill-btn-active px-3 py-2 rounded-xl border text-xs font-semibold cursor-pointer">無 (0元)</button>
+                                    <button type="button" data-pkg="0.7142857" class="pkg-btn pill-btn pill-btn-inactive px-3 py-2 rounded-xl border text-xs font-semibold cursor-pointer">回收鐵箱 (0.7143元)</button>
+                                    <button type="button" data-pkg="custom" class="pkg-btn pill-btn pill-btn-inactive px-3 py-2 rounded-xl border text-xs font-semibold cursor-pointer">自訂</button>
+                                </div>
+                                <div id="pkg-custom-wrap" class="hidden mt-2.5 relative">
                                     <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 text-xs font-bold">NT$</span>
                                     <input type="number" id="pkg-custom" value="0" step="0.1" min="0"
                                         class="pl-12 pr-3 block w-full rounded-xl border border-blue-300 bg-blue-50/40 py-2 text-slate-900 font-bold focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none"
@@ -270,53 +290,36 @@
                             </div>
 
                             <div>
-                                <label for="loss-rate" class="block text-sm font-semibold text-slate-700 mb-1.5">加工損耗率 (%)</label>
+                                <label for="loss-rate" class="block text-sm font-semibold text-slate-700 mb-2">加工損耗率 (%)</label>
                                 <div class="relative">
                                     <input type="number" id="loss-rate" value="0" step="0.5" min="0" max="90"
-                                        class="pl-3.5 pr-8 block w-full rounded-xl border border-slate-300 bg-slate-50 py-2.5 text-slate-900 font-bold focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none">
+                                        class="pl-3.5 pr-8 block w-full rounded-xl border border-slate-300 bg-slate-50 py-2 text-slate-900 font-bold focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none">
                                     <span class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 font-semibold">%</span>
                                 </div>
-                                <p class="text-[11px] text-slate-400 mt-1">若 &gt; 0%，混料成本將除以 (1 - 損耗率%)</p>
-                            </div>
-                        </div>
-
-                        <!-- 目標毛利率 -->
-                        <div class="pt-2 border-t border-slate-100">
-                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                <label for="margin-rate" class="text-sm font-semibold text-slate-700">目標毛利率 (%) <span class="text-xs font-normal text-slate-400">反推建議售價</span></label>
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <button type="button" data-margin="5" class="margin-btn pill-btn pill-btn-inactive px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer">5%</button>
-                                    <button type="button" data-margin="10" class="margin-btn pill-btn pill-btn-active px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer">10%</button>
-                                    <button type="button" data-margin="15" class="margin-btn pill-btn pill-btn-inactive px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer">15%</button>
-                                    <button type="button" data-margin="20" class="margin-btn pill-btn pill-btn-inactive px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer">20%</button>
-                                    <div class="relative w-24">
-                                        <input type="number" id="margin-rate" value="10" step="1" min="0" max="90"
-                                            class="pl-3 pr-7 block w-full rounded-lg border border-slate-300 bg-slate-50 py-1.5 text-sm text-slate-900 font-bold focus:bg-white focus:ring-2 focus:ring-blue-500 outline-none">
-                                        <span class="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 text-xs font-semibold">%</span>
-                                    </div>
-                                </div>
+                                <p class="text-[11px] text-slate-400 mt-1">成品產出量 = (A + B) × (1 - 損耗率%)</p>
                             </div>
                         </div>
                     </div>
                 </section>
 
-                <!-- 卡片 3：8 種關稅 × 運費組合即時對照表 -->
+                <!-- 卡片 3：8 種關稅 × 運輸費即時對照表 -->
                 <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
                     <div class="px-6 py-4 bg-slate-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
                         <h2 class="text-base font-bold text-white flex items-center gap-2">
-                            <span>📊</span> 3. 8 種關稅 × 運費組合即時對照表
+                            <span>📊</span> 3. 8 種關稅 × 運輸費即時對照表
                         </h2>
-                        <span class="text-xs text-slate-300">點擊任一列可直接套用該關稅與運費</span>
+                        <span class="text-xs text-slate-300">點擊任一列即可切換關稅與運費</span>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-sm text-left border-collapse">
                             <thead>
-                                <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs uppercase">
+                                <tr class="bg-slate-50 text-slate-600 border-b border-slate-200 text-xs">
                                     <th class="py-3 px-4 font-bold">關稅條件</th>
-                                    <th class="py-3 px-3 font-bold text-center">運費 (USD/噸)</th>
+                                    <th class="py-3 px-2 font-bold text-center">運費</th>
+                                    <th class="py-3 px-3 font-bold text-right">入關後 A (USD/噸)</th>
                                     <th class="py-3 px-3 font-bold text-right">入關後 A (NT$/KG)</th>
-                                    <th class="py-3 px-3 font-bold text-right">最終總成本 (NT$/KG)</th>
-                                    <th class="py-3 px-4 font-bold text-right">最終總成本 (NT$/噸)</th>
+                                    <th class="py-3 px-3 font-bold text-right">最終單價 (NT$/KG)</th>
+                                    <th class="py-3 px-4 font-bold text-right">最終單價 (NT$/噸)</th>
                                 </tr>
                             </thead>
                             <tbody id="matrix-tbody" class="divide-y divide-slate-100">
@@ -328,13 +331,13 @@
 
             </div>
 
-            <!-- ================= 右側：固定 Sticky 試算結果與報價摘要 (1/3) ================= -->
-            <aside class="w-full lg:w-1/3 lg:sticky lg:top-6">
+            <!-- ================= 右側：固定 Sticky 計算結果與整批必要支出摘要卡 (1/3) ================= -->
+            <aside class="w-full lg:w-1/3 lg:sticky lg:top-5">
                 <div class="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden">
-                    <!-- 深海軍藍標題條 + 操作按鈕（不截入圖片） -->
-                    <div class="px-5 py-4 flex items-center justify-between gap-2" style="background-color: #1E293B;">
+                    <!-- 標題列 + 操作按鈕（不截入圖片） -->
+                    <div class="px-5 py-3.5 flex items-center justify-between gap-2" style="background-color: #1E293B;">
                         <h2 class="text-base font-bold text-white flex items-center gap-1.5">
-                            <span>📋</span> 試算結果與報價摘要
+                            <span>📋</span> 試算結果與整批支出
                         </h2>
                         <div class="flex items-center gap-1.5">
                             <button type="button" id="btn-copy" class="px-2.5 py-1.5 bg-white/15 hover:bg-white/25 text-white text-xs font-semibold rounded-lg transition cursor-pointer">
@@ -347,121 +350,134 @@
                     </div>
 
                     <!-- 截圖區域 -->
-                    <div id="capture-area" class="p-5 bg-white space-y-4">
-                        <!-- 抬頭識別區 -->
-                        <div class="p-3.5 rounded-xl bg-indigo-50/80 border border-indigo-200">
-                            <div class="text-[11px] font-bold text-indigo-500 uppercase tracking-wider">找人代工專案</div>
-                            <div id="res-title" class="text-base font-black text-indigo-950 mt-0.5 leading-snug">找人代工（未命名專案）</div>
-                            <div id="res-factory-row" class="text-xs text-indigo-700 mt-1 hidden">
-                                代工廠：<span id="res-factory" class="font-bold"></span>
-                            </div>
-                        </div>
+                    <div id="capture-area" class="p-4 sm:p-5 bg-white space-y-4">
 
-                        <!-- 階段一：入關後 A 成本 -->
-                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                            <div class="text-xs font-bold text-slate-500 mb-1.5">階段一：入關後原料 A 成本</div>
-                            <div class="flex justify-between items-baseline">
-                                <span class="text-xs text-slate-500">美金 (USD/噸)</span>
-                                <span id="res-landed-usd" class="text-sm font-bold text-slate-700">$692.60</span>
-                            </div>
-                            <div class="flex justify-between items-baseline mt-1 pt-1 border-t border-slate-200/70">
-                                <span class="text-xs text-slate-500">台幣 (NT$/KG)</span>
-                                <span id="res-landed-twd" class="text-lg font-extrabold text-slate-900">NT$22.51</span>
-                            </div>
-                        </div>
-
-                        <!-- 階段二：混料原料成本 -->
-                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5 text-xs">
-                            <div class="font-bold text-slate-500 mb-1">階段二：混料原料成本</div>
-                            <div class="flex justify-between">
-                                <span class="text-slate-600">原料 A 分攤 (<span id="res-ratio-a">62.8</span>%)</span>
-                                <span id="res-contrib-a" class="font-bold text-slate-800">NT$14.14 /KG</span>
-                            </div>
-                            <div class="flex justify-between">
-                                <span class="text-slate-600">原料 B 分攤 (<span id="res-ratio-b">37.2</span>%)</span>
-                                <span id="res-contrib-b" class="font-bold text-slate-800">NT$7.44 /KG</span>
-                            </div>
-                            <div id="res-loss-row" class="flex justify-between text-amber-700 hidden">
-                                <span>加工損耗放大 (<span id="res-loss-pct">0</span>%)</span>
-                                <span id="res-loss-extra" class="font-bold">+NT$0.00 /KG</span>
-                            </div>
-                            <div class="flex justify-between items-baseline pt-1.5 border-t border-slate-200/80">
-                                <span class="font-bold text-slate-700">混料成本小計</span>
-                                <span id="res-mix-subtotal" class="text-sm font-extrabold text-slate-900">NT$21.58 /KG</span>
-                            </div>
-                        </div>
-
-                        <!-- 階段三：最終代工總成本 -->
-                        <div class="p-4 rounded-xl bg-blue-50 border-2 border-blue-200">
-                            <div class="text-xs font-bold text-blue-600 uppercase tracking-wider mb-1">階段三：最終代工總成本</div>
-                            <div class="flex justify-between items-baseline">
-                                <span class="text-xs font-semibold text-blue-700">每公斤 (NT$/KG)</span>
-                                <span id="res-total-kg" class="text-3xl font-black text-blue-700 tracking-tight">NT$36.58</span>
-                            </div>
-                            <div class="flex justify-between items-baseline mt-2 pt-2 border-t border-blue-200/80 text-xs">
-                                <span class="font-semibold text-blue-700">每噸 (NT$/噸)</span>
-                                <span id="res-total-ton" class="text-base font-extrabold text-blue-900">NT$36,576</span>
-                            </div>
-                            <div class="flex justify-between items-baseline mt-1 text-xs">
-                                <span class="font-medium text-blue-600">換算美金 (USD/噸)</span>
-                                <span id="res-total-usd-ton" class="font-bold text-blue-800">$1,125.41</span>
-                            </div>
-                        </div>
-
-                        <!-- 成本結構視覺條 -->
-                        <div class="space-y-2">
-                            <div class="text-xs font-bold text-slate-500">成本結構佔比</div>
-                            <div class="w-full h-3.5 rounded-full overflow-hidden flex bg-slate-200">
-                                <div id="bar-a" class="bg-blue-500 h-full" style="width: 38.6%;" title="原料 A"></div>
-                                <div id="bar-b" class="bg-teal-500 h-full" style="width: 20.3%;" title="原料 B"></div>
-                                <div id="bar-oem" class="bg-indigo-600 h-full" style="width: 41.0%;" title="代工費"></div>
-                                <div id="bar-extra" class="bg-amber-500 h-full" style="width: 0%;" title="包裝/損耗"></div>
-                            </div>
-                            <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-[11px] text-slate-600">
-                                <div class="flex items-center gap-1.5">
-                                    <span class="w-2.5 h-2.5 rounded-sm bg-blue-500 shrink-0"></span>
-                                    <span>原料 A：<strong id="pct-a">38.6%</strong></span>
+                        <!-- 1. 單公斤 / 單噸核心成本卡 -->
+                        <div class="space-y-2.5">
+                            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                                <div>
+                                    <div class="text-[11px] font-bold text-slate-500">入關後原料 A 成本</div>
+                                    <div id="res-landed-usd" class="text-xs font-semibold text-slate-600 mt-0.5">$692.60 /噸</div>
                                 </div>
-                                <div class="flex items-center gap-1.5">
-                                    <span class="w-2.5 h-2.5 rounded-sm bg-teal-500 shrink-0"></span>
-                                    <span>原料 B：<strong id="pct-b">20.3%</strong></span>
+                                <div class="text-right">
+                                    <div id="res-landed-twd" class="text-lg font-extrabold text-slate-900">NT$22.51</div>
+                                    <div class="text-[10px] text-slate-400">每公斤 (NT$/KG)</div>
                                 </div>
-                                <div class="flex items-center gap-1.5">
-                                    <span class="w-2.5 h-2.5 rounded-sm bg-indigo-600 shrink-0"></span>
-                                    <span>代工費：<strong id="pct-oem">41.0%</strong></span>
+                            </div>
+
+                            <div class="p-3.5 rounded-xl bg-blue-50 border-2 border-blue-200">
+                                <div class="flex justify-between items-baseline">
+                                    <span class="text-xs font-bold text-blue-700">最終新產品單位總成本</span>
+                                    <span id="res-total-kg" class="text-2xl font-black text-blue-700 tracking-tight">NT$36.58<span class="text-xs font-bold">/KG</span></span>
                                 </div>
-                                <div class="flex items-center gap-1.5">
-                                    <span class="w-2.5 h-2.5 rounded-sm bg-amber-500 shrink-0"></span>
-                                    <span>包裝/損耗：<strong id="pct-extra">0.0%</strong></span>
+                                <div class="flex justify-between items-baseline mt-1.5 pt-1.5 border-t border-blue-200/80 text-xs">
+                                    <span class="font-semibold text-blue-800">每噸：<strong id="res-total-ton">NT$36,576</strong></span>
+                                    <span class="font-semibold text-blue-700">美金：<strong id="res-total-usd-ton">$1,125.41</strong>/噸</span>
+                                </div>
+                            </div>
+
+                            <!-- 水平堆疊成本結構佔比條 -->
+                            <div class="space-y-1.5 pt-0.5">
+                                <div class="w-full h-3 rounded-full overflow-hidden flex bg-slate-200">
+                                    <div id="bar-a" class="bg-blue-500 h-full" style="width: 38.6%;" title="原料 A"></div>
+                                    <div id="bar-b" class="bg-teal-500 h-full" style="width: 20.3%;" title="原料 B"></div>
+                                    <div id="bar-oem" class="bg-indigo-600 h-full" style="width: 41.0%;" title="代工費"></div>
+                                    <div id="bar-pkg" class="bg-amber-500 h-full" style="width: 0%;" title="額外包裝費"></div>
+                                </div>
+                                <div class="grid grid-cols-2 gap-x-2 gap-y-0.5 text-[11px] text-slate-600">
+                                    <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-sm bg-blue-500 shrink-0"></span>原料 A：<strong id="pct-a">38.6%</strong></div>
+                                    <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-sm bg-teal-500 shrink-0"></span>原料 B：<strong id="pct-b">20.3%</strong></div>
+                                    <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-sm bg-indigo-600 shrink-0"></span>代工費：<strong id="pct-oem">41.0%</strong></div>
+                                    <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-sm bg-amber-500 shrink-0"></span>額外包裝：<strong id="pct-pkg">0.0%</strong></div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- 建議報價參考 -->
-                        <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
-                            <div class="flex justify-between items-center mb-1">
-                                <span class="text-xs font-bold text-emerald-800">建議報價參考</span>
-                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-200/80 text-emerald-900">毛利率 <span id="res-margin-pct">10</span>%</span>
+                        <!-- 2. ★ 整批生產與「必須額外支出成本」特別高亮表格 -->
+                        <div class="rounded-2xl border-2 border-amber-400 bg-amber-50/70 overflow-hidden shadow-sm">
+                            <div class="bg-amber-500 px-3.5 py-2 flex items-center justify-between">
+                                <span class="text-xs font-black text-white tracking-wide">★ 整批生產與必須額外支出明細</span>
+                                <span id="batch-basis-tag" class="text-[10px] font-bold bg-white/25 text-white px-2 py-0.5 rounded-full">依產出重計費</span>
                             </div>
-                            <div class="flex justify-between items-baseline">
-                                <span class="text-xs text-emerald-700">建議售價 (NT$/KG)</span>
-                                <span id="res-quote-kg" class="text-xl font-black text-emerald-700">NT$40.64</span>
-                            </div>
-                            <div class="flex justify-between items-baseline mt-0.5 text-xs text-emerald-700">
-                                <span>換算美金 (USD/噸)</span>
-                                <span id="res-quote-usd" class="font-bold">$1,250.46</span>
+
+                            <div class="p-3.5 space-y-3 text-xs">
+                                <!-- 數量換算明細 -->
+                                <div class="bg-white/90 rounded-xl p-2.5 border border-amber-200/80 space-y-1">
+                                    <div class="text-[11px] font-bold text-amber-800 mb-1">📦 數量換算明細</div>
+                                    <div class="flex justify-between">
+                                        <span class="text-slate-600">投入原料 A (<span id="b-ratio-a">62.8</span>%)</span>
+                                        <span id="b-qty-a" class="font-bold text-slate-900">22.00 噸 (22,000 KG)</span>
+                                    </div>
+                                    <div class="flex justify-between">
+                                        <span class="text-slate-600">需搭配購買原料 B (<span id="b-ratio-b">37.2</span>%)</span>
+                                        <span id="b-qty-b" class="font-bold text-teal-700">13.03 噸 (13,032 KG)</span>
+                                    </div>
+                                    <div class="flex justify-between pt-1 border-t border-amber-100">
+                                        <span class="font-bold text-slate-700">預估產出新產品總量</span>
+                                        <span id="b-qty-out" class="font-black text-blue-700">35.03 噸 (35,032 KG)</span>
+                                    </div>
+                                </div>
+
+                                <!-- 必須額外支出清單 -->
+                                <div class="space-y-1.5">
+                                    <div class="text-[11px] font-bold text-amber-900">💰 本次必須額外支出（現金流重點）</div>
+                                    <div class="flex justify-between items-baseline">
+                                        <span class="text-slate-700">購買原料 B 支出</span>
+                                        <span id="b-spend-b" class="font-bold text-slate-900">NT$ 260,637</span>
+                                    </div>
+                                    <div class="flex justify-between items-baseline">
+                                        <span class="text-slate-700">代工加工費支出</span>
+                                        <span id="b-spend-oem" class="font-bold text-slate-900">NT$ 525,478</span>
+                                    </div>
+                                    <div id="b-spend-pkg-row" class="flex justify-between items-baseline hidden">
+                                        <span class="text-slate-700">額外包裝費支出</span>
+                                        <span id="b-spend-pkg" class="font-bold text-slate-900">NT$ 0</span>
+                                    </div>
+
+                                    <!-- 必須支出合計高亮 -->
+                                    <div class="mt-2 p-2.5 rounded-xl bg-amber-500/15 border border-amber-400 flex justify-between items-baseline">
+                                        <span class="font-black text-amber-950">★ 本次必須支出合計</span>
+                                        <span id="b-spend-total" class="text-xl font-black text-amber-900">NT$ 786,115</span>
+                                    </div>
+                                </div>
+
+                                <!-- 整批總成本參考 -->
+                                <div class="pt-2 border-t border-amber-200 space-y-1 text-[11px]">
+                                    <div class="flex justify-between">
+                                        <span class="text-slate-600">原料 A 整批入關成本</span>
+                                        <span id="b-cost-a" class="font-semibold text-slate-800">NT$ 495,209 (USD $15,237)</span>
+                                    </div>
+                                    <div class="flex justify-between font-bold text-slate-900">
+                                        <span>整批新產品總成本 (A+B+代工)</span>
+                                        <span id="b-cost-grand">NT$ 1,281,324</span>
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
-                        <!-- 條件明細摘要 -->
-                        <div class="pt-2 border-t border-dashed border-slate-200 space-y-1.5 text-xs">
-                            <div class="font-bold text-slate-500 mb-1">試算條件明細</div>
-                            <div class="flex justify-between"><span class="text-slate-500">原料 A 單價</span><span id="det-price-a" class="font-semibold text-slate-800">$630 /噸</span></div>
-                            <div class="flex justify-between"><span class="text-slate-500">關稅 / 信用狀</span><span id="det-tariff-lc" class="font-semibold text-slate-800">EPDM (2%) / L/C 0%</span></div>
-                            <div class="flex justify-between"><span class="text-slate-500">運輸費用 / 匯率</span><span id="det-freight-fx" class="font-semibold text-slate-800">$50 /噸 ｜ 32.5</span></div>
-                            <div class="flex justify-between"><span class="text-slate-500">混料配比 (A : B)</span><span id="det-ratio" class="font-semibold text-slate-800">62.8% : 37.2% (B=NT$20)</span></div>
-                            <div class="flex justify-between"><span class="text-slate-500">代工費 (含袋)</span><span id="det-oem" class="font-semibold text-slate-800">NT$15.00 /KG</span></div>
-                            <div class="flex justify-between"><span class="text-slate-500">額外包裝 / 損耗</span><span id="det-pkg-loss" class="font-semibold text-slate-800">NT$0.00 /KG ｜ 0%</span></div>
+                        <!-- 3. 目標毛利建議售價小表 -->
+                        <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 overflow-hidden">
+                            <div class="px-3.5 py-2 bg-emerald-600 text-white text-xs font-bold">
+                                💵 目標毛利建議售價參考
+                            </div>
+                            <table class="w-full text-xs text-left">
+                                <thead>
+                                    <tr class="border-b border-emerald-200 text-emerald-900 bg-emerald-100/50">
+                                        <th class="py-1.5 px-3 font-bold">目標毛利率</th>
+                                        <th class="py-1.5 px-3 font-bold text-right">建議售價 (NT$/KG)</th>
+                                        <th class="py-1.5 px-3 font-bold text-right">換算美金 (USD/噸)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="margin-tbody" class="divide-y divide-emerald-100">
+                                    <!-- 由 JavaScript 動態產生 -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- 4. 底部參考稅則 HS CODE -->
+                        <div class="pt-2 border-t border-dashed border-slate-200 flex items-center justify-between text-xs text-slate-500">
+                            <span>參考海關稅則 HS CODE</span>
+                            <span id="res-hscode" class="font-mono font-bold text-slate-800 bg-slate-100 px-2 py-0.5 rounded">40021910</span>
                         </div>
                     </div>
                 </div>
@@ -476,7 +492,9 @@
             const state = {
                 tariffMode: '2',      // '0', '2', '2.5', '3.5', 'custom'
                 tariffLabel: 'EPDM (2%)',
-                freightMode: '50'     // '40', '50', 'custom'
+                freightMode: '50',    // '40', '50', 'custom'
+                oemBasis: 'output',   // 'output' | 'input'
+                pkgMode: '0'          // '0', '0.7142857', 'custom'
             };
 
             const TARIFF_LIST = [
@@ -486,11 +504,17 @@
                 { value: 3.5, label: '橡膠 (3.5%)' }
             ];
             const FREIGHT_LIST = [40, 50];
+            const MARGIN_LIST = [5, 10, 15, 20];
 
             // ================= DOM 參照 =================
             const el = {
-                projectName: document.getElementById('project-name'),
-                oemFactory: document.getElementById('oem-factory'),
+                topHscodePill: document.getElementById('top-hscode-pill'),
+                topHscodeText: document.getElementById('top-hscode-text'),
+                topHscodeBadge: document.getElementById('top-hscode-badge'),
+                btnReset: document.getElementById('btn-reset'),
+
+                qtyA: document.getElementById('qty-a'),
+                qtyAKgHint: document.getElementById('qty-a-kg-hint'),
                 priceA: document.getElementById('price-a'),
                 fxRate: document.getElementById('fx-rate'),
                 lcRate: document.getElementById('lc-rate'),
@@ -498,41 +522,29 @@
                 tariffCustom: document.getElementById('tariff-custom'),
                 freightCustomWrap: document.getElementById('freight-custom-wrap'),
                 freightCustom: document.getElementById('freight-custom'),
+                hscodeInput: document.getElementById('hscode-input'),
+                btnCopyHscode: document.getElementById('btn-copy-hscode'),
                 card1LandedUsd: document.getElementById('card1-landed-usd'),
                 card1LandedTwd: document.getElementById('card1-landed-twd'),
 
-                autoSum100: document.getElementById('auto-sum-100'),
                 ratioA: document.getElementById('ratio-a'),
                 ratioB: document.getElementById('ratio-b'),
                 ratioBadge: document.getElementById('ratio-badge'),
                 priceB: document.getElementById('price-b'),
                 oemFee: document.getElementById('oem-fee'),
-                pkgSelect: document.getElementById('pkg-select'),
                 pkgCustomWrap: document.getElementById('pkg-custom-wrap'),
                 pkgCustom: document.getElementById('pkg-custom'),
                 lossRate: document.getElementById('loss-rate'),
-                marginRate: document.getElementById('margin-rate'),
 
                 matrixTbody: document.getElementById('matrix-tbody'),
-                btnReset: document.getElementById('btn-reset'),
+                marginTbody: document.getElementById('margin-tbody'),
                 btnCopy: document.getElementById('btn-copy'),
                 btnDownload: document.getElementById('btn-download'),
                 captureArea: document.getElementById('capture-area'),
 
-                // 右側結果顯示
-                resTitle: document.getElementById('res-title'),
-                resFactoryRow: document.getElementById('res-factory-row'),
-                resFactory: document.getElementById('res-factory'),
+                // 右側結果
                 resLandedUsd: document.getElementById('res-landed-usd'),
                 resLandedTwd: document.getElementById('res-landed-twd'),
-                resRatioA: document.getElementById('res-ratio-a'),
-                resRatioB: document.getElementById('res-ratio-b'),
-                resContribA: document.getElementById('res-contrib-a'),
-                resContribB: document.getElementById('res-contrib-b'),
-                resLossRow: document.getElementById('res-loss-row'),
-                resLossPct: document.getElementById('res-loss-pct'),
-                resLossExtra: document.getElementById('res-loss-extra'),
-                resMixSubtotal: document.getElementById('res-mix-subtotal'),
                 resTotalKg: document.getElementById('res-total-kg'),
                 resTotalTon: document.getElementById('res-total-ton'),
                 resTotalUsdTon: document.getElementById('res-total-usd-ton'),
@@ -540,27 +552,32 @@
                 barA: document.getElementById('bar-a'),
                 barB: document.getElementById('bar-b'),
                 barOem: document.getElementById('bar-oem'),
-                barExtra: document.getElementById('bar-extra'),
+                barPkg: document.getElementById('bar-pkg'),
                 pctA: document.getElementById('pct-a'),
                 pctB: document.getElementById('pct-b'),
                 pctOem: document.getElementById('pct-oem'),
-                pctExtra: document.getElementById('pct-extra'),
+                pctPkg: document.getElementById('pct-pkg'),
 
-                resMarginPct: document.getElementById('res-margin-pct'),
-                resQuoteKg: document.getElementById('res-quote-kg'),
-                resQuoteUsd: document.getElementById('res-quote-usd'),
-
-                detPriceA: document.getElementById('det-price-a'),
-                detTariffLc: document.getElementById('det-tariff-lc'),
-                detFreightFx: document.getElementById('det-freight-fx'),
-                detRatio: document.getElementById('det-ratio'),
-                detOem: document.getElementById('det-oem'),
-                detPkgLoss: document.getElementById('det-pkg-loss')
+                batchBasisTag: document.getElementById('batch-basis-tag'),
+                bRatioA: document.getElementById('b-ratio-a'),
+                bRatioB: document.getElementById('b-ratio-b'),
+                bQtyA: document.getElementById('b-qty-a'),
+                bQtyB: document.getElementById('b-qty-b'),
+                bQtyOut: document.getElementById('b-qty-out'),
+                bSpendB: document.getElementById('b-spend-b'),
+                bSpendOem: document.getElementById('b-spend-oem'),
+                bSpendPkgRow: document.getElementById('b-spend-pkg-row'),
+                bSpendPkg: document.getElementById('b-spend-pkg'),
+                bSpendTotal: document.getElementById('b-spend-total'),
+                bCostA: document.getElementById('b-cost-a'),
+                bCostGrand: document.getElementById('b-cost-grand'),
+                resHscode: document.getElementById('res-hscode')
             };
 
             const tariffBtns = document.querySelectorAll('.tariff-btn');
             const freightBtns = document.querySelectorAll('.freight-btn');
-            const marginBtns = document.querySelectorAll('.margin-btn');
+            const basisBtns = document.querySelectorAll('.basis-btn');
+            const pkgBtns = document.querySelectorAll('.pkg-btn');
 
             // ================= 輔助函式 =================
             function num(input, fallback = 0) {
@@ -568,11 +585,31 @@
                 return Number.isFinite(v) ? v : fallback;
             }
 
-            function fmtMoney(val, decimals = 2) {
+            function fmt(val, decimals = 2) {
                 return val.toLocaleString('en-US', {
                     minimumFractionDigits: decimals,
                     maximumFractionDigits: decimals
                 });
+            }
+
+            function copyTextFallback(text, onSuccess) {
+                try {
+                    const textarea = document.createElement('textarea');
+                    textarea.value = text;
+                    textarea.style.position = 'fixed';
+                    textarea.style.opacity = '0';
+                    document.body.appendChild(textarea);
+                    textarea.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(textarea);
+                    if (onSuccess) onSuccess();
+                } catch (err) {
+                    if (navigator.clipboard) {
+                        navigator.clipboard.writeText(text).then(() => {
+                            if (onSuccess) onSuccess();
+                        });
+                    }
+                }
             }
 
             function getActiveTariff() {
@@ -591,37 +628,60 @@
             }
 
             function getExtraPkg() {
-                if (el.pkgSelect.value === 'custom') {
+                if (state.pkgMode === 'custom') {
                     return Math.max(num(el.pkgCustom, 0), 0);
                 }
-                return parseFloat(el.pkgSelect.value) || 0;
+                return parseFloat(state.pkgMode) || 0;
             }
 
-            // 核心公式（供主畫面與 8 組合對照表共用）
-            function computeScenario(params) {
-                const landedA_USD = params.priceA * (1 + params.tariff / 100 + params.lc / 100) + params.freight;
-                const landedA_TWD_KG = (landedA_USD * params.fx) / 1000;
-                const contribA = landedA_TWD_KG * (params.ratioA / 100);
-                const contribB = params.priceB * (params.ratioB / 100);
-                const mixRaw = contribA + contribB;
-                const safeLoss = Math.min(Math.max(params.loss, 0), 99);
-                const mixWithLoss = mixRaw / (1 - safeLoss / 100);
-                const lossExtra = mixWithLoss - mixRaw;
-                const totalTwdKg = mixWithLoss + params.oemFee + params.extraPkg;
+            // 核心計算公式（同時算出單價與整批支出）
+            function computeScenario(p) {
+                const landedA_USD = p.priceA * (1 + p.tariff / 100 + p.lc / 100) + p.freight;
+                const landedA_TWD_KG = (landedA_USD * p.fx) / 1000;
+
+                const safeRatioA = Math.max(p.ratioA, 0.01);
+                const safeRatioB = Math.max(p.ratioB, 0);
+                const safeLoss = Math.min(Math.max(p.loss, 0), 95);
+                const yieldFactor = 1 - safeLoss / 100;
+
+                // 整批重量換算
+                const aTons = Math.max(p.qtyA, 0);
+                const totalInputTons = aTons / (safeRatioA / 100);
+                const bTons = totalInputTons * (safeRatioB / 100);
+                const outputTons = totalInputTons * yieldFactor;
+
+                const aKg = aTons * 1000;
+                const bKg = bTons * 1000;
+                const totalInputKg = totalInputTons * 1000;
+                const outputKg = outputTons * 1000;
+
+                // 整批各項支出 (NT$)
+                const batchCostA_USD = landedA_USD * aTons;
+                const batchCostA_TWD = landedA_TWD_KG * aKg;
+                const spendB_TWD = bKg * p.priceB;
+                const billingKg = p.oemBasis === 'input' ? totalInputKg : outputKg;
+                const spendOem_TWD = billingKg * p.oemFee;
+                const spendPkg_TWD = outputKg * p.extraPkg;
+
+                const mustSpend_TWD = spendB_TWD + spendOem_TWD + spendPkg_TWD;
+                const grandTotal_TWD = batchCostA_TWD + mustSpend_TWD;
+
+                // 單位成品成本 (NT$/KG)
+                const unitA = outputKg > 0 ? batchCostA_TWD / outputKg : (landedA_TWD_KG * (safeRatioA / 100)) / yieldFactor;
+                const unitB = outputKg > 0 ? spendB_TWD / outputKg : (p.priceB * (safeRatioB / 100)) / yieldFactor;
+                const unitOem = outputKg > 0 ? spendOem_TWD / outputKg : (p.oemBasis === 'input' ? p.oemFee / yieldFactor : p.oemFee);
+                const unitPkg = p.extraPkg;
+                const totalTwdKg = unitA + unitB + unitOem + unitPkg;
                 const totalTwdTon = totalTwdKg * 1000;
-                const totalUsdTon = params.fx > 0 ? totalTwdTon / params.fx : 0;
+                const totalUsdTon = p.fx > 0 ? totalTwdTon / p.fx : 0;
 
                 return {
-                    landedA_USD,
-                    landedA_TWD_KG,
-                    contribA,
-                    contribB,
-                    mixRaw,
-                    mixWithLoss,
-                    lossExtra,
-                    totalTwdKg,
-                    totalTwdTon,
-                    totalUsdTon
+                    landedA_USD, landedA_TWD_KG,
+                    aTons, bTons, outputTons, aKg, bKg, outputKg,
+                    batchCostA_USD, batchCostA_TWD,
+                    spendB_TWD, spendOem_TWD, spendPkg_TWD, mustSpend_TWD, grandTotal_TWD,
+                    unitA, unitB, unitOem, unitPkg,
+                    totalTwdKg, totalTwdTon, totalUsdTon
                 };
             }
 
@@ -641,120 +701,123 @@
                 });
                 el.freightCustomWrap.classList.toggle('hidden', state.freightMode !== 'custom');
 
-                const currentMargin = num(el.marginRate, 0);
-                marginBtns.forEach(btn => {
-                    const active = parseFloat(btn.dataset.margin) === currentMargin;
+                basisBtns.forEach(btn => {
+                    const active = btn.dataset.basis === state.oemBasis;
                     btn.classList.toggle('pill-btn-active', active);
                     btn.classList.toggle('pill-btn-inactive', !active);
                 });
 
-                el.pkgCustomWrap.classList.toggle('hidden', el.pkgSelect.value !== 'custom');
+                pkgBtns.forEach(btn => {
+                    const active = btn.dataset.pkg === state.pkgMode;
+                    btn.classList.toggle('pill-btn-active', active);
+                    btn.classList.toggle('pill-btn-inactive', !active);
+                });
+                el.pkgCustomWrap.classList.toggle('hidden', state.pkgMode !== 'custom');
             }
 
             // ================= 主計算與畫面更新 =================
             function calculateAll() {
                 updateButtonStates();
 
+                const qtyA = Math.max(num(el.qtyA, 0), 0);
                 const priceA = Math.max(num(el.priceA, 0), 0);
                 const fx = Math.max(num(el.fxRate, 0), 0);
                 const lc = Math.max(num(el.lcRate, 0), 0);
                 const tariffObj = getActiveTariff();
                 const freight = getActiveFreight();
-                const ratioA = Math.max(num(el.ratioA, 0), 0);
+                const ratioA = Math.max(num(el.ratioA, 0.1), 0.1);
                 const ratioB = Math.max(num(el.ratioB, 0), 0);
                 const priceB = Math.max(num(el.priceB, 0), 0);
                 const oemFee = Math.max(num(el.oemFee, 0), 0);
                 const extraPkg = getExtraPkg();
-                const loss = Math.min(Math.max(num(el.lossRate, 0), 0), 99);
-                const margin = Math.min(Math.max(num(el.marginRate, 0), 0), 95);
+                const loss = Math.min(Math.max(num(el.lossRate, 0), 0), 95);
+                const hsCode = el.hscodeInput.value.trim() || '40021910';
 
-                // 配比合計檢核徽章
+                // 同步 HS CODE 顯示
+                el.topHscodeText.textContent = hsCode;
+                el.resHscode.textContent = hsCode;
+
+                // 投入公斤數提示
+                el.qtyAKgHint.textContent = `${Math.round(qtyA * 1000).toLocaleString('en-US')} KG`;
+
+                // 配比合計徽章
                 const ratioSum = ratioA + ratioB;
-                if (Math.abs(ratioSum - 100) < 0.05) {
-                    el.ratioBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
-                    el.ratioBadge.textContent = `✓ 合計 ${ratioSum.toFixed(1)}%`;
-                } else {
-                    el.ratioBadge.className = 'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
-                    el.ratioBadge.textContent = `⚠️ 合計 ${ratioSum.toFixed(1)}%（非 100%）`;
-                }
+                el.ratioBadge.textContent = `✓ 合計 ${ratioSum.toFixed(1)}%`;
 
-                // 計算主方案
-                const res = computeScenario({
-                    priceA, fx, lc, tariff: tariffObj.value, freight,
-                    ratioA, ratioB, priceB, oemFee, extraPkg, loss
-                });
+                const params = {
+                    qtyA, priceA, fx, lc,
+                    tariff: tariffObj.value, freight,
+                    ratioA, ratioB, priceB, oemFee,
+                    oemBasis: state.oemBasis, extraPkg, loss
+                };
+                const res = computeScenario(params);
 
-                // 更新卡片 1 底部入關成本
-                el.card1LandedUsd.textContent = `$${fmtMoney(res.landedA_USD, 2)}`;
-                el.card1LandedTwd.textContent = `NT$${fmtMoney(res.landedA_TWD_KG, 2)}`;
+                // 卡片 1 底部
+                el.card1LandedUsd.textContent = `$${fmt(res.landedA_USD, 2)}`;
+                el.card1LandedTwd.textContent = `NT$${fmt(res.landedA_TWD_KG, 2)}`;
 
-                // 更新右側抬頭
-                const pName = el.projectName.value.trim();
-                const fName = el.oemFactory.value.trim();
-                el.resTitle.textContent = pName ? `找人代工（${pName}）` : '找人代工（未命名專案）';
-                if (fName) {
-                    el.resFactoryRow.classList.remove('hidden');
-                    el.resFactory.textContent = fName;
-                } else {
-                    el.resFactoryRow.classList.add('hidden');
-                }
-
-                // 更新右側階段一～三
-                el.resLandedUsd.textContent = `$${fmtMoney(res.landedA_USD, 2)}`;
-                el.resLandedTwd.textContent = `NT$${fmtMoney(res.landedA_TWD_KG, 2)}`;
-
-                el.resRatioA.textContent = ratioA.toFixed(1);
-                el.resRatioB.textContent = ratioB.toFixed(1);
-                el.resContribA.textContent = `NT$${fmtMoney(res.contribA, 2)} /KG`;
-                el.resContribB.textContent = `NT$${fmtMoney(res.contribB, 2)} /KG`;
-
-                if (loss > 0) {
-                    el.resLossRow.classList.remove('hidden');
-                    el.resLossPct.textContent = loss.toFixed(1);
-                    el.resLossExtra.textContent = `+NT$${fmtMoney(res.lossExtra, 2)} /KG`;
-                } else {
-                    el.resLossRow.classList.add('hidden');
-                }
-                el.resMixSubtotal.textContent = `NT$${fmtMoney(res.mixWithLoss, 2)} /KG`;
-
-                el.resTotalKg.textContent = `NT$${fmtMoney(res.totalTwdKg, 2)}`;
+                // 右側核心成本卡
+                el.resLandedUsd.textContent = `$${fmt(res.landedA_USD, 2)} /噸`;
+                el.resLandedTwd.textContent = `NT$${fmt(res.landedA_TWD_KG, 2)}`;
+                el.resTotalKg.innerHTML = `NT$${fmt(res.totalTwdKg, 2)}<span class="text-xs font-bold">/KG</span>`;
                 el.resTotalTon.textContent = `NT$${Math.round(res.totalTwdTon).toLocaleString('en-US')}`;
-                el.resTotalUsdTon.textContent = `$${fmtMoney(res.totalUsdTon, 2)}`;
+                el.resTotalUsdTon.textContent = `$${fmt(res.totalUsdTon, 2)}`;
 
                 // 成本結構視覺條
-                const total = res.totalTwdKg > 0 ? res.totalTwdKg : 1;
-                const pA = (res.contribA / total) * 100;
-                const pB = (res.contribB / total) * 100;
-                const pOem = (oemFee / total) * 100;
-                const pExtra = ((extraPkg + res.lossExtra) / total) * 100;
+                const denom = res.totalTwdKg > 0 ? res.totalTwdKg : 1;
+                const pA = (res.unitA / denom) * 100;
+                const pB = (res.unitB / denom) * 100;
+                const pOem = (res.unitOem / denom) * 100;
+                const pPkg = (res.unitPkg / denom) * 100;
 
                 el.barA.style.width = `${pA.toFixed(2)}%`;
                 el.barB.style.width = `${pB.toFixed(2)}%`;
                 el.barOem.style.width = `${pOem.toFixed(2)}%`;
-                el.barExtra.style.width = `${pExtra.toFixed(2)}%`;
+                el.barPkg.style.width = `${pPkg.toFixed(2)}%`;
 
                 el.pctA.textContent = `${pA.toFixed(1)}%`;
                 el.pctB.textContent = `${pB.toFixed(1)}%`;
                 el.pctOem.textContent = `${pOem.toFixed(1)}%`;
-                el.pctExtra.textContent = `${pExtra.toFixed(1)}%`;
+                el.pctPkg.textContent = `${pPkg.toFixed(1)}%`;
 
-                // 建議報價
-                const quoteKg = res.totalTwdKg / (1 - margin / 100);
-                const quoteUsdTon = fx > 0 ? (quoteKg * 1000) / fx : 0;
-                el.resMarginPct.textContent = margin;
-                el.resQuoteKg.textContent = `NT$${fmtMoney(quoteKg, 2)}`;
-                el.resQuoteUsd.textContent = `$${fmtMoney(quoteUsdTon, 2)}`;
+                // ★ 整批生產與必須額外支出表格
+                el.batchBasisTag.textContent = state.oemBasis === 'input' ? '依投入總料重計費' : '依產出成品重計費';
+                el.bRatioA.textContent = ratioA.toFixed(1);
+                el.bRatioB.textContent = ratioB.toFixed(1);
+                el.bQtyA.textContent = `${fmt(res.aTons, 2)} 噸 (${Math.round(res.aKg).toLocaleString('en-US')} KG)`;
+                el.bQtyB.textContent = `${fmt(res.bTons, 2)} 噸 (${Math.round(res.bKg).toLocaleString('en-US')} KG)`;
+                el.bQtyOut.textContent = `${fmt(res.outputTons, 2)} 噸 (${Math.round(res.outputKg).toLocaleString('en-US')} KG)`;
 
-                // 條件明細摘要
-                el.detPriceA.textContent = `$${fmtMoney(priceA, 0)} /噸`;
-                el.detTariffLc.textContent = `${tariffObj.label} / L/C ${lc}%`;
-                el.detFreightFx.textContent = `$${fmtMoney(freight, 0)} /噸 ｜ ${fx}`;
-                el.detRatio.textContent = `${ratioA}% : ${ratioB}% (B=NT$${priceB})`;
-                el.detOem.textContent = `NT$${fmtMoney(oemFee, 2)} /KG`;
-                el.detPkgLoss.textContent = `NT$${fmtMoney(extraPkg, 2)} /KG ｜ ${loss}%`;
+                el.bSpendB.textContent = `NT$ ${Math.round(res.spendB_TWD).toLocaleString('en-US')}`;
+                el.bSpendOem.textContent = `NT$ ${Math.round(res.spendOem_TWD).toLocaleString('en-US')}`;
+
+                if (res.spendPkg_TWD > 0) {
+                    el.bSpendPkgRow.classList.remove('hidden');
+                    el.bSpendPkg.textContent = `NT$ ${Math.round(res.spendPkg_TWD).toLocaleString('en-US')}`;
+                } else {
+                    el.bSpendPkgRow.classList.add('hidden');
+                }
+
+                el.bSpendTotal.textContent = `NT$ ${Math.round(res.mustSpend_TWD).toLocaleString('en-US')}`;
+                el.bCostA.textContent = `NT$ ${Math.round(res.batchCostA_TWD).toLocaleString('en-US')} (USD $${Math.round(res.batchCostA_USD).toLocaleString('en-US')})`;
+                el.bCostGrand.textContent = `NT$ ${Math.round(res.grandTotal_TWD).toLocaleString('en-US')}`;
+
+                // 目標毛利建議售價小表
+                el.marginTbody.innerHTML = '';
+                MARGIN_LIST.forEach(m => {
+                    const quoteKg = res.totalTwdKg / (1 - m / 100);
+                    const quoteUsd = fx > 0 ? (quoteKg * 1000) / fx : 0;
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td class="py-1.5 px-3 font-bold text-emerald-900">${m}% 毛利</td>
+                        <td class="py-1.5 px-3 text-right font-extrabold text-emerald-800">NT$${fmt(quoteKg, 2)}</td>
+                        <td class="py-1.5 px-3 text-right font-semibold text-emerald-700">$${fmt(quoteUsd, 2)}</td>
+                    `;
+                    el.marginTbody.appendChild(tr);
+                });
 
                 // 渲染 8 種關稅 × 運費對照表
-                renderMatrix({ priceA, fx, lc, ratioA, ratioB, priceB, oemFee, extraPkg, loss }, tariffObj.value, freight);
+                renderMatrix(params, tariffObj.value, freight);
             }
 
             // ================= 渲染 8 種對照表 =================
@@ -775,14 +838,15 @@
                             : 'hover:bg-slate-50 text-slate-700 cursor-pointer transition-colors';
 
                         tr.innerHTML = `
-                            <td class="py-3 px-4 flex items-center gap-2">
-                                ${isSelected ? '<span class="w-2 h-2 rounded-full bg-blue-600 inline-block"></span>' : '<span class="w-2 h-2 rounded-full bg-transparent inline-block"></span>'}
+                            <td class="py-2.5 px-4 flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full ${isSelected ? 'bg-blue-600' : 'bg-transparent'} inline-block shrink-0"></span>
                                 <span>${t.label}</span>
                             </td>
-                            <td class="py-3 px-3 text-center">$${f}</td>
-                            <td class="py-3 px-3 text-right">NT$${fmtMoney(rowRes.landedA_TWD_KG, 2)}</td>
-                            <td class="py-3 px-3 text-right font-extrabold ${isSelected ? 'text-blue-700' : 'text-slate-900'}">NT$${fmtMoney(rowRes.totalTwdKg, 2)}</td>
-                            <td class="py-3 px-4 text-right font-semibold">NT$${Math.round(rowRes.totalTwdTon).toLocaleString('en-US')}</td>
+                            <td class="py-2.5 px-2 text-center">$${f}</td>
+                            <td class="py-2.5 px-3 text-right">$${fmt(rowRes.landedA_USD, 2)}</td>
+                            <td class="py-2.5 px-3 text-right">NT$${fmt(rowRes.landedA_TWD_KG, 2)}</td>
+                            <td class="py-2.5 px-3 text-right font-extrabold ${isSelected ? 'text-blue-700' : 'text-slate-900'}">NT$${fmt(rowRes.totalTwdKg, 2)}</td>
+                            <td class="py-2.5 px-4 text-right font-semibold">NT$${Math.round(rowRes.totalTwdTon).toLocaleString('en-US')}</td>
                         `;
 
                         tr.addEventListener('click', () => {
@@ -813,105 +877,115 @@
                 });
             });
 
-            marginBtns.forEach(btn => {
+            basisBtns.forEach(btn => {
                 btn.addEventListener('click', () => {
-                    el.marginRate.value = btn.dataset.margin;
+                    state.oemBasis = btn.dataset.basis;
+                    calculateAll();
+                });
+            });
+
+            pkgBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.pkgMode = btn.dataset.pkg;
                     calculateAll();
                 });
             });
 
             // A / B 配比自動連動 100%
             el.ratioA.addEventListener('input', () => {
-                if (el.autoSum100.checked) {
-                    const a = Math.min(Math.max(num(el.ratioA, 0), 0), 100);
-                    el.ratioB.value = parseFloat((100 - a).toFixed(2));
-                }
+                const a = Math.min(Math.max(num(el.ratioA, 0.1), 0.1), 99.9);
+                el.ratioB.value = parseFloat((100 - a).toFixed(2));
                 calculateAll();
             });
 
             el.ratioB.addEventListener('input', () => {
-                if (el.autoSum100.checked) {
-                    const b = Math.min(Math.max(num(el.ratioB, 0), 0), 100);
-                    el.ratioA.value = parseFloat((100 - b).toFixed(2));
-                }
-                calculateAll();
-            });
-
-            el.autoSum100.addEventListener('change', () => {
-                if (el.autoSum100.checked) {
-                    const a = Math.min(Math.max(num(el.ratioA, 0), 0), 100);
-                    el.ratioB.value = parseFloat((100 - a).toFixed(2));
-                }
+                const b = Math.min(Math.max(num(el.ratioB, 0.1), 0.1), 99.9);
+                el.ratioA.value = parseFloat((100 - b).toFixed(2));
                 calculateAll();
             });
 
             // 其餘輸入框即時監聽
             [
-                el.projectName, el.oemFactory, el.priceA, el.fxRate, el.lcRate,
-                el.tariffCustom, el.freightCustom, el.priceB, el.oemFee,
-                el.pkgSelect, el.pkgCustom, el.lossRate, el.marginRate
+                el.qtyA, el.priceA, el.fxRate, el.lcRate,
+                el.tariffCustom, el.freightCustom, el.hscodeInput,
+                el.priceB, el.oemFee, el.pkgCustom, el.lossRate
             ].forEach(input => {
                 input.addEventListener('input', calculateAll);
                 input.addEventListener('change', calculateAll);
             });
 
+            // 頂部 HS CODE 一鍵複製
+            el.topHscodePill.addEventListener('click', () => {
+                const code = el.hscodeInput.value.trim() || '40021910';
+                copyTextFallback(code, () => {
+                    el.topHscodeBadge.textContent = '已複製！';
+                    setTimeout(() => { el.topHscodeBadge.textContent = '複製'; }, 1500);
+                });
+            });
+
+            // 卡片內 HS CODE 一鍵複製
+            el.btnCopyHscode.addEventListener('click', () => {
+                const code = el.hscodeInput.value.trim() || '40021910';
+                copyTextFallback(code, () => {
+                    const orig = el.btnCopyHscode.textContent;
+                    el.btnCopyHscode.textContent = '✓ 已複製！';
+                    setTimeout(() => { el.btnCopyHscode.textContent = orig; }, 1500);
+                });
+            });
+
             // 重設預設值
             el.btnReset.addEventListener('click', () => {
-                el.projectName.value = '';
-                el.oemFactory.value = '';
+                el.qtyA.value = 22;
                 el.priceA.value = 630;
                 el.fxRate.value = 32.5;
                 el.lcRate.value = 0;
                 state.tariffMode = '2';
                 state.tariffLabel = 'EPDM (2%)';
                 state.freightMode = '50';
-                el.autoSum100.checked = true;
+                el.hscodeInput.value = '40021910';
                 el.ratioA.value = 62.8;
                 el.ratioB.value = 37.2;
                 el.priceB.value = 20;
                 el.oemFee.value = 15;
-                el.pkgSelect.value = '0';
+                state.oemBasis = 'output';
+                state.pkgMode = '0';
                 el.pkgCustom.value = 0;
                 el.lossRate.value = 0;
-                el.marginRate.value = 10;
                 calculateAll();
             });
 
-            // 一鍵複製文字摘要（相容 iFrame 環境）
+            // 一鍵複製文字摘要
             el.btnCopy.addEventListener('click', () => {
+                const hsCode = el.hscodeInput.value.trim() || '40021910';
+                const pkgLine = !el.bSpendPkgRow.classList.contains('hidden')
+                    ? [`額外包裝費支出：${el.bSpendPkg.textContent}`]
+                    : [];
+
                 const lines = [
-                    `【${el.resTitle.textContent}】`,
-                    ...(el.oemFactory.value.trim() ? [`代工廠：${el.oemFactory.value.trim()}`] : []),
+                    `【找人代工成本與整批支出試算】`,
+                    `參考稅則 HS CODE：${hsCode}`,
                     `-------------------------`,
-                    `階段一｜入關後原料 A：${el.resLandedUsd.textContent}/噸 (${el.resLandedTwd.textContent}/KG)`,
-                    `階段二｜混料原料小計：${el.resMixSubtotal.textContent}`,
-                    `階段三｜最終代工總成本：${el.resTotalKg.textContent}/KG（${el.resTotalTon.textContent}/噸 ｜ ${el.resTotalUsdTon.textContent}/噸）`,
-                    `建議報價 (毛利 ${el.resMarginPct.textContent}%)：${el.resQuoteKg.textContent}/KG（${el.resQuoteUsd.textContent}/噸）`,
+                    `入關後原料 A：${el.resLandedUsd.textContent} (${el.resLandedTwd.textContent}/KG)`,
+                    `最終新產品單價：${el.resTotalKg.textContent}（${el.resTotalTon.textContent}/噸 ｜ ${el.resTotalUsdTon.textContent}/噸）`,
                     `-------------------------`,
-                    `條件明細：A=${el.detPriceA.textContent}、${el.detTariffLc.textContent}、運費/匯率=${el.detFreightFx.textContent}、配比=${el.detRatio.textContent}、代工費=${el.detOem.textContent}、包裝/損耗=${el.detPkgLoss.textContent}`
+                    `【★ 整批生產與必須額外支出 (${el.batchBasisTag.textContent})】`,
+                    `投入原料 A：${el.bQtyA.textContent}`,
+                    `需搭配購買原料 B：${el.bQtyB.textContent}`,
+                    `預估產出新產品總量：${el.bQtyOut.textContent}`,
+                    `購買原料 B 支出：${el.bSpendB.textContent}`,
+                    `代工加工費支出：${el.bSpendOem.textContent}`,
+                    ...pkgLine,
+                    `★ 本次必須支出合計：${el.bSpendTotal.textContent}`,
+                    `-------------------------`,
+                    `原料 A 整批入關成本：${el.bCostA.textContent}`,
+                    `整批新產品總成本：${el.bCostGrand.textContent}`
                 ].join('\n');
 
-                const showCopied = () => {
+                copyTextFallback(lines, () => {
                     const orig = el.btnCopy.textContent;
                     el.btnCopy.textContent = '✓ 已複製';
                     setTimeout(() => { el.btnCopy.textContent = orig; }, 1500);
-                };
-
-                try {
-                    const textarea = document.createElement('textarea');
-                    textarea.value = lines;
-                    textarea.style.position = 'fixed';
-                    textarea.style.opacity = '0';
-                    document.body.appendChild(textarea);
-                    textarea.select();
-                    document.execCommand('copy');
-                    document.body.removeChild(textarea);
-                    showCopied();
-                } catch (err) {
-                    if (navigator.clipboard) {
-                        navigator.clipboard.writeText(lines).then(showCopied);
-                    }
-                }
+                });
             });
 
             // 一鍵下載摘要圖片
@@ -924,8 +998,7 @@
                 }).then(canvas => {
                     const link = document.createElement('a');
                     const today = new Date().toISOString().slice(0, 10);
-                    const tag = el.projectName.value.trim().replace(/[\\/:*?"<>|]/g, '') || '找人代工成本試算';
-                    link.download = `${tag}_${today}.png`;
+                    link.download = `找人代工成本與整批支出_${today}.png`;
                     link.href = canvas.toDataURL('image/png');
                     link.click();
                     el.btnDownload.textContent = orig;
