@@ -18,20 +18,110 @@
         input[type="number"] {
             -moz-appearance: textfield;
         }
+
+        /* 開場警語動畫樣式 */
+        @keyframes splashFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes cardPopIn {
+            0% { opacity: 0; transform: translateY(20px) scale(0.96); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes progressShrink {
+            from { width: 100%; }
+            to { width: 0%; }
+        }
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.35); }
+            50% { box-shadow: 0 0 0 12px rgba(245, 158, 11, 0); }
+        }
+        .splash-overlay {
+            animation: splashFadeIn 0.35s ease-out forwards;
+            transition: opacity 0.45s ease-out, visibility 0.45s ease-out;
+        }
+        .splash-overlay.splash-hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .splash-card {
+            animation: cardPopIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .splash-progress-bar {
+            animation: progressShrink 4s linear forwards;
+        }
+        .splash-icon-glow {
+            animation: pulseGlow 2s infinite;
+        }
     </style>
 </head>
 <body class="bg-gray-100 text-gray-800 font-sans min-h-screen flex flex-col items-center p-4 lg:p-8">
 
-    <!-- 頂部快速導覽列 -->
-    <div class="max-w-7xl w-full flex flex-wrap justify-end gap-3 mb-4">
-        <a href="https://ianteaicom-rgb.github.io/tds/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg shadow-sm transition-colors">
-            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
-            TDS 查詢系統
-        </a>
-        <a href="https://ianteaicom-rgb.github.io/tds/power" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium rounded-lg shadow-sm transition-colors">
-            <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-            TDS Power 工具
-        </a>
+    <!-- ================= 開場動畫警語遮罩 ================= -->
+    <div id="splash-overlay" class="splash-overlay fixed inset-0 z-50 bg-slate-900/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="splash-card relative max-w-xl w-full bg-gradient-to-br from-slate-800 via-slate-900 to-indigo-950 text-white rounded-3xl shadow-2xl border border-amber-400/30 p-7 sm:p-9 text-center overflow-hidden">
+            <!-- 裝飾光暈 -->
+            <div class="absolute -top-16 -right-16 w-40 h-40 bg-amber-500/15 rounded-full blur-2xl pointer-events-none"></div>
+            <div class="absolute -bottom-16 -left-16 w-40 h-40 bg-blue-500/15 rounded-full blur-2xl pointer-events-none"></div>
+
+            <!-- 頂部圖示 -->
+            <div class="relative mx-auto w-14 h-14 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center mb-5 splash-icon-glow">
+                <span class="text-2xl">⚡</span>
+            </div>
+
+            <!-- 副標 -->
+            <div class="relative text-xs font-bold tracking-[0.2em] text-amber-400 uppercase mb-3">
+                每日精算提醒 · COST AWARENESS
+            </div>
+
+            <!-- 主警語文字（動態帶入） -->
+            <h2 id="splash-quote-main" class="relative text-2xl sm:text-3xl font-black leading-relaxed tracking-wide text-white mb-3">
+                計算每一分錢，<br class="hidden sm:inline">就是爭取每一個利潤跟存活的機會。
+            </h2>
+            <p id="splash-quote-sub" class="relative text-sm text-slate-300 mb-7">
+                下單與報價前，請逐項核對匯率、關稅、水份與運費，守住團隊的每一分成果。
+            </p>
+
+            <!-- 進入按鈕 -->
+            <div class="relative flex flex-col sm:flex-row items-center justify-center gap-3">
+                <button type="button" id="btn-close-splash" class="w-full sm:w-auto px-7 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm rounded-xl shadow-lg transition-all cursor-pointer">
+                    開始精算
+                </button>
+                <button type="button" id="btn-next-quote" class="w-full sm:w-auto px-4 py-2.5 bg-white/10 hover:bg-white/20 text-slate-200 font-medium text-xs rounded-xl transition-colors cursor-pointer">
+                    換一句提醒
+                </button>
+            </div>
+
+            <!-- 自動倒數進度條 -->
+            <div class="relative mt-7 h-1 w-full bg-slate-700/80 rounded-full overflow-hidden">
+                <div id="splash-progress" class="splash-progress-bar h-full bg-gradient-to-r from-amber-400 to-orange-500 rounded-full"></div>
+            </div>
+            <div class="relative mt-2 text-[11px] text-slate-400">
+                4 秒後自動進入（點擊按鈕或任意空白處可立即開始）
+            </div>
+        </div>
+    </div>
+
+    <!-- 頂部快速導覽列與常駐微警語 -->
+    <div class="max-w-7xl w-full flex flex-wrap items-center justify-between gap-3 mb-4">
+        <!-- 左側：低調常駐提醒列（點擊可重播動畫或換句） -->
+        <button type="button" id="btn-replay-splash" title="點擊重播開場警語" class="inline-flex items-center gap-2 px-3.5 py-2 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs sm:text-sm font-bold rounded-lg shadow-sm transition-colors cursor-pointer">
+            <span>💡</span>
+            <span id="top-reminder-text">計算每一分錢，就是爭取每一個利潤跟存活的機會。</span>
+        </button>
+
+        <!-- 右側：系統連結 -->
+        <div class="flex flex-wrap justify-end gap-3">
+            <a href="https://ianteaicom-rgb.github.io/tds/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-lg shadow-sm transition-colors">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                TDS 查詢系統
+            </a>
+            <a href="https://ianteaicom-rgb.github.io/tds/power" target="_blank" rel="noopener noreferrer" class="inline-flex items-center px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium rounded-lg shadow-sm transition-colors">
+                <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                TDS Power 工具
+            </a>
+        </div>
     </div>
 
     <!-- 大容器：左 2/3、右 1/3 佈局 -->
@@ -450,7 +540,115 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            // 取得所有輸入欄位
+            // ================= 開場動畫警語控制 =================
+            const QUOTES = [
+                {
+                    main: '計算每一分錢，就是爭取每一個利潤跟存活的機會。',
+                    sub: '下單與報價前，請逐項核對匯率、關稅、水份與運費，守住團隊的每一分成果。'
+                },
+                {
+                    main: '報價差一毛，整櫃就差幾萬元。',
+                    sub: '試算多花 10 秒確認條件，就能替公司少走三個月的彎路。'
+                },
+                {
+                    main: '水份、關稅、拖車費、包材——漏算任何一項，都是在做白工。',
+                    sub: '把所有隱性成本攤在陽光下，我們才能精準抓出真正的毛利。'
+                },
+                {
+                    main: '利潤不是等出來的，是從每一噸成本精算出來的。',
+                    sub: '全廠都在同一條船上，守住每一分成本，就是守住大家共同的未來。'
+                },
+                {
+                    main: '不憑感覺下單，只看算得過來的數字。',
+                    sub: '每一次精準的進口試算，都是公司穩健經營與周轉的護城河。'
+                }
+            ];
+
+            const splashOverlay = document.getElementById('splash-overlay');
+            const splashQuoteMain = document.getElementById('splash-quote-main');
+            const splashQuoteSub = document.getElementById('splash-quote-sub');
+            const splashProgress = document.getElementById('splash-progress');
+            const btnCloseSplash = document.getElementById('btn-close-splash');
+            const btnNextQuote = document.getElementById('btn-next-quote');
+            const btnReplaySplash = document.getElementById('btn-replay-splash');
+            const topReminderText = document.getElementById('top-reminder-text');
+
+            let currentQuoteIdx = 0;
+            let splashTimer = null;
+
+            function renderQuote(idx) {
+                const q = QUOTES[idx];
+                splashQuoteMain.textContent = q.main;
+                splashQuoteSub.textContent = q.sub;
+                topReminderText.textContent = q.main;
+            }
+
+            function restartProgressBar() {
+                splashProgress.style.animation = 'none';
+                void splashProgress.offsetWidth; // 觸發重繪
+                splashProgress.style.animation = 'progressShrink 4s linear forwards';
+            }
+
+            function closeSplash() {
+                if (splashTimer) {
+                    clearTimeout(splashTimer);
+                    splashTimer = null;
+                }
+                splashOverlay.classList.add('splash-hidden');
+            }
+
+            function openSplash(randomPick = true) {
+                if (randomPick) {
+                    // 每次進來有 40% 機率優先顯示主警語，其餘隨機輪播，保持提醒感又不單調
+                    if (Math.random() < 0.4) {
+                        currentQuoteIdx = 0;
+                    } else {
+                        currentQuoteIdx = Math.floor(Math.random() * QUOTES.length);
+                    }
+                }
+                renderQuote(currentQuoteIdx);
+                splashOverlay.classList.remove('splash-hidden');
+                restartProgressBar();
+
+                if (splashTimer) clearTimeout(splashTimer);
+                splashTimer = setTimeout(closeSplash, 4000);
+            }
+
+            btnCloseSplash.addEventListener('click', closeSplash);
+
+            btnNextQuote.addEventListener('click', (e) => {
+                e.stopPropagation();
+                currentQuoteIdx = (currentQuoteIdx + 1) % QUOTES.length;
+                renderQuote(currentQuoteIdx);
+                restartProgressBar();
+                if (splashTimer) clearTimeout(splashTimer);
+                splashTimer = setTimeout(closeSplash, 4000);
+            });
+
+            // 點擊遮罩空白處也可直接關閉
+            splashOverlay.addEventListener('click', (e) => {
+                if (e.target === splashOverlay) {
+                    closeSplash();
+                }
+            });
+
+            // 按 Esc 或 Enter 立即關閉遮罩
+            document.addEventListener('keydown', (e) => {
+                if (!splashOverlay.classList.contains('splash-hidden') && (e.key === 'Escape' || e.key === 'Enter')) {
+                    closeSplash();
+                }
+            });
+
+            // 點擊頂部常駐警語列，可重播動畫並換下一句
+            btnReplaySplash.addEventListener('click', () => {
+                currentQuoteIdx = (currentQuoteIdx + 1) % QUOTES.length;
+                openSplash(false);
+            });
+
+            // 每次打開網頁自動播放一次開場警語
+            openSplash(true);
+
+            // ================= 原本計算器邏輯 =================
             const inputs = document.querySelectorAll('input, select');
 
             // 抬頭基本資料欄位
